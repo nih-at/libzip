@@ -29,7 +29,7 @@
 .\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 .\" IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .\"
-.Dd September 11, 2024
+.Dd December 3, 2026
 .Dt ZIP_FSEEK 3
 .Os
 .Sh NAME
@@ -55,8 +55,14 @@ just like
 .Xr fseek 3 .
 .Pp
 .Nm
-only works on uncompressed (stored), unencrypted data.
-When called on compressed or encrypted data it will return an error.
+only works on uncompressed (stored) data, which may be encrypted with
+WinZip AES.
+When called on compressed data, or on data encrypted with another method,
+it will return an error.
+.Pp
+Like the CRC check, the authentication check of WinZip AES encrypted data is
+only done when the whole file has been read from start to end.
+Skipping parts of the file by seeking skips these checks.
 .Pp
 The
 .Fn zip_file_is_seekable
@@ -82,6 +88,7 @@ On an invalid argument, it returns \-1.
 was added in libzip 1.2.0.
 .Fn zip_file_is_seekable
 was added in libzip 1.9.0.
+Support for WinZip AES encrypted data was added in libzip 1.13.
 .Sh AUTHORS
 .An -nosplit
 .An Dieter Baron Aq Mt dillo@nih.at
