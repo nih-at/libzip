@@ -92,5 +92,9 @@ int _zip_unchange(zip_t *za, zip_uint64_t idx, int allow_duplicates) {
 
     _zip_unchange_data(za->entry + idx);
 
+    if (za->entry[idx].orig == NULL) {
+        za->entry[idx].deleted = 1;
+    }
+
     return 0;
 }
