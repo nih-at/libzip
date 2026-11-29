@@ -1,0 +1,12 @@
+# zip_open with consistency checking rejects an AES-256 encrypted
+# entry whose compressed size is below the 28 byte overhead.
+program tryopen
+arguments -c -s test.zip
+file test.zip incons-encrypted-aes256-short.zip
+return 1
+stdout
+opening 'test.zip' returned error Zip archive inconsistent: entry 0: compressed size too small for encryption header
+end-of-inline-data
+stderr
+1 errors
+end-of-inline-data

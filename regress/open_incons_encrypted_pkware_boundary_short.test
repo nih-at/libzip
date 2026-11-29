@@ -1,0 +1,12 @@
+# zip_open with consistency checking rejects a PKWARE encrypted
+# entry whose compressed size is one byte below the 12 byte header.
+program tryopen
+arguments -c -s test.zip
+file test.zip incons-encrypted-pkware-boundary-short.zip
+return 1
+stdout
+opening 'test.zip' returned error Zip archive inconsistent: entry 0: compressed size too small for encryption header
+end-of-inline-data
+stderr
+1 errors
+end-of-inline-data
