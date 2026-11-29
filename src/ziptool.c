@@ -1155,7 +1155,10 @@ static const char *decode_filename(const char *name) {
         fprintf(stderr, "internal buffer limit reached, increase buffer size\n");
         exit(1);
     }
-    // TODO: check that strlen(name) % 2 == 0
+    if (strlen(name) % 2 != 0) {
+        fprintf(stderr, "odd-length hex filename '%s'\n", name);
+        exit(1);
+    }
     // TODO: check with strspn that s is all hex digits
 
     unsigned char *t = (unsigned char *)filename_buffer;
