@@ -563,8 +563,19 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
     zde->filename = utf8_string;
 
     /* Check for a NUL byte in the final name; the Info-ZIP Unicode Path extra
-       field can replace zde->filename above, so this must run after that. */
-    if (check_consistency && zde->filename != NULL) {
+       field can replace zde->filename above, so this must run after that.
+
+       A NUL byte in a file name is not a consistency violation that only
+       matters in ZIP_CHECKCONS mode: every consumer of the name treats it
+       as a C string, so a NUL truncates the name at an attacker-chosen
+       point. In particular, the name hash table libzip builds on open uses
+       strlen()-based hashing and strcmp() for comparison, so names that
+       only differ after a NUL byte are conflated: zip_name_locate() can
+       return the index of an entry whose actual name differs from the one
+       asked for, and zip_file_add() for the truncated name fails with
+       ZIP_ER_EXISTS even though no entry has that name. Reject the NUL byte
+       unconditionally. */
+    if (zde->filename != NULL) {
         zip_uint8_t *p;
 
         for (p = zde->filename->raw; p < zde->filename->raw + zde->filename->length; p++) {

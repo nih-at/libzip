@@ -1,0 +1,16 @@
+# zip_open must reject an entry whose name contains a NUL byte even without
+# consistency checking: the name is consumed as a C string everywhere (the
+# name hash table, zip_get_name(), zip_name_locate()), so a NUL byte
+# truncates it at an attacker-chosen point. Without the unconditional
+# rejection, opening this file succeeds, entry 0's name is seen as "te",
+# and a different entry whose name conflates with "te" is silently ignored.
+program tryopen
+arguments -s test.zzip
+file test.zzip incons-filename-nul-byte.zip
+return 1
+stdout
+opening 'test.zzip' returned error Zip archive inconsistent: entry 0: NUL byte in file name
+end-of-inline-data
+stderr
+1 errors
+end-of-inline-data
