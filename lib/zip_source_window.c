@@ -277,6 +277,9 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
         zip_uint64_t length;
         zip_int64_t new_offset;
         zip_source_args_seek_t *args = ZIP_SOURCE_GET_ARGS(zip_source_args_seek_t, data, len, &ctx->error);
+        if (args == NULL) {
+            return -1;
+        }
 
         /*
           If we don't know the length and seek from the end, we seek in the lower source to get the new offset.
