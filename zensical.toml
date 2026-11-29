@@ -19,9 +19,16 @@ nav = [
   { "Reference" = "documentation/index.md" },
   { "Explanations" = [
     { "index.md" = "explanations/index.md" },
-    { "Coding Guidelines" = "guides/coding.md" },
     { "Thread Safety" = "explanations/threads.md" },
     { "API Changes" = "explanations/api-changes.md" },
+  ]},
+  { "Library Development" = [
+    { "index.md" = "development/index.md" },
+    { "Development Explanations" = [
+      { "index.md" = "development/explanations/index.md" },
+      { "Contributing" = "development/explanations/contributing.md" },
+      { "Coding Guidelines" = "development/explanations/coding.md" },
+    ]},
   ]},
   { "News" = "news.md" },
   { "License" = "license.md" },

@@ -62,7 +62,7 @@ about API changes and how to adapt your code for them in [API Changes](explanati
 
 The official repository is at [GitHub](https://github.com/nih-at/libzip/).
 
-If you want to contribute to libzip, please refer to the [Contributing guidelines](explanations/contributing.md).
+If you want to contribute to libzip, please refer to the [Contributing guidelines](contributing.md).
 
 If you have questions about using libzip, you can use the [discussions](https://github.com/nih-at/libzip/discussions).
 

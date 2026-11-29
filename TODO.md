@@ -16,12 +16,12 @@ These items are clearly defined and can be directly implemented.
 
 These items need clarifications, especially regarding implementation details and expected behavior. Open a discussion before implementing them.
 
+- Switch existing one-off test programs to `zipsh_regress`, `sourcesh`, or CMocka, where possible.
+
 
 # Not Seeking Contributions
 
 These are topics we are currently discouraging contributions for.
-
-- Arithmetics overflow checks: we are in the process of centralizing overflow checks using macros. Any work on this will likely become obsolete.
 
 
 # Internal Only
@@ -70,7 +70,7 @@ These items are intended for internal use only and are not meant to be implement
 
 ### Infrastructure
 
-- Switch existing one-off test programs to `zipsh_regress`, sources shell, or CMocka, where possible.
+
 
 
 
