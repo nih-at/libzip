@@ -1398,31 +1398,42 @@ void zip_dirent_torrentzip_normalize(zip_dirent_t *de) {
 }
 
 int zip_dirent_check_consistency(zip_dirent_t *dirent) {
+    zip_uint64_t header_size = 0;
+
     /* libzip doesn't support multi-disk archives, so disk_number must be 0. */
     if (dirent->disk_number != 0) {
         return ZIP_ER_DETAIL_INVALID_DISK_NUMBER;
     }
-    if (dirent->comp_method == ZIP_CM_STORE) {
-        zip_uint64_t header_size = 0;
-        switch (dirent->encryption_method) {
-        case ZIP_EM_NONE:
-            break;
-        case ZIP_EM_TRAD_PKWARE:
-            header_size = 12;
-            break;
-        case ZIP_EM_AES_128:
-            header_size = 20;
-            break;
-        case ZIP_EM_AES_192:
-            header_size = 24;
-            break;
-        case ZIP_EM_AES_256:
-            header_size = 28;
-            break;
 
-        default:
-            return 0;
-        }
+    switch (dirent->encryption_method) {
+    case ZIP_EM_NONE:
+        break;
+    case ZIP_EM_TRAD_PKWARE:
+        header_size = 12;
+        break;
+    case ZIP_EM_AES_128:
+        header_size = 20;
+        break;
+    case ZIP_EM_AES_192:
+        header_size = 24;
+        break;
+    case ZIP_EM_AES_256:
+        header_size = 28;
+        break;
+
+    default:
+        return 0;
+    }
+
+    /* The compressed size of an encrypted entry must at least cover
+       its encryption overhead: the 12 byte header for traditional
+       PKWARE encryption, or the salt, password verification value,
+       and authentication code for WinZip AES. */
+    if (dirent->comp_size < header_size) {
+        return ZIP_ER_DETAIL_ENCRYPTED_SIZE_TOO_SMALL;
+    }
+
+    if (dirent->comp_method == ZIP_CM_STORE) {
         if (!UNSIGNED_ADD_FITS(dirent->uncomp_size, header_size) || dirent->comp_size != dirent->uncomp_size + header_size) {
             return ZIP_ER_DETAIL_STORED_SIZE_MISMATCH;
         }

@@ -1,0 +1,9 @@
+# zip_open with consistency checking accepts a PKWARE encrypted
+# entry whose compressed size covers the 12 byte header.
+program tryopen
+arguments -c -s test.zip
+file test.zip encrypted-pkware-ok.zip
+return 0
+stdout
+opening 'test.zip' succeeded, 1 entries
+end-of-inline-data
