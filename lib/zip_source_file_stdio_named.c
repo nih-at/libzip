@@ -307,6 +307,7 @@ static int create_temp_file(zip_source_file_context_t *ctx, bool create_file) {
     zip_os_stat_t st;
     int fd = 0;
     char *start, *end;
+    size_t temp_size;
 
     if (zip_os_stat(ctx->fname, &st) == 0) {
         /* If the file already exists, we copy permissions on commit, so err on the side of caution. */
@@ -319,8 +320,7 @@ static int create_temp_file(zip_source_file_context_t *ctx, bool create_file) {
         mode = 0666;
     }
 
-    size_t temp_size = strlen(ctx->fname) + 13;
-    if ((temp = (char *)malloc(temp_size)) == NULL) {
+    if (!ASSIGN_UNSIGNED_ADD_FITS(temp_size, strlen(ctx->fname), 13) || (temp = (char *)malloc(temp_size)) == NULL) {
         zip_error_set(&ctx->error, ZIP_ER_MEMORY, 0);
         return -1;
     }

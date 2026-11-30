@@ -32,6 +32,7 @@
 */
 
 #include "zip_source_file_win32.h"
+#include "zipint.h"
 
 static char *ansi_allocate_tempname(const char *name, size_t extra_chars, size_t *lengthp);
 static HANDLE __stdcall ansi_create_file(const void *name, DWORD access, DWORD share_mode, PSECURITY_ATTRIBUTES security_attributes, DWORD creation_disposition, DWORD file_attributes, HANDLE template_file);
@@ -78,7 +79,9 @@ ZIP_EXTERN zip_source_t *zip_source_win32a_create(const char *fname, zip_uint64_
 
 
 static char *ansi_allocate_tempname(const char *name, size_t extra_chars, size_t *lengthp) {
-    *lengthp = strlen(name) + extra_chars;
+    if (!ASSIGN_UNSIGNED_ADD_FITS(*lengthp, strlen(name), extra_chars)) {
+        return NULL;
+    }
     return (char *)malloc(*lengthp);
 }
 

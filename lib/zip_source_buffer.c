@@ -675,6 +675,12 @@ static bool buffer_make_fragment_writable(buffer_t *buffer, zip_uint64_t fragmen
         return true;
     }
 
+#if ZIP_UINT64_MAX > SIZE_MAX
+    if (buffer->fragments[fragment_index].length > SIZE_MAX) {
+        zip_error_set(error, ZIP_ER_MEMORY, 0);
+        return false;
+    }
+#endif
     zip_uint8_t *new_data = malloc(buffer->fragments[fragment_index].length);
     if (new_data == NULL) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);

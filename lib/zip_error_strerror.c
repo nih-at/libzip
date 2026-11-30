@@ -61,9 +61,8 @@ ZIP_EXTERN const char *zip_error_strerror(zip_error_t *err) {
 
         switch (_zip_err_str[err->zip_err].type) {
         case ZIP_ET_SYS: {
-            size_t len = strerrorlen_s(err->sys_err) + 1;
-            system_error_buffer = malloc(len);
-            if (system_error_buffer == NULL) {
+            size_t len;
+            if (!ASSIGN_UNSIGNED_ADD_FITS(len, strerrorlen_s(err->sys_err), 1) || ((system_error_buffer = (char *)malloc(len)) == NULL)) {
                 return _zip_err_str[ZIP_ER_MEMORY].description;
             }
             strerror_s(system_error_buffer, len, err->sys_err);

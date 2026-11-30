@@ -61,14 +61,14 @@ int _zip_read(zip_source_t *src, zip_uint8_t *b, zip_uint64_t length, zip_error_
 
 
 zip_uint8_t *_zip_read_data(zip_buffer_t *buffer, zip_source_t *src, size_t length, bool nulp, zip_error_t *error) {
+    size_t alloc_length;
     zip_uint8_t *r;
 
     if (length == 0 && !nulp) {
         return NULL;
     }
 
-    r = (zip_uint8_t *)malloc(length + (nulp ? 1 : 0));
-    if (r == NULL) {
+    if (!ASSIGN_UNSIGNED_ADD_FITS(alloc_length, length, (nulp ? 1 : 0)) || (r = (zip_uint8_t *)malloc(alloc_length)) == NULL) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
         return NULL;
     }
