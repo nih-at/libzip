@@ -251,6 +251,7 @@ extern const int _zip_err_details_count;
 #define ZIP_ER_DETAIL_ENTRY_GAP 30                        /* E there is a gap before this entry */
 #define ZIP_ER_DETAIL_CDIR_GAP 31                         /* G there is a gap between the last entry and the central directory */
 #define ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR 32              /* E local header or data overlaps the central directory */
+#define ZIP_ER_DETAIL_AE2_NON_ZERO_CRC 33                 /* E CRC not zero for AE-2 encrypted entry */
 
 
 /* directory entry: general purpose bit flags */
