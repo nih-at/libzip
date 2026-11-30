@@ -246,7 +246,12 @@ extern const int _zip_err_details_count;
 #define ZIP_ER_DETAIL_COMPRESSED_DATA_TRAILING_GARBAGE 25 /* G garbage at end of compressed data */
 #define ZIP_ER_DETAIL_NUL_IN_FILENAME 26                  /* E NUL byte in file name */
 #define ZIP_ER_DETAIL_MISSING_ZIP64_EF 27                 /* E missing Zip64 extra field */
-#define ZIP_ER_DETAIL_AE2_NON_ZERO_CRC 28                 /* E CRC not zero for AE-2 encrypted entry */
+#define ZIP_ER_DETAIL_INVALID_DISK_NUMBER 28              /* E invalid disk number start */
+#define ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY 29             /* E local header or data overlaps another entry */
+#define ZIP_ER_DETAIL_ENTRY_GAP 30                        /* E there is a gap before this entry */
+#define ZIP_ER_DETAIL_CDIR_GAP 31                         /* G there is a gap between the last entry and the central directory */
+#define ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR 32              /* E local header or data overlaps the central directory */
+#define ZIP_ER_DETAIL_AE2_NON_ZERO_CRC 33                 /* E CRC not zero for AE-2 encrypted entry */
 
 
 /* directory entry: general purpose bit flags */
@@ -509,8 +514,21 @@ struct _zip_pkware_keys {
 };
 typedef struct _zip_pkware_keys zip_pkware_keys_t;
 
-#define ZIP_CHECK_ADD_OVERFLOW(a, b) ((a) + (b) < (a))
-#define ZIP_CHECK_ADD_OVERFLOW_CAPPED(a, b, cap) ((a) > (cap) - (b))
+#define UNSIGNED_ADD_FITS(a, b) ((a) + (b) >= (a))
+#define UNSIGNED_ADD_THREE_FITS(a, b, c) (UNSIGNED_ADD_FITS((a), (b)) && UNSIGNED_ADD_FITS((a) + (b), (c)))
+#define UNSIGNED_ADD_FITS_CAPPED(a, b, cap) ((b) <= (cap) && (a) <= (cap) - (b))
+#define UNSIGNED_SUBTRACT_FITS(a, b) ((a) >= (b))
+#define UNSIGNED_MULTIPLY_FITS_CAPPED(a, b, cap) ((b) == 0 || (cap) / (b) >= (a))
+
+#define UNSIGNED_PLUS_SIGNED_FITS(a, b) ((b) >= 0 ? UNSIGNED_ADD_FITS((a), (b)) : (a) + (b) <= (a))
+#define UNSIGNED_PLUS_SIGNED_FITS_CAPPED(a, b, cap) ((b) >= 0 ? UNSIGNED_ADD_FITS_CAPPED((a), (b), (cap)) : (a) + (b) <= (a))
+
+#define ASSIGN_UNSIGNED_ADD_FITS(r, a, b) (UNSIGNED_ADD_FITS((a), (b)) ? (r) = (a) + (b), 1 : 0)
+#define ASSIGN_UNSIGNED_ADD_THREE_FITS(r, a, b, c) (UNSIGNED_ADD_THREE_FITS((a), (b), (c)) ? (r) = (a) + (b) + (c), 1 : 0)
+#define ASSIGN_UNSIGNED_ADD_FITS_CAPPED(r, a, b, cap) (UNSIGNED_ADD_FITS_CAPPED((a), (b), (cap)) ? (r) = (a) + (b), 1 : 0)
+#define ASSIGN_UNSIGNED_SUBTRACT_FITS(r, a, b) (UNSIGNED_SUBTRACT_FITS((a), (b)) ? (r) = (a) - (b), 1 : 0)
+
+#define ASSIGN_UNSIGNED_PLUS_SIGNED_FITS_CAPPED(r, a, b, cap) (UNSIGNED_PLUS_SIGNED_FITS_CAPPED((a), (b), (cap)) ? (r) = (a) + (b), 1 : 0)
 
 #define ZIP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define ZIP_MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -525,9 +543,11 @@ typedef struct _zip_pkware_keys zip_pkware_keys_t;
 
 
 #ifdef HAVE_EXPLICIT_MEMSET
+#include <string.h>
 #define _zip_crypto_clear(b, l) explicit_memset((b), 0, (l))
 #else
 #ifdef HAVE_EXPLICIT_BZERO
+#include <string.h>
 #define _zip_crypto_clear(b, l) explicit_bzero((b), (l))
 #else
 #define USE_OWN_CRYPTO_CLEAR

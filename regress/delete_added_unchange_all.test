@@ -1,0 +1,5 @@
+# delete newly added entry, then unchange all and add again
+program ziptool_regress
+return 0
+arguments -n test.zip add testfile.txt test add other.txt other delete 1 unchange_all add testfile.txt test
+file test.zip {} test2.zip

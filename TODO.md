@@ -1,10 +1,81 @@
+# TODOs
+
+# Contributions Welcome
+
+These items are considered good candidates for contributions.
+
+## Ready for Implementation
+
+These items are clearly defined and can be directly implemented.
+
+- Enable sanitizers in CI builds.
+
+- Add test to add/replace/remove files in torrentzip archives using `zipsh`.
+
+## Discussion Needed
+
+These items need clarifications, especially regarding implementation details and expected behavior. Open a discussion before implementing them.
+
+- Switch existing one-off test programs to `zipsh_regress`, `sourcesh`, or CMocka, where possible.
+
+
+# Not Seeking Contributions
+
+These are topics we are currently discouraging contributions for.
+
+
+# Internal Only
+
+These items are intended for internal use only and are not meant to be implemented by external contributors.
+
+## zipsh
+
+- add/extract
+  - option to omit directory names in target file names
+  - option for recursive
+  - option to specify target filename (error if multiple source files specified)
+  - add: option to follow/omit symbolic links?
+  - option to preserve timestamps, default? only for extract?
+- Create archive by default? Calling it with non-existing file doesn't give an error, which is counterintuitive.
+- Documentation.
+- Add more commands.
+- fnmatch(): error handling, honor case sensitivity from flags, use FNM_PATHNAME, FNM_PERIOD?
+- Add support for changing argument type depending on options (e.g. `cat -i`)
+- Switch tests to `zipsh_regress`.
+
+### zipsh shortcomings for converting tests
+
+- add API
+- archive_flags
+- unchange all
+- progress/cancel callbacks
+- mtime/dostime
+- fopen &c
+- zip archive hole, buffer
+
+### sourcesh
+
+#### Missing Commands
+
+- create_zip
+- begin_write_cloning
+- create_compress
+- create_decompress
+- create_encrypt
+- create_decrypt
+- create_buffer: attributes, fragments
+
+
 ## Tests
 
-- Make `ziptool` take command from stdin, one command per line.
-- Add option to `ziptool` to not abort on errors.
-- Find framework for C unit tests.
-- Add test program for testing sources, which takes commands from stdin.
-- Switch existing dedicated test programs to one of the above, where possible.
+### Infrastructure
+
+
+
+
+
+### Specific Tests
+
 
 ## Fuzzing
 
@@ -12,13 +83,23 @@
 - add more
 - review memset() uses
 
-### Torrentzip
+## Torrentzip
 
 - Handle data sources with unknown uncompressed size: if we forced ZIP64 and don't need it, return specific error (so calling code can decide what to do (e. g. clear torrentzip flag and call `zip_close()` again)).
 
+## Documentation
+
+- Create section for developers and contributors, add directory layout, compatibility layer, shell API.
+
+- Document that edge cases that are not explicitly allowed should be assumed not to work.
+
 ## Other
 
+- Use macros with overflow checks instead of ad-hoc implementations.
+
 - split `zip_source_t` in main part and reference so we can keep track which reference called open and we can invalidate references if the underlying source gets invalidated (e. g. by `zip_close`).
+
+- Add source command to tell lower layer that we've reached EOF. Use in WinZip AES to trigger HMAC check (or error if too much unread data remains).
 
 ## Prefixes
 
@@ -48,6 +129,8 @@ const zip_uint8_t *zip_get_archive_prefix(struct zip *za, zip_uint64_t *lengthp)
 * compression/crypt error messages a la `ZIP_ER_ZLIB` (no detailed info passing)
 
 ## Features
+
+* Let sources create extra fields, remove WinZip AES special case from `zip_dirent_write()`.
 
 * consistently use `_zip_crypto_clear()` for passwords
 * support setting extra fields from `zip_source`
@@ -99,21 +182,17 @@ const zip_uint8_t *zip_get_archive_prefix(struct zip *za, zip_uint64_t *lengthp)
 ## Documentation
 
 * document valid file paths
-* document: `zip_source_write()`: length can't be > `ZIP_INT64_MAX`
-* document: `ZIP_SOURCE_CLOSE` implementation can't return error
 * keep error codes in man pages in sync
 * document error codes in new man pages
 
 ## Infrastructure
 
-* add coverage reports, e.g. using gcovr or https://github.com/eddyxu/cpp-coveralls (coveralls.io)
 * review guidelines/community standards
   - [Linux Foundation Core Infrastructure Initiative Best Practices](https://bestpractices.coreinfrastructure.org/)
   - [Readme Maturity Level](https://github.com/LappleApple/feedmereadmes/blob/master/README-maturity-model.md)
   - [Github Community Profile](https://github.com/nih-at/libzip/community)
 * test different crypto backends with GitHub actions.
 * improve man page formatting of tagged lists on webpage (`<dl>`)
-* rewrite `make_zip_errors.sh` in cmake
 * script to check if all exported symbols are marked with `ZIP_EXTERN`, add to `make distcheck`
 
 ## macOS / iOS framework

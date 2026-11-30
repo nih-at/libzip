@@ -36,9 +36,7 @@
 #include <errno.h>
 #include <stdio.h>
 
-#ifndef HAVE_GETOPT
-#include "getopt.h"
-#endif
+#include "compat/src_compat.h"
 
 #include "zip.h"
 #define TRYOPEN_USAGE                  \
@@ -115,6 +113,7 @@ int main(int argc, char *argv[]) {
             }
         }
         printf("\n");
+        zip_error_fini(&error);
         error_count++;
     }
 

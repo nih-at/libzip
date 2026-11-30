@@ -100,7 +100,9 @@ zip_t *ziptool_open(const char *archive, int flags, zip_error_t *error, zip_uint
 int get_stdin_commands(void) {
     int argc = 0;
     char *p, *word;
-    fgets(stdin_line, sizeof(stdin_line), stdin);
+    if (fgets(stdin_line, sizeof(stdin_line), stdin) == NULL) {
+        return 0;
+    }
     word = p = stdin_line;
     while (1) {
         if (*p == ' ' || *p == '\n') {
@@ -265,15 +267,16 @@ static int zin_close(char *argv[]) {
 
     idx = strtoull(argv[0], NULL, 10);
     if (idx >= z_in_count) {
-        fprintf(stderr, "invalid argument '%" PRIu64 "', only %u zip sources open\n", idx, z_in_count);
+        fprintf(stderr, "invalid argument '%" PRIu64 "', only %zu zip sources open\n", idx, z_in_count);
         return -1;
     }
     if (zip_close(z_in[idx]) < 0) {
         fprintf(stderr, "can't close source archive: %s\n", zip_strerror(z_in[idx]));
         return -1;
     }
-    z_in[idx] = z_in[z_in_count];
     z_in_count--;
+    z_in[idx] = z_in[z_in_count];
+    z_in[z_in_count] = NULL;
 
     return 0;
 }

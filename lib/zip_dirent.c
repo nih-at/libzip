@@ -371,18 +371,22 @@ zip_dirent_t *_zip_dirent_new(void) {
 
    If local is true, it reads a local header instead of a central directory entry.
 
-   Returns size of dirent read if successful. On error, error is filled in and -1 is returned.
+   Returns size of dirent read if successful. For local headers, the
+   returned size includes the size of the data descriptor if the entry
+   uses one, but not the size of the compressed data. On error, error
+   is filled in and -1 is returned.
 */
 
 zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t *buffer, bool local, bool is_zip64, zip_uint64_t central_compressed_size, bool check_consistency, zip_error_t *error) {
     zip_uint8_t buf[CDENTRYSIZE];
-    zip_uint32_t size, variable_size;
+    zip_uint32_t data_descriptor_size, size, variable_size;
     zip_uint16_t filename_len, comment_len, ef_len;
     zip_string_t *utf8_string;
     zip_extra_field_t **efp;
 
     bool from_buffer = (buffer != NULL);
 
+    data_descriptor_size = 0;
     size = local ? LENTRYSIZE : CDENTRYSIZE;
 
     if (buffer) {
@@ -506,20 +510,6 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
                 return -1;
             }
         }
-
-        if (check_consistency) {
-            zip_uint8_t *p;
-
-            for (p = zde->filename->raw; p < zde->filename->raw + zde->filename->length; p++) {
-                if (*p == 0) {
-                    zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_NUL_IN_FILENAME);
-                    if (!from_buffer) {
-                        _zip_buffer_free(buffer);
-                    }
-                    return -1;
-                }
-            }
-        }
     }
 
     if (ef_len) {
@@ -571,6 +561,23 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         return -1;
     }
     zde->filename = utf8_string;
+
+    /* Check for a NUL byte in the final name; the Info-ZIP Unicode Path extra
+       field can replace zde->filename above, so this must run after that. */
+    if (check_consistency && zde->filename != NULL) {
+        zip_uint8_t *p;
+
+        for (p = zde->filename->raw; p < zde->filename->raw + zde->filename->length; p++) {
+            if (*p == 0) {
+                zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_NUL_IN_FILENAME);
+                if (!from_buffer) {
+                    _zip_buffer_free(buffer);
+                }
+                return -1;
+            }
+        }
+    }
+
     if (!local) {
         if ((utf8_string = _zip_dirent_process_ef_utf_8(zde, ZIP_EF_UTF_8_COMMENT, zde->comment, check_consistency)) == NULL && zde->comment != NULL) {
             zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_UTF8_COMMENT_MISMATCH);
@@ -621,11 +628,21 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         zip_uint32_t df_crc;
         zip_uint64_t df_comp_size, df_uncomp_size;
 
-        if (zip_source_seek(src, central_compressed_size, SEEK_CUR) != 0 || (buffer = _zip_buffer_new_from_source(src, MAX_DATA_DESCRIPTOR_LENGTH, buf, error)) == NULL) {
+        if (central_compressed_size > ZIP_INT64_MAX) {
+            zip_error_set(error, ZIP_ER_SEEK, EFBIG);
             return -1;
         }
+        if (zip_source_seek(src, (zip_int64_t)central_compressed_size, SEEK_CUR) != 0) {
+            zip_error_set_from_source(error, src);
+            return -1;
+        }
+        if ((buffer = _zip_buffer_new_from_source(src, MAX_DATA_DESCRIPTOR_LENGTH, buf, error)) == NULL) {
+            return -1;
+        }
+        data_descriptor_size = 4 + (is_zip64 ? 16 : 8);
         if (memcmp(_zip_buffer_peek(buffer, MAGIC_LEN), DATADES_MAGIC, MAGIC_LEN) == 0) {
             _zip_buffer_skip(buffer, MAGIC_LEN);
+            data_descriptor_size += MAGIC_LEN;
         }
         df_crc = _zip_buffer_get_32(buffer);
         df_comp_size = is_zip64 ? _zip_buffer_get_64(buffer) : _zip_buffer_get_32(buffer);
@@ -661,7 +678,7 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
     efp = local ? &zde->extra_fields.local : &zde->extra_fields.central;
     *efp = _zip_ef_remove_internal(*efp);
 
-    return (zip_int64_t)size + (zip_int64_t)variable_size;
+    return (zip_int64_t)size + (zip_int64_t)variable_size + (zip_int64_t)data_descriptor_size;
 }
 
 bool zip_dirent_process_ef_zip64(zip_dirent_t *zde, const zip_uint8_t *ef, zip_uint64_t got_len, bool local, zip_error_t *error) {
@@ -682,6 +699,11 @@ bool zip_dirent_process_ef_zip64(zip_dirent_t *zde, const zip_uint8_t *ef, zip_u
     }
     if (zde->comp_size == ZIP_UINT32_MAX) {
         zde->comp_size = _zip_buffer_get_64(ef_buffer);
+    }
+    else if (local) {
+        /* From appnote.txt: This entry in the Local header MUST
+           include BOTH original and compressed file size fields. */
+        (void)_zip_buffer_skip(ef_buffer, 8); /* error is caught by _zip_buffer_eof() call */
     }
     if (!local) {
         if (zde->offset == ZIP_UINT32_MAX) {
@@ -907,7 +929,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
     zip_int32_t ef_size, de_ef_size;
     bool is_zip64;
     bool is_really_zip64;
-    bool is_winzip_aes;
+    zip_uint16_t winzip_aes_version;
     zip_uint8_t buf[CDENTRYSIZE];
     zip_buffer_t *buffer;
 
@@ -947,7 +969,18 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
 
     is_really_zip64 = _zip_dirent_needs_zip64(de, flags);
     is_zip64 = (flags & (ZIP_FL_LOCAL | ZIP_FL_FORCE_ZIP64)) == (ZIP_FL_LOCAL | ZIP_FL_FORCE_ZIP64) || is_really_zip64;
-    is_winzip_aes = de->encryption_method == ZIP_EM_AES_128 || de->encryption_method == ZIP_EM_AES_192 || de->encryption_method == ZIP_EM_AES_256;
+    if (de->encryption_method == ZIP_EM_AES_128 || de->encryption_method == ZIP_EM_AES_192 || de->encryption_method == ZIP_EM_AES_256) {
+        /* TODO: WinZip also uses AE-2 for bzip compressed files and maybe others? */
+        if (de->uncomp_size < 20) {
+            winzip_aes_version = 2;
+        }
+        else {
+            winzip_aes_version = 1;
+        }
+    }
+    else {
+        winzip_aes_version = 0;
+    }
 
     if (is_zip64) {
         zip_uint8_t ef_zip64[EFZIP64SIZE];
@@ -996,7 +1029,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
         ef = ef64;
     }
 
-    if (is_winzip_aes) {
+    if (winzip_aes_version > 0) {
         zip_uint8_t data[EF_WINZIP_AES_SIZE];
         zip_buffer_t *ef_buffer = _zip_buffer_new(data, sizeof(data));
         zip_extra_field_t *ef_winzip;
@@ -1007,7 +1040,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
             return -1;
         }
 
-        _zip_buffer_put_16(ef_buffer, 2);
+        _zip_buffer_put_16(ef_buffer, winzip_aes_version);
         _zip_buffer_put(ef_buffer, "AE", 2);
         _zip_buffer_put_8(ef_buffer, (zip_uint8_t)(de->encryption_method & 0xff));
         _zip_buffer_put_16(ef_buffer, (zip_uint16_t)de->comp_method);
@@ -1043,7 +1076,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
     }
     _zip_buffer_put_16(buffer, ZIP_MAX(is_really_zip64 ? 45 : 0, de->version_needed));
     _zip_buffer_put_16(buffer, de->bitflags);
-    if (is_winzip_aes) {
+    if (winzip_aes_version > 0) {
         _zip_buffer_put_16(buffer, ZIP_CM_WINZIP_AES);
     }
     else {
@@ -1060,7 +1093,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
     _zip_buffer_put_16(buffer, dostime.time);
     _zip_buffer_put_16(buffer, dostime.date);
 
-    if (is_winzip_aes && de->uncomp_size < 20) {
+    if (winzip_aes_version == 2) {
         _zip_buffer_put_32(buffer, 0);
     }
     else {
@@ -1269,7 +1302,16 @@ int _zip_u2d_time(time_t intime, zip_dostime_t *dtime, zip_error_t *ze) {
         return -1;
     }
     if (tpm->tm_year < 80) {
-        tpm->tm_year = 80;
+        /* earliest time in DOS format: 1980-01-01 00:00:00 */
+        dtime->date = (1 << 5) + 1;
+        dtime->time = 0;
+        return 0;
+    }
+    if (tpm->tm_year > 207) {
+        /* latest time in DOS format: 2107-12-31 23:59:58 */
+        dtime->date = (127 << 9) + (12 << 5) + 31;
+        dtime->time = (23 << 11) + (59 << 5) + 29;
+        return 0;
     }
 
     dtime->date = (zip_uint16_t)(((tpm->tm_year + 1900 - 1980) << 9) + ((tpm->tm_mon + 1) << 5) + tpm->tm_mday);
@@ -1369,6 +1411,10 @@ void zip_dirent_torrentzip_normalize(zip_dirent_t *de) {
 }
 
 int zip_dirent_check_consistency(zip_dirent_t *dirent) {
+    /* libzip doesn't support multi-disk archives, so disk_number must be 0. */
+    if (dirent->disk_number != 0) {
+        return ZIP_ER_DETAIL_INVALID_DISK_NUMBER;
+    }
     if (dirent->comp_method == ZIP_CM_STORE) {
         zip_uint64_t header_size = 0;
         switch (dirent->encryption_method) {
@@ -1390,7 +1436,7 @@ int zip_dirent_check_consistency(zip_dirent_t *dirent) {
         default:
             return 0;
         }
-        if (dirent->uncomp_size + header_size < dirent->uncomp_size || dirent->comp_size != dirent->uncomp_size + header_size) {
+        if (!UNSIGNED_ADD_FITS(dirent->uncomp_size, header_size) || dirent->comp_size != dirent->uncomp_size + header_size) {
             return ZIP_ER_DETAIL_STORED_SIZE_MISMATCH;
         }
     }

@@ -128,7 +128,7 @@ set(ZIP_SOURCES
   ${CMAKE_CURRENT_BINARY_DIR}/zip_err_str.c
   )
 
-if(WIN32)
+if(IS_WINDOWS)
   set(ZIP_SOURCES ${ZIP_SOURCES}
     zip_source_file_win32.c
     zip_source_file_win32_named.c
@@ -141,9 +141,9 @@ if(WIN32)
     set(ZIP_SOURCES ${ZIP_SOURCES} zip_source_file_win32_ansi.c zip_random_win32.c)
     set(ZIP_LIBRARIES ${ZIP_LIBRARIES} advapi32)
   endif()
-else(WIN32)
+else()
   set(ZIP_SOURCES ${ZIP_SOURCES} zip_source_file_stdio_named.c zip_random_unix.c)
-endif(WIN32)
+endif()
 
 if(HAVE_LIBBZ2)
   set(ZIP_SOURCES ${ZIP_SOURCES} zip_algorithm_bzip2.c)
@@ -182,21 +182,27 @@ add_library(libzip::zip ALIAS zip)
 target_link_libraries(zip PRIVATE ${ZIP_LIBRARIES})
 target_include_directories(zip PUBLIC ${ZIP_INCLUDE_DIRS})
 
-if(WIN32)
+if(IS_WINDOWS)
   target_compile_definitions(zip PRIVATE WIN32_LEAN_AND_MEAN)
 endif()
 
 if (BUILD_REGRESS)
 # For testing encryption, we replace zip_secure_random with zip_nonrandom.
-add_library(zip_nonrandom ${ZIP_SOURCES} ${PROJECT_SOURCE_DIR}/regress/programs/zip_nonrandom.c)
-target_compile_definitions(zip_nonrandom PRIVATE REGRESSION_NO_RANDOM)
-target_link_libraries(zip_nonrandom PRIVATE ${ZIP_LIBRARIES})
-target_include_directories(zip_nonrandom PUBLIC ${ZIP_INCLUDE_DIRS})
+# Also, we don't hide internal symbols and build as a static library.
+# This allows test programs to access all symbols.
+add_library(zip_regress STATIC ${ZIP_SOURCES} ${PROJECT_SOURCE_DIR}/regress/programs/zip_nonrandom.c)
+set_property(TARGET zip_regress PROPERTY C_VISIBILITY_PRESET default)
+target_compile_definitions(zip_regress
+  PRIVATE REGRESSION_NO_RANDOM
+  PUBLIC ZIP_EXTERN=
+)
+target_link_libraries(zip_regress PRIVATE ${ZIP_LIBRARIES})
+target_include_directories(zip_regress PUBLIC ${ZIP_INCLUDE_DIRS})
 endif()
 
 if(SHARED_LIB_VERSIONNING)
   # MACHO_*_VERSION can be removed when SOVERSION gets increased. Cf #405
-  set_target_properties(zip PROPERTIES VERSION 5.5 SOVERSION 5 MACHO_CURRENT_VERSION 6.5 MACHO_COMPATIBILITY_VERSION 6)
+  set_target_properties(zip PROPERTIES VERSION 5.6 SOVERSION 5 MACHO_CURRENT_VERSION 6.6 MACHO_COMPATIBILITY_VERSION 6)
 endif()
 
 if (ENABLE_COVERAGE)
