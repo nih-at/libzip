@@ -220,17 +220,19 @@ bool _zip_hash_add(zip_hash_t *hash, const zip_uint8_t *name, zip_uint64_t index
             zip_error_set(error, ZIP_ER_MEMORY, 0);
             return false;
         }
+        if (hash->nentries + 1 > hash->table_size * HASH_MAX_FILL && hash->table_size < HASH_MAX_SIZE) {
+            if (!hash_resize(hash, hash->table_size * 2, error)) {
+                free(entry);
+                return false;
+            }
+            table_index = hash_value % hash->table_size;
+        }
         entry->name = name;
         entry->next = hash->table[table_index];
         hash->table[table_index] = entry;
         entry->hash_value = hash_value;
         entry->orig_index = -1;
         hash->nentries++;
-        if (hash->nentries > hash->table_size * HASH_MAX_FILL && hash->table_size < HASH_MAX_SIZE) {
-            if (!hash_resize(hash, hash->table_size * 2, error)) {
-                return false;
-            }
-        }
     }
 
     if (flags & ZIP_FL_UNCHANGED) {
@@ -270,9 +272,8 @@ bool _zip_hash_delete(zip_hash_t *hash, const zip_uint8_t *name, zip_error_t *er
                     free(entry);
                     hash->nentries--;
                     if (hash->nentries < hash->table_size * HASH_MIN_FILL && hash->table_size > HASH_MIN_SIZE) {
-                        if (!hash_resize(hash, hash->table_size / 2, error)) {
-                            return false;
-                        }
+                        /* If we can't shrink, everything still works, so ignore it. */
+                        (void)hash_resize(hash, hash->table_size / 2, NULL);
                     }
                 }
                 else {
@@ -347,7 +348,7 @@ bool _zip_hash_reserve_capacity(zip_hash_t *hash, zip_uint64_t capacity, zip_err
 }
 
 
-bool _zip_hash_revert(zip_hash_t *hash, zip_error_t *error) {
+void _zip_hash_revert(zip_hash_t *hash) {
     zip_uint32_t i;
     zip_hash_entry_t *entry, *previous;
 
@@ -382,10 +383,7 @@ bool _zip_hash_revert(zip_hash_t *hash, zip_error_t *error) {
         while (hash->nentries < new_size * HASH_MIN_FILL && new_size > HASH_MIN_SIZE) {
             new_size /= 2;
         }
-        if (!hash_resize(hash, new_size, error)) {
-            return false;
-        }
+        /* If we can't shrink, everything still works, so ignore it. */
+        (void)hash_resize(hash, new_size, NULL);
     }
-
-    return true;
 }

@@ -655,7 +655,7 @@ void _zip_hash_free(zip_hash_t *hash);
 zip_int64_t _zip_hash_lookup(zip_hash_t *hash, const zip_uint8_t *name, zip_flags_t flags, zip_error_t *error);
 zip_hash_t *_zip_hash_new(zip_error_t *error);
 bool _zip_hash_reserve_capacity(zip_hash_t *hash, zip_uint64_t capacity, zip_error_t *error);
-bool _zip_hash_revert(zip_hash_t *hash, zip_error_t *error);
+void _zip_hash_revert(zip_hash_t *hash);
 
 int _zip_mkstempm(char *path, int mode, bool create_file);
 
