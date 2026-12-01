@@ -137,6 +137,8 @@ void run_test(void **state) {
     for (size_t i = 0; i < n_matches; i++) {
         assert_string_equal(completions->matches[i], test->completions[i]);
     }
+
+    completions_free(completions);
 }
 
 int main(void) {
