@@ -20,6 +20,11 @@ jobs:
           - os: windows-latest
             cmake_extra: "-T ClangCl"
             name_extra: " clang-cl"
+          - os: ubuntu-latest
+            cmake_extra: >-
+              -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
+              -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+            name_extra: " sanitizers"
     steps:
       - name: checkout
         uses: actions/checkout@v6
@@ -81,5 +86,8 @@ jobs:
 
       - name: test
         working-directory: ${{runner.workspace}}/build
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: |
           ctest --output-on-failure --no-tests=error -V -C Release
