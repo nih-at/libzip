@@ -36,7 +36,8 @@ const argument_type_t argument_type_my_enum_instance = ARGUMENT_TYPE_ENUM("compr
 option_definition_t test_options[] = {
     {256, "longlong", NULL, NULL, NULL},
     {'l', "long", NULL, NULL, NULL},
-    {'a', "argument", NULL, NULL, argument_type_my_enum}
+    {'a', "argument", NULL, NULL, argument_type_my_enum},
+    {'n', "number", NULL, NULL, argument_type_uint16}
 };
 
 command_t help_command = {
@@ -85,7 +86,7 @@ test_data_t tests[] = {
         1,
         1,
         "-",
-        {"-argument", "-long", "-longlong", "a", "l", NULL}
+        {"-argument", "-long", "-longlong", "-number", "a", "l", "n", NULL}
     },
 
     /* Complete long option argument. */
@@ -106,6 +107,37 @@ test_data_t tests[] = {
         1,
         "-la",
         {"b", "ba", "bb", NULL}
+    },
+
+    /* Complete long option argument given with '='. */
+    {
+        "test --argument=b",
+        '\0',
+        12,
+        1,
+        "--argument=",
+        {"b", "ba", "bb", NULL}
+    },
+
+    /* Boolean option with attached value: no completions, no crash. */
+    {
+        "test --long=x",
+        '\0',
+        8,
+        0,
+        NULL,
+        {NULL}
+    },
+
+    /* Option whose argument type has no completion function: empty
+       completions instead of calling a NULL function pointer. */
+    {
+        "test --number=5",
+        '\0',
+        10,
+        1,
+        "--number=",
+        {NULL}
     }
 };
 

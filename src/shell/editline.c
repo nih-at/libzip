@@ -23,7 +23,9 @@ static unsigned char complete_wrapper(EditLine *el, int ch) {
     size_t last_word_length;
     char open_quote = '\0';
     completions_t *completions = complete(line_info->buffer, position, &last_word_length, &open_quote);
-    char **matches = completions_get_matches(completions);
+    /* complete() returns NULL if the line cannot be parsed, e.g. for an
+       unknown command or a trailing escape character */
+    char **matches = completions != NULL ? completions_get_matches(completions) : NULL;
     char *prefix;
     size_t prefix_length, i, full_match;
 

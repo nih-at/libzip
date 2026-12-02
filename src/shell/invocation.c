@@ -26,7 +26,10 @@ static completions_t *get_option_completions(const command_t *cmd) {
 
 static completions_t *get_argument_completions(const char *prefix, size_t prefix_len, const argument_type_t *argument_type, const char *word) {
     completions_t *completions = completions_new(prefix, prefix_len);
-    argument_type->complete(completions, argument_type, word);
+    /* not all argument types provide completions */
+    if (argument_type != NULL && argument_type->complete != NULL) {
+        argument_type->complete(completions, argument_type, word);
+    }
     return completions;
 }
 
@@ -97,6 +100,16 @@ static bool parse_commandline(invocation_t *invocation, const command_t *cmd, in
                             error_message_set_format(error_message, "unknown option: %.*s", (int)(equals - word), word);
                             return false;
                         }
+                    }
+                    else if (option->argument_type == NULL) {
+                        if (!complete) {
+                            error_message_set_format(error_message, "option '%.*s' does not take a value", (int)(equals - word), word);
+                            return false;
+                        }
+                        /* in completion mode, a boolean option with an
+                           attached value has no value completions; skip it
+                           so later words can still be completed */
+                        continue;
                     }
                     else {
                         if (complete_this_word) {
