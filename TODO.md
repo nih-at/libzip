@@ -8,8 +8,6 @@ These items are considered good candidates for contributions.
 
 These items are clearly defined and can be directly implemented.
 
-- Enable sanitizers in CI builds.
-
 - Add test to add/replace/remove files in torrentzip archives using `zipsh`.
 
 ## Discussion Needed
@@ -18,6 +16,7 @@ These items need clarifications, especially regarding implementation details and
 
 - Switch existing one-off test programs to `zipsh_regress`, `sourcesh`, or CMocka, where possible.
 
+- Increase test code coverage while keeping the size of the test suite reasonably small.
 
 # Not Seeking Contributions
 
