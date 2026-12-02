@@ -12,3 +12,7 @@ For a comprehensive reference manual, see the [Reference](../documentation/index
 ## [API Changes](api-changes.md)
 
 --8<-- "docs/explanations/api-changes.md:summary"
+
+## [Notes on Writing a ZIP Scanner](scanner.md)
+
+This section explains why using libzip (or any general-purpose ZIP library) to write a virus scanner for ZIP archives is not a good idea.
