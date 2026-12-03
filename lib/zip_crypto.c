@@ -54,3 +54,16 @@ void _zip_crypto_free_string(char *password) {
         free(password);
     }
 }
+
+bool _zip_crypto_equal(const void *a, const void *b, size_t length) {
+    const volatile zip_uint8_t *pa = (const volatile zip_uint8_t *)a;
+    const volatile zip_uint8_t *pb = (const volatile zip_uint8_t *)b;
+    zip_uint8_t diff = 0;
+    size_t i;
+
+    for (i = 0; i < length; i++) {
+        diff |= pa[i] ^ pb[i];
+    }
+
+    return diff == 0;
+}

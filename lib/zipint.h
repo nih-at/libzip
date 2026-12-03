@@ -537,6 +537,7 @@ typedef struct _zip_pkware_keys zip_pkware_keys_t;
 void _zip_crypto_clear(void *b, size_t l);
 #endif
 #endif
+bool _zip_crypto_equal(const void *a, const void *b, size_t length);
 void _zip_crypto_free_string(char *password);
 
 
