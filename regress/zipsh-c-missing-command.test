@@ -1,0 +1,7 @@
+# -c without a command reports an error instead of calling find_command(NULL)
+program zipsh_regress
+return 1
+arguments -c count
+stderr
+zipsh_regress: missing command
+end-of-inline-data

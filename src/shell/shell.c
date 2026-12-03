@@ -178,23 +178,30 @@ int shell_main(shell_command_t *shell_command, int argc, char *argv[]) {
     if (invocation_get_option(invocation, 'c')) {
         int command_argc;
         char **command_argv;
-        const command_t *command = find_command(invocation->arguments[shell_command->shell_argument_index].string);
-        if (command == NULL) {
-            fprintf(stderr, "%s: Unknown command: %s\n", argv[0], invocation->arguments[shell_command->shell_argument_index].string);
-            return 1;
-        }
+        const char *command_name = invocation->arguments[shell_command->shell_argument_index].string;
+        const command_t *command;
 
-        command_argc = (int)(invocation->n_arguments - (shell_command->shell_argument_index));
-        command_argv = malloc(command_argc * sizeof(char *));
-        for (int i = 0; i < command_argc; i++) {
-            command_argv[i] = (char *)invocation->arguments[shell_command->shell_argument_index + i].string;
+        if (command_name == NULL) {
+            fprintf(stderr, "%s: missing command\n", argv[0]);
+            ok = false;
         }
+        else if ((command = find_command(command_name)) == NULL) {
+            fprintf(stderr, "%s: Unknown command: %s\n", argv[0], command_name);
+            ok = false;
+        }
+        else {
+            command_argc = (int)(invocation->n_arguments - (shell_command->shell_argument_index));
+            command_argv = malloc(command_argc * sizeof(char *));
+            for (int i = 0; i < command_argc; i++) {
+                command_argv[i] = (char *)invocation->arguments[shell_command->shell_argument_index + i].string;
+            }
 
-        ok = execute_command(command, command_argc, command_argv, &error_message);
-        if (!ok) {
-            fprintf(stderr, "%s: %s\n", command->name, error_message_get(&error_message));
+            ok = execute_command(command, command_argc, command_argv, &error_message);
+            if (!ok) {
+                fprintf(stderr, "%s: %s\n", command->name, error_message_get(&error_message));
+            }
+            free(command_argv);
         }
-        free(command_argv);
     }
 
     else {
