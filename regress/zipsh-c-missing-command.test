@@ -3,5 +3,5 @@ program zipsh_regress
 return 1
 arguments -c count
 stderr
-zipsh_regress: missing command
+missing command
 end-of-inline-data
