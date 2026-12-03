@@ -173,6 +173,73 @@ void run_test(void **state) {
     completions_free(completions);
 }
 
+/* The matches array returned by completions_get_matches() must be
+   NULL-terminated: callers (the editline completion wrapper and
+   free_completions) iterate it until the NULL sentinel. Before the
+   fix, the array held exactly n_matches entries, so iterating it
+   read past the end of the allocation; for n_matches == 0 it read
+   matches[0] of a zero-sized allocation. */
+
+struct match_test_data {
+    /* input */
+    const char *line;
+
+    /* expected matches */
+    const char *matches[MAX_COMPLETIONS];
+};
+
+typedef struct match_test_data match_test_data_t;
+
+/* clang-format off */
+match_test_data_t match_tests[] = {
+    /* No match: array must contain a NULL sentinel. */
+    {
+        "z",
+        {NULL}
+    },
+
+    /* Single match: reading matches[1] must stay in bounds and find NULL. */
+    {
+        "t",
+        {"test", NULL}
+    },
+
+    /* Multiple matches: iterating until NULL must not overrun. */
+    {
+        "",
+        {"help", "test", NULL}
+    }
+};
+/* clang-format on */
+
+void run_match_test(void **state) {
+    match_test_data_t *test = (match_test_data_t *)*state;
+    completions_t *completions;
+    char **matches;
+    size_t last_word_length;
+    char open_quote;
+
+    completions = complete(test->line, strlen(test->line), &last_word_length, &open_quote);
+    assert_non_null(completions);
+
+    matches = completions_get_matches(completions);
+    assert_non_null(matches);
+
+    for (size_t i = 0; i < MAX_COMPLETIONS; i++) {
+        assert_string_equal(matches[i], test->matches[i]);
+        if (matches[i] == NULL) {
+            break;
+        }
+    }
+
+    free_completions(matches);
+    completions_free(completions);
+}
+
 int main(void) {
-    return run_test_table("shell_completion", run_test, (void *)tests, sizeof(tests[0]), sizeof(tests) / sizeof(tests[0]));
+    int result = run_test_table("shell_completion", run_test, (void *)tests, sizeof(tests[0]), sizeof(tests) / sizeof(tests[0]));
+    if (result != 0) {
+        return result;
+    }
+    return run_test_table("shell_completion_matches", run_match_test, (void *)match_tests, sizeof(match_tests[0]), sizeof(match_tests) / sizeof(match_tests[0]));
 }

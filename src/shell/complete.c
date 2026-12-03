@@ -68,7 +68,10 @@ bool completions_add(completions_t *completions, const char *match) {
 }
 
 char **completions_get_matches(const completions_t *completions) {
-    char **matches = (char **)malloc(completions->n_matches * sizeof(char *));
+    /* The returned array is NULL-terminated; callers (editline/readline
+       completion wrappers and free_completions) iterate until the NULL
+       sentinel. */
+    char **matches = (char **)malloc((completions->n_matches + 1) * sizeof(char *));
     if (!matches) {
         return NULL;
     }
@@ -87,6 +90,7 @@ char **completions_get_matches(const completions_t *completions) {
             return NULL;
         }
     }
+    matches[completions->n_matches] = NULL;
     return matches;
 }
 
