@@ -106,6 +106,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     zip_uint8_t password_verification[WINZIP_AES_PASSWORD_VERIFY_LENGTH];
     unsigned int headerlen;
     zip_int64_t n;
+    bool ok;
 
     headerlen = WINZIP_AES_PASSWORD_VERIFY_LENGTH + SALT_LENGTH(ctx->encryption_method);
     if ((n = zip_source_read(src, header, headerlen)) < 0) {
@@ -121,7 +122,9 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), header, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
         return -1;
     }
-    if (memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) != 0) {
+    ok = _zip_crypto_equal(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH);
+    _zip_crypto_clear(password_verification, sizeof(password_verification));
+    if (!ok) {
         _zip_winzip_aes_free(ctx->aes_ctx);
         ctx->aes_ctx = NULL;
         zip_error_set(&ctx->error, ZIP_ER_WRONGPASSWD, 0);
@@ -133,19 +136,27 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
 
 static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     unsigned char computed[ZIP_CRYPTO_SHA1_LENGTH], from_file[HMAC_LENGTH];
+    zip_int64_t n;
+    bool ok;
 
     if (ctx->hmac_verified) {
         return;
     }
     ctx->hmac_verified = true;
 
-    if (zip_source_read(src, from_file, HMAC_LENGTH) < HMAC_LENGTH) {
+    if ((n = zip_source_read(src, from_file, HMAC_LENGTH)) < 0) {
         zip_error_set_from_source(&ctx->error, src);
+        ctx->hmac_verify_failed = true;
+        return;
+    }
+    if (n != HMAC_LENGTH) {
+        zip_error_set(&ctx->error, ZIP_ER_EOF, 0);
         ctx->hmac_verify_failed = true;
         return;
     }
 
     if (!_zip_winzip_aes_finish(ctx->aes_ctx, computed)) {
+        _zip_crypto_clear(computed, sizeof(computed));
         zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
         ctx->hmac_verify_failed = true;
         return;
@@ -153,7 +164,9 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     _zip_winzip_aes_free(ctx->aes_ctx);
     ctx->aes_ctx = NULL;
 
-    if (memcmp(from_file, computed, HMAC_LENGTH) != 0) {
+    ok = _zip_crypto_equal(from_file, computed, HMAC_LENGTH);
+    _zip_crypto_clear(computed, sizeof(computed));
+    if (!ok) {
         zip_error_set(&ctx->error, ZIP_ER_CRC, 0);
         ctx->hmac_verify_failed = true;
         return;
@@ -174,6 +187,8 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
         return ctx->current_position == ctx->data_length;
 
     case ZIP_SOURCE_OPEN:
+        _zip_winzip_aes_free(ctx->aes_ctx);
+        ctx->aes_ctx = NULL;
         ctx->hmac_verify_failed = false;
         ctx->hmac_verified = false;
         if (decrypt_header(src, ctx) < 0) {
