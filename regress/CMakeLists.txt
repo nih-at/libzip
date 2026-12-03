@@ -3,13 +3,18 @@ include(GenerateCommandTable)
 
 if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
+    buffer
     crypto_clear
     shell_completion
   )
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
-    target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})
+    if (PROGRAM STREQUAL "buffer")
+      target_link_libraries(${PROGRAM} zip_regress ${CMOCKA_LIBRARIES})
+    else()
+      target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})
+    endif()
     target_include_directories(${PROGRAM} PRIVATE BEFORE ${PROJECT_SOURCE_DIR}/lib ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR} ${CMOCKA_INCLUDE_DIRS}) 
 
     add_test(NAME ${PROGRAM} COMMAND ${PROGRAM})

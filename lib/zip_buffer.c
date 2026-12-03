@@ -218,7 +218,9 @@ int _zip_buffer_put(zip_buffer_t *buffer, const void *src, size_t length) {
         return -1;
     }
 
-    (void)memcpy_s(dst, length, src, length);
+    if (length > 0) {
+        (void)memcpy_s(dst, length, src, length);
+    }
     return 0;
 }
 
@@ -300,13 +302,12 @@ int _zip_buffer_set_offset(zip_buffer_t *buffer, zip_uint64_t offset) {
 
 
 int _zip_buffer_skip(zip_buffer_t *buffer, zip_uint64_t length) {
-    zip_uint64_t offset = buffer->offset + length;
-
-    if (offset < buffer->offset) {
+    if (!buffer->ok || !ASSIGN_UNSIGNED_ADD_FITS_CAPPED(buffer->offset, buffer->offset, length, buffer->size)) {
         buffer->ok = false;
         return -1;
     }
-    return _zip_buffer_set_offset(buffer, offset);
+
+    return 0;
 }
 
 zip_uint64_t _zip_buffer_size(zip_buffer_t *buffer) {
