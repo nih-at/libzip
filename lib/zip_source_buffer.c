@@ -557,9 +557,12 @@ static zip_int64_t buffer_read(buffer_t *buffer, zip_uint8_t *data, zip_uint64_t
 
         if (left == buffer->fragments[i].length - fragment_offset) {
             i++;
+            fragment_offset = 0;
+        }
+        else {
+            fragment_offset += left;
         }
         n += left;
-        fragment_offset = 0;
     }
 
     buffer->offset += n;
