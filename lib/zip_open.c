@@ -575,7 +575,7 @@ static zip_int64_t _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error)
         max = cd->entry[0].orig->offset;
         min = cd->entry[0].orig->offset;
 
-        if ((spans = (zip_entry_span_t *)malloc(cd->nentry * sizeof(*spans))) == NULL) {
+        if (!UNSIGNED_MULTIPLY_FITS_CAPPED(cd->nentry, sizeof(*spans), SIZE_MAX) || (spans = (zip_entry_span_t *)malloc((size_t)(cd->nentry * sizeof(*spans)))) == NULL) {
             zip_error_set(error, ZIP_ER_MEMORY, 0);
             return -1;
         }
