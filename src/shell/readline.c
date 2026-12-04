@@ -12,13 +12,6 @@
 static char **complete_wrapper(const char *text, int start, int end) {
     completions_t *completions = complete(text, start, NULL, NULL);
 
-    /* Don't fall back to filename matching if no matches were found. */
-    if (completions == NULL || completions->n_matches == 0) {
-        char **matches = malloc(sizeof(char *));
-        matches[0] = NULL;
-        return matches;
-    }
-
     return completions_get_matches(completions);
 }
 

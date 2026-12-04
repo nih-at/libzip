@@ -234,7 +234,7 @@ completions_t *completions_new(const char *prefix, size_t prefix_length);
 void completions_free(completions_t *completions);
 void completions_sort(completions_t *completions);
 bool completions_add(completions_t *completions, const char *match);
-char **completions_get_matches(const completions_t *completions);
+char **completions_get_matches(const completions_t *completions); /* completions may be NULL. */
 
 typedef const char* (*shell_prompt_function_t)();
 

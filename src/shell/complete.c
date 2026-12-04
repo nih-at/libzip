@@ -1,3 +1,4 @@
+#include "common.h"
 #include "compat/src_compat.h"
 #include "shell_int.h"
 
@@ -67,10 +68,20 @@ bool completions_add(completions_t *completions, const char *match) {
     return true;
 }
 
+static const char *no_matches[] = {NULL};
+
 char **completions_get_matches(const completions_t *completions) {
-    char **matches = (char **)malloc(completions->n_matches * sizeof(char *));
-    if (!matches) {
-        return NULL;
+    size_t alloc_size;
+    char **matches = NULL;
+
+    if (completions == NULL || completions->n_matches == 0) {
+        return (char **)no_matches;
+    }
+    if (!UNSIGNED_ADD_FITS(completions->n_matches, 1) || !ASSIGN_UNSIGNED_MULTIPLY_FITS_CAPPED(alloc_size, completions->n_matches + 1, sizeof(char *), SIZE_MAX)) {
+        return (char **)no_matches;
+    }
+    if ((matches = (char **)malloc(alloc_size)) == NULL) {
+        return (char **)no_matches;
     }
     for (size_t i = 0; i < completions->n_matches; i++) {
         if (completions->prefix) {
@@ -84,9 +95,10 @@ char **completions_get_matches(const completions_t *completions) {
                 free(matches[j]);
             }
             free(matches);
-            return NULL;
+            return (char **)no_matches;
         }
     }
+    matches[completions->n_matches] = NULL;
     return matches;
 }
 
