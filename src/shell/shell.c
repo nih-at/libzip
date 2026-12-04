@@ -158,13 +158,18 @@ int shell_main(shell_command_t *shell_command, int argc, char *argv[]) {
         if (!print_command_help(&shell_command->command, argv[0], &error_message)) {
             fprintf(stderr, "%s: %s\n", argv[0], error_message_get(&error_message));
             error_message_fini(&error_message);
+            invocation_free(invocation);
             return 1;
         }
+        error_message_fini(&error_message);
+        invocation_free(invocation);
         return 0;
     }
 
     if (invocation_get_option(invocation, VERSION_OPTION_ID)) {
         printf("%s %s\n", shell_command->command.name, LIBZIP_VERSION);
+        error_message_fini(&error_message);
+        invocation_free(invocation);
         return 0;
     }
 
