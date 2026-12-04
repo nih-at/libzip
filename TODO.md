@@ -10,6 +10,8 @@ These items are clearly defined and can be directly implemented.
 
 - Add test to add/replace/remove files in torrentzip archives using `zipsh`.
 
+- Add comprehensive CMocka tests for overflow check macros (including overflow, underflow, valid result, and edge cases). Since the assignment variants use the overflow check macros, only basic tests are needed for them.
+
 ## Discussion Needed
 
 These items need clarifications, especially regarding implementation details and expected behavior. Open a discussion before implementing them.
