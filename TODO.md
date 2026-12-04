@@ -10,6 +10,8 @@ These items are clearly defined and can be directly implemented.
 
 - Add test to add/replace/remove files in torrentzip archives using `zipsh`.
 
+- Increase coverage while keeping the test suite size small.
+
 ## Discussion Needed
 
 These items need clarifications, especially regarding implementation details and expected behavior. Open a discussion before implementing them.
