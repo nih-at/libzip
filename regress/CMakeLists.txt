@@ -19,6 +19,11 @@ if (CMOCKA_FOUND)
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
   target_link_libraries(shell_completion shell)
+
+  add_executable(source_hardening programs/source_hardening.c)
+  target_link_libraries(source_hardening zip_regress ${CMOCKA_LIBRARIES})
+  target_include_directories(source_hardening PRIVATE BEFORE ${PROJECT_SOURCE_DIR}/lib ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR} ${CMOCKA_INCLUDE_DIRS})
+  add_test(NAME source_hardening COMMAND source_hardening)
 endif()
 
 if (NIHTEST)
