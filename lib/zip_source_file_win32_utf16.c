@@ -81,10 +81,12 @@ ZIP_EXTERN zip_source_t *zip_source_win32w_create(const wchar_t *fname, zip_uint
 
 
 static char *utf16_allocate_tempname(const char *name, size_t extra_chars, size_t *lengthp) {
-    if (!ASSIGN_UNSIGNED_ADD_FITS(*lengthp, wcslen((const wchar_t *)name), extra_chars)) {
+    size_t alloc_size;
+
+    if (!ASSIGN_UNSIGNED_ADD_FITS(*lengthp, wcslen((const wchar_t *)name), extra_chars) || !ASSIGN_UNSIGNED_MULTIPLY_FITS_CAPPED(alloc_size, *lengthp, sizeof(wchar_t), SIZE_MAX)) {
         return NULL;
     }
-    return (char *)malloc(*lengthp * sizeof(wchar_t));
+    return (char *)malloc(alloc_size);
 }
 
 

@@ -93,8 +93,8 @@ ZIP_EXTERN int zip_close(zip_t *za) {
         filelist = NULL;
     }
     else {
-        /* This can't overflow because survivors <= za->nentry and sizeof(filelist[0]) < za->entry[0] */
-        if ((filelist = (zip_filelist_t *)malloc(sizeof(filelist[0]) * (size_t)survivors)) == NULL) {
+        if (!UNSIGNED_MULTIPLY_FITS_CAPPED(survivors, sizeof(filelist[0]), SIZE_MAX) || (filelist = (zip_filelist_t *)malloc((size_t)(sizeof(filelist[0]) * survivors))) == NULL) {
+            zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
             return -1;
         }
     }
