@@ -73,6 +73,7 @@ bool archive_comment_implementation(invocation_t *invocation, error_message_t *e
         }
         if (comment_length > ZIP_UINT16_MAX) {
             error_message_set(error_message, "comment too long");
+            free(decoded_comment);
             return false;
         }
         if (zip_set_archive_comment(archive, comment, (zip_uint16_t)comment_length) < 0) {
