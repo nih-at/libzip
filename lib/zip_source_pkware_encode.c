@@ -132,6 +132,8 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
         return ctx->eof;
 
     case ZIP_SOURCE_OPEN:
+        _zip_buffer_free(ctx->buffer);
+        ctx->buffer = NULL;
         ctx->eof = false;
 
         /* initialize keys */
@@ -139,11 +141,14 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
         _zip_pkware_encrypt(&ctx->keys, NULL, (const zip_uint8_t *)ctx->password, strlen(ctx->password));
 
         if (encrypt_header(src, ctx) < 0) {
+            _zip_crypto_clear(&ctx->keys, sizeof(ctx->keys));
             return -1;
         }
         return 0;
 
-    case ZIP_SOURCE_READ:
+    case ZIP_SOURCE_READ: {
+        zip_uint64_t total_n;
+
         buffer_n = 0;
 
         if (ctx->buffer) {
@@ -158,7 +163,7 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
             }
         }
 
-        if (ctx->eof) {
+        if (ctx->eof || length == 0) {
             return (zip_int64_t)buffer_n;
         }
 
@@ -173,9 +178,16 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
             ctx->eof = true;
         }
 
-        return (zip_int64_t)buffer_n + n;
+        if (!ASSIGN_UNSIGNED_ADD_FITS(total_n, buffer_n, (zip_uint64_t)n) || total_n > ZIP_INT64_MAX) {
+            zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
+            return -1;
+        }
+
+        return (zip_int64_t)total_n;
+    }
 
     case ZIP_SOURCE_CLOSE:
+        _zip_crypto_clear(&ctx->keys, sizeof(ctx->keys));
         _zip_buffer_free(ctx->buffer);
         ctx->buffer = NULL;
         return 0;
