@@ -29,7 +29,7 @@
 .\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 .\" IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .\"
-.Dd March 18, 2024
+.Dd December 4, 2026
 .Dt ZIP_FILE_ADD 3
 .Os
 .Sh NAME
@@ -101,15 +101,19 @@ or
 .Nm zip_file_replace
 call.
 .Pp
-Please also note that when using
-.Nm zip_replace ,
-the target file's extra field information will be deleted since this
+When replacing a file, the compression and encryption methods of the existing file are not preserved.
+They are taken from the source, or default methods are used if the source does not specify them.
+If either was explicitly set with
+.Xr zip_file_set_compression 3
+or
+.Xr zip_file_set_encryption 3
+before replacing the file, those settings will be used.
+.Pp
+Also, the replaced file's extra field information will be deleted since this
 usually is dependent on the file contents.
 If you want to keep them, query them beforehand with
 .Xr zip_file_extra_field_get 3
-and restore them after
-.Nm zip_replace
-with
+and restore them replacing the file with
 .Xr zip_file_extra_field_set 3 .
 .Sh RETURN VALUES
 Upon successful completion,
