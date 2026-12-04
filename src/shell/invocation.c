@@ -94,6 +94,15 @@ static bool parse_commandline(invocation_t *invocation, const command_t *cmd, in
 
                 equals = strchr(word, '=');
                 if (equals) {
+                    if (equals == word + 2) {
+                        if (complete) {
+                            continue;
+                        }
+                        else {
+                            error_message_set_format(error_message, "missing option name in '%s'", word);
+                            return false;
+                        }
+                    }
                     option = command_find_long_option(cmd, word + 2, equals - (word + 2));
                     if (!option) {
                         if (!complete) {
