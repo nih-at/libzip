@@ -3,6 +3,7 @@ include(GenerateCommandTable)
 
 if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
+    arithmetic
     crypto_clear
     shell_completion
   )

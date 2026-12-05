@@ -6,6 +6,8 @@
 #define MAX_COMPLETIONS 64
 
 struct test_data {
+    char *name;
+
     /* input */
     char *line;
 
@@ -71,6 +73,7 @@ size_t n_commands = sizeof(commands) / sizeof(commands[0]);
 test_data_t tests[] = {
     /* Complete command names. */
     {
+        "command",
         "t",
         '\0',
         1,
@@ -81,6 +84,7 @@ test_data_t tests[] = {
 
     /* Complete all options. */
     {
+        "options",
         "test -",
         '\0',
         1,
@@ -91,6 +95,7 @@ test_data_t tests[] = {
 
     /* Complete long option argument. */
     {
+        "long_option_argument",
         "test --argument b",
         '\0',
         1,
@@ -101,6 +106,7 @@ test_data_t tests[] = {
 
     /* Complete short option argument. */
     {
+        "short_option_argument",
         "test -lab",
         '\0',
         4,
@@ -111,6 +117,7 @@ test_data_t tests[] = {
 
     /* Complete long option argument given with '='. */
     {
+        "long_option_argument_with_equal",
         "test --argument=b",
         '\0',
         12,
@@ -121,6 +128,7 @@ test_data_t tests[] = {
 
     /* Boolean option with attached value: no completions, no crash. */
     {
+        "boolean_option_with_attached_value",
         "test --long=x",
         '\0',
         8,
@@ -132,6 +140,7 @@ test_data_t tests[] = {
     /* Option whose argument type has no completion function: empty
        completions instead of calling a NULL function pointer. */
     {
+        "option_argument_with_no_completion_function",
         "test --number=5",
         '\0',
         10,
@@ -142,6 +151,11 @@ test_data_t tests[] = {
 };
 
 /* clang-format on */
+
+const char *test_name(void *state) {
+    test_data_t *test = (test_data_t *)state;
+    return test->name;
+}
 
 void run_test(void **state) {
     test_data_t *test = (test_data_t *)*state;
@@ -174,5 +188,5 @@ void run_test(void **state) {
 }
 
 int main(void) {
-    return run_test_table("shell_completion", run_test, (void *)tests, sizeof(tests[0]), sizeof(tests) / sizeof(tests[0]));
+    return run_test_table("shell_completion", run_test, test_name, (void *)tests, sizeof(tests[0]), sizeof(tests) / sizeof(tests[0]));
 }

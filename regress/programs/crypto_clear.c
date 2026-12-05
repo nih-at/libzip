@@ -45,18 +45,24 @@ struct test_data {
     size_t length;
     zip_uint8_t input[TEST_DATA_SIZE];
     zip_uint8_t output[TEST_DATA_SIZE];
+    const char *name;
 };
 
 typedef struct test_data test_data_t;
 
 /* clang-format off */
 const test_data_t test_data[] = {
-    {.start = 1, .length = 4, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0xa5, 0, 0, 0, 0, 0x5a}},
-    {.start = 2, .length = 0, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}}, 
-    {.start = 0, .length = 6, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0, 0, 0, 0, 0, 0}}};
+    {.start = 1, .length = 4, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0xa5, 0, 0, 0, 0, 0x5a}, "middle"},
+    {.start = 2, .length = 0, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, "none"}, 
+    {.start = 0, .length = TEST_DATA_SIZE, .input = {0xa5, 0x11, 0x22, 0x33, 0x44, 0x5a}, .output = {0, 0, 0, 0, 0, 0}, "all"}};
 /* clang-format on */
 
 size_t test_data_count = sizeof(test_data) / sizeof(test_data[0]);
+
+const char *test_name(void *state) {
+    test_data_t *test = (test_data_t *)state;
+    return test->name;
+}
 
 void run_test(void **state) {
     test_data_t *test = (test_data_t *)*state;
@@ -69,5 +75,5 @@ void run_test(void **state) {
 }
 
 int main(void) {
-    return run_test_table("crypto_clear", run_test, (void *)test_data, sizeof(test_data[0]), test_data_count);
+    return run_test_table("crypto_clear", run_test, test_name, (void *)test_data, sizeof(test_data[0]), test_data_count);
 }

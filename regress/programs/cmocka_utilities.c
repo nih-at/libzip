@@ -3,9 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
-int run_test_table(const char *name, test_table_function_t test_function, void *data, size_t size, size_t count) {
+int run_test_table(const char *name, test_table_function_t test_function, test_table_name_function_t name_function, void *data, size_t size, size_t count) {
     struct CMUnitTest *tests;
-    char test_name[256];
+    char test_name[512];
 
     tests = (struct CMUnitTest *)malloc(sizeof(struct CMUnitTest) * count);
     if (tests == NULL) {
@@ -14,12 +14,22 @@ int run_test_table(const char *name, test_table_function_t test_function, void *
     }
 
     for (size_t i = 0; i < count; i++) {
-        snprintf(test_name, 256, "%s_%zu", name, i);
+        void *state = (void *)((char *)data + i * size);
+        const char *test_suffix = NULL;
+        if (name_function != NULL) {
+            test_suffix = name_function(state);
+        }
+        if (test_suffix == NULL) {
+            snprintf(test_name, 512, "%s_%zu", name, i);
+        }
+        else {
+            snprintf(test_name, 512, "%s_%s", name, test_suffix);
+        }
         tests[i].name = strdup(test_name);
         tests[i].test_func = test_function;
         tests[i].setup_func = NULL;
         tests[i].teardown_func = NULL;
-        tests[i].initial_state = (void *)((char *)data + i * size);
+        tests[i].initial_state = state;
     }
 
     int result = _cmocka_run_group_tests(name, tests, count, NULL, NULL);
