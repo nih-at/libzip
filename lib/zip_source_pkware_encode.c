@@ -259,7 +259,7 @@ static void trad_pkware_free(struct trad_pkware *ctx) {
     }
 
     _zip_crypto_clear(&ctx->keys, sizeof(ctx->keys));
-    _zip_crypto_free_password(ctx->password);
+    _zip_crypto_free_string(ctx->password);
     _zip_buffer_free(ctx->buffer);
     zip_error_fini(&ctx->error);
     free(ctx);

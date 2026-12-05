@@ -53,7 +53,7 @@ void zip_discard(zip_t *za) {
         zip_source_free(za->src);
     }
 
-    _zip_crypto_free_password(za->default_password);
+    _zip_crypto_free_string(za->default_password);
     _zip_string_free(za->comment_orig);
     _zip_string_free(za->comment_changes);
 

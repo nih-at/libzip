@@ -46,14 +46,13 @@ ZIP_EXTERN int zip_set_default_password(zip_t *za, const char *passwd) {
     }
 
     if (passwd && passwd[0] != '\0') {
-        new_password = strdup(passwd);
-        if (new_password == NULL) {
+        if ((new_password = strdup(passwd)) == NULL) {
             zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
             return -1;
         }
     }
 
-    _zip_crypto_free_password(za->default_password);
+    _zip_crypto_free_string(za->default_password);
     za->default_password = new_password;
 
     return 0;

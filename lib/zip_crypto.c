@@ -48,7 +48,7 @@ void _zip_crypto_clear(void *b, size_t l) {
 }
 #endif
 
-void _zip_crypto_free_password(char *password) {
+void _zip_crypto_free_string(char *password) {
     if (password != NULL) {
         _zip_crypto_clear(password, strlen(password));
         free(password);

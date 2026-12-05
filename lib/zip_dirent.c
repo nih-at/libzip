@@ -247,7 +247,7 @@ void _zip_dirent_finalize(zip_dirent_t *zde) {
         zde->comment = NULL;
     }
     if (!zde->cloned || zde->changed & ZIP_DIRENT_PASSWORD) {
-        _zip_crypto_free_password(zde->password);
+        _zip_crypto_free_string(zde->password);
         zde->password = NULL;
     }
 }
@@ -1324,7 +1324,7 @@ bool _zip_dirent_apply_attributes(zip_dirent_t *de, zip_file_attributes_t *attri
     zip_uint16_t version_madeby, version_needed;
     zip_uint16_t bitflags;
 
-    /* We only want a data descriptor if explicitly requested. */  
+    /* We only want a data descriptor if explicitly requested. */
     bitflags = de->bitflags & ~ZIP_GPBF_DATA_DESCRIPTOR;
     if (attributes->valid & ZIP_FILE_ATTRIBUTES_GENERAL_PURPOSE_BIT_FLAGS) {
         zip_uint16_t mask = attributes->general_purpose_bit_mask & ZIP_FILE_ATTRIBUTES_GENERAL_PURPOSE_BIT_FLAGS_ALLOWED_MASK;
