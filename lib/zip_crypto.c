@@ -33,6 +33,7 @@
 
 #include "zipint.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef USE_OWN_CRYPTO_CLEAR
@@ -46,3 +47,10 @@ void _zip_crypto_clear(void *b, size_t l) {
     }
 }
 #endif
+
+void _zip_crypto_free_password(char *password) {
+    if (password != NULL) {
+        _zip_crypto_clear(password, strlen(password));
+        free(password);
+    }
+}

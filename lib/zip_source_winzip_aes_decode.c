@@ -264,8 +264,7 @@ static void winzip_aes_free(struct winzip_aes *ctx) {
         return;
     }
 
-    _zip_crypto_clear(ctx->password, strlen(ctx->password));
-    free(ctx->password);
+    _zip_crypto_free_password(ctx->password);
     zip_error_fini(&ctx->error);
     _zip_winzip_aes_free(ctx->aes_ctx);
     free(ctx);

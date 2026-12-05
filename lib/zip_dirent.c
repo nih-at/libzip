@@ -247,10 +247,7 @@ void _zip_dirent_finalize(zip_dirent_t *zde) {
         zde->comment = NULL;
     }
     if (!zde->cloned || zde->changed & ZIP_DIRENT_PASSWORD) {
-        if (zde->password) {
-            _zip_crypto_clear(zde->password, strlen(zde->password));
-        }
-        free(zde->password);
+        _zip_crypto_free_password(zde->password);
         zde->password = NULL;
     }
 }

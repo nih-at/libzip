@@ -80,8 +80,7 @@ ZIP_EXTERN int zip_file_set_encryption(zip_t *za, zip_uint64_t idx, zip_uint16_t
     e->changes->encryption_method = method;
     e->changes->changed |= ZIP_DIRENT_ENCRYPTION_METHOD;
     if (e->changes->changed & ZIP_DIRENT_PASSWORD) {
-        _zip_crypto_clear(e->changes->password, strlen(e->changes->password));
-        free(e->changes->password);
+        _zip_crypto_free_password(e->changes->password);
     }
     if (password) {
         e->changes->password = our_password;

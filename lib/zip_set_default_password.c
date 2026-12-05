@@ -39,24 +39,22 @@
 
 
 ZIP_EXTERN int zip_set_default_password(zip_t *za, const char *passwd) {
+    char *new_password = NULL;
+
     if (za == NULL) {
         return -1;
     }
 
-    if (za->default_password != NULL) {
-        _zip_crypto_clear(za->default_password, strlen(za->default_password));
-    }
-    free(za->default_password);
-
     if (passwd && passwd[0] != '\0') {
-        if ((za->default_password = strdup(passwd)) == NULL) {
+        new_password = strdup(passwd);
+        if (new_password == NULL) {
             zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
             return -1;
         }
     }
-    else {
-        za->default_password = NULL;
-    }
+
+    _zip_crypto_free_password(za->default_password);
+    za->default_password = new_password;
 
     return 0;
 }
