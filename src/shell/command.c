@@ -50,6 +50,12 @@ option_definition_t *command_find_short_option(const command_t *cmd, char short_
 }
 
 option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_length) {
+    if (long_name_length == 0) {
+        /* An empty long option name ('--=value') would match the first
+           option in the table, because strncmp with length 0 always
+           succeeds; reject it instead. */
+        return NULL;
+    }
     for (size_t i = 0; i < cmd->n_options; i++) {
         if (strncmp(cmd->options[i].long_name, long_name, long_name_length) == 0) {
             return &cmd->options[i];
