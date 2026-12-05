@@ -123,6 +123,7 @@ For unit tests, use [CMocka](https://cmocka.org/). We will not accept unit tests
 
 If your test directly calls internal functions, link it against `zip_regress`. If you want to run the same test function multiple times with different inputs, use `run_test_table()` provided in `cmocka_utilities.h`.
 
+Test programs that contain multiple sub-tests should run all tests and report the results for each sub-test individually. They should not stop execution after a sub-test fails.
 
 ## Documentation
 

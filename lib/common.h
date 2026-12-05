@@ -18,6 +18,7 @@
 #define ASSIGN_UNSIGNED_SUBTRACT_FITS(r, a, b) (UNSIGNED_SUBTRACT_FITS((a), (b)) ? (r) = (a) - (b), 1 : 0)
 #define ASSIGN_UNSIGNED_MULTIPLY_FITS_CAPPED(r, a, b, cap) (UNSIGNED_MULTIPLY_FITS_CAPPED((a), (b), (cap)) ? (r) = (a) * (b), 1 : 0)
 
+#define ASSIGN_UNSIGNED_PLUS_SIGNED_FITS(r, a, b) (UNSIGNED_PLUS_SIGNED_FITS((a), (b)) ? (r) = (a) + (b), 1 : 0)
 #define ASSIGN_UNSIGNED_PLUS_SIGNED_FITS_CAPPED(r, a, b, cap) (UNSIGNED_PLUS_SIGNED_FITS_CAPPED((a), (b), (cap)) ? (r) = (a) + (b), 1 : 0)
 
 #define ZIP_MAX(a, b) ((a) > (b) ? (a) : (b))
