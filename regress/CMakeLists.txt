@@ -78,7 +78,10 @@ if (NIHTEST)
     programs/sourcesh/begin_write.c
     programs/sourcesh/close.c
     programs/sourcesh/commit_write.c
+    programs/sourcesh/copy.c
     programs/sourcesh/create_buffer.c
+    programs/sourcesh/create_compress.c
+    programs/sourcesh/create_decompress.c
     programs/sourcesh/create_file.c
     programs/sourcesh/create_window.c
     programs/sourcesh/free.c
