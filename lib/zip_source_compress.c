@@ -275,7 +275,7 @@ static zip_int64_t compress_read(zip_source_t *src, struct context *ctx, void *d
 
         case ZIP_COMPRESSION_NEED_DATA:
             if (ctx->end_of_input) {
-                /* TODO: error: stream not ended, but no more input */
+                zip_error_set(&ctx->error, ctx->compress ? ZIP_ER_INTERNAL : ZIP_ER_COMPRESSED_DATA, 0);
                 end = true;
                 break;
             }
@@ -301,7 +301,13 @@ static zip_int64_t compress_read(zip_source_t *src, struct context *ctx, void *d
                     ctx->first_read = n;
                 }
 
-                ctx->algorithm->input(ctx->ud, ctx->buffer, (zip_uint64_t)n);
+                if (!ctx->algorithm->input(ctx->ud, ctx->buffer, (zip_uint64_t)n)) {
+                    if (zip_error_code_zip(&ctx->error) == ZIP_ER_OK) {
+                        zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
+                    }
+                    end = true;
+                    break;
+                }
             }
             break;
 

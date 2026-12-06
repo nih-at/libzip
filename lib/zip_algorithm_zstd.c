@@ -42,6 +42,7 @@ struct ctx {
     bool compress;
     int compression_flags;
     bool end_of_input;
+    bool frame_complete;
     ZSTD_DStream *zdstream;
     ZSTD_CStream *zcstream;
     ZSTD_outBuffer out;
@@ -80,6 +81,7 @@ static void *allocate(bool compress, zip_uint32_t compression_flags, zip_error_t
     ctx->error = error;
     ctx->compress = compress;
     ctx->end_of_input = false;
+    ctx->frame_complete = false;
 
     ctx->zdstream = NULL;
     ctx->zcstream = NULL;
@@ -118,14 +120,16 @@ static zip_uint16_t general_purpose_bit_flags(void *ud) {
 }
 
 static int map_error(size_t ret) {
-    switch (ret) {
+    switch (ZSTD_getErrorCode(ret)) {
     case ZSTD_error_no_error:
         return ZIP_ER_OK;
 
+    case ZSTD_error_prefix_unknown:
     case ZSTD_error_corruption_detected:
     case ZSTD_error_checksum_wrong:
     case ZSTD_error_dictionary_corrupted:
     case ZSTD_error_dictionary_wrong:
+    case ZSTD_error_srcSize_wrong:
         return ZIP_ER_COMPRESSED_DATA;
 
     case ZSTD_error_memory_allocation:
@@ -147,6 +151,8 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
     (void)st;
     (void)attributes;
 
+    ctx->end_of_input = false;
+    ctx->frame_complete = false;
     ctx->in.src = NULL;
     ctx->in.pos = 0;
     ctx->in.size = 0;
@@ -162,7 +168,9 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
         }
         ret = ZSTD_initCStream(ctx->zcstream, ctx->compression_flags);
         if (ZSTD_isError(ret)) {
-            zip_error_set(ctx->error, ZIP_ER_ZLIB, map_error(ret));
+            ZSTD_freeCStream(ctx->zcstream);
+            ctx->zcstream = NULL;
+            zip_error_set(ctx->error, map_error(ret), 0);
             return false;
         }
     }
@@ -209,6 +217,9 @@ static bool input(void *ud, zip_uint8_t *data, zip_uint64_t length) {
     ctx->in.src = (const void *)data;
     ctx->in.size = (size_t)length;
     ctx->in.pos = 0;
+    if (length > 0) {
+        ctx->frame_complete = false;
+    }
     return true;
 }
 
@@ -238,29 +249,61 @@ static zip_compression_status_t process(void *ud, zip_uint8_t *data, zip_uint64_
     if (ctx->compress) {
         if (ctx->in.pos == ctx->in.size && ctx->end_of_input) {
             ret = ZSTD_endStream(ctx->zcstream, &ctx->out);
+            if (ZSTD_isError(ret)) {
+                zip_error_set(ctx->error, map_error(ret), 0);
+                return ZIP_COMPRESSION_ERROR;
+            }
+            *length = ctx->out.pos;
             if (ret == 0) {
-                *length = ctx->out.pos;
                 return ZIP_COMPRESSION_END;
             }
+            return ZIP_COMPRESSION_OK;
         }
         else {
             ret = ZSTD_compressStream(ctx->zcstream, &ctx->out, &ctx->in);
+            if (ZSTD_isError(ret)) {
+                zip_error_set(ctx->error, map_error(ret), 0);
+                return ZIP_COMPRESSION_ERROR;
+            }
+            *length = ctx->out.pos;
+            if (ctx->in.pos == ctx->in.size) {
+                return ZIP_COMPRESSION_NEED_DATA;
+            }
+            return ZIP_COMPRESSION_OK;
         }
     }
     else {
+        if (ctx->in.pos == ctx->in.size && ctx->end_of_input) {
+            if (ctx->frame_complete) {
+                *length = 0;
+                return ZIP_COMPRESSION_END;
+            }
+            if (ctx->in.src == NULL) {
+                *length = 0;
+                return ZIP_COMPRESSION_NEED_DATA;
+            }
+        }
+
         ret = ZSTD_decompressStream(ctx->zdstream, &ctx->out, &ctx->in);
-    }
-    if (ZSTD_isError(ret)) {
-        zip_error_set(ctx->error, map_error(ret), 0);
-        return ZIP_COMPRESSION_ERROR;
-    }
+        if (ZSTD_isError(ret)) {
+            zip_error_set(ctx->error, map_error(ret), 0);
+            return ZIP_COMPRESSION_ERROR;
+        }
 
-    *length = ctx->out.pos;
-    if (ctx->in.pos == ctx->in.size) {
-        return ZIP_COMPRESSION_NEED_DATA;
-    }
+        *length = ctx->out.pos;
+        ctx->frame_complete = (ret == 0);
+        if (ctx->frame_complete && ctx->in.pos == ctx->in.size && ctx->end_of_input) {
+            return ZIP_COMPRESSION_END;
+        }
+        if (ctx->out.pos == ctx->out.size) {
+            return ZIP_COMPRESSION_OK;
+        }
+        if (ctx->in.pos == ctx->in.size) {
+            return ZIP_COMPRESSION_NEED_DATA;
+        }
 
-    return ZIP_COMPRESSION_OK;
+        return ZIP_COMPRESSION_OK;
+    }
 }
 
 /* Version Required should be set to 63 (6.3) because this compression
