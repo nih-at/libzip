@@ -624,6 +624,7 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
     if (local && zde->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) {
         zip_uint32_t df_crc;
         zip_uint64_t df_comp_size, df_uncomp_size;
+        bool df_is_zip64;
 
         if (central_compressed_size > ZIP_INT64_MAX) {
             zip_error_set(error, ZIP_ER_SEEK, EFBIG);
@@ -636,14 +637,16 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         if ((buffer = _zip_buffer_new_from_source(src, MAX_DATA_DESCRIPTOR_LENGTH, buf, error)) == NULL) {
             return -1;
         }
-        data_descriptor_size = 4 + (is_zip64 ? 16 : 8);
+        /* The sizes are 64-bit if the local header has a Zip64 extra field. */
+        df_is_zip64 = is_zip64 || _zip_ef_get_by_id(zde->extra_fields.local, NULL, ZIP_EF_ZIP64, 0, ZIP_EF_LOCAL) != NULL;
+        data_descriptor_size = 4 + (df_is_zip64 ? 16 : 8);
         if (memcmp(_zip_buffer_peek(buffer, MAGIC_LEN), DATADES_MAGIC, MAGIC_LEN) == 0) {
             _zip_buffer_skip(buffer, MAGIC_LEN);
             data_descriptor_size += MAGIC_LEN;
         }
         df_crc = _zip_buffer_get_32(buffer);
-        df_comp_size = is_zip64 ? _zip_buffer_get_64(buffer) : _zip_buffer_get_32(buffer);
-        df_uncomp_size = is_zip64 ? _zip_buffer_get_64(buffer) : _zip_buffer_get_32(buffer);
+        df_comp_size = df_is_zip64 ? _zip_buffer_get_64(buffer) : _zip_buffer_get_32(buffer);
+        df_uncomp_size = df_is_zip64 ? _zip_buffer_get_64(buffer) : _zip_buffer_get_32(buffer);
 
         if (!_zip_buffer_ok(buffer)) {
             zip_error_set(error, ZIP_ER_INTERNAL, 0);
@@ -653,7 +656,7 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         _zip_buffer_free(buffer);
 
         /* According to the appnote, it should be 0, but some implementations write the actual value. */
-        if ((zde->crc != 0 && zde->crc != df_crc) || (zde->comp_size != 0 && zde->comp_size != df_comp_size) || (zde->uncomp_size != 0 && zde->uncomp_size != df_uncomp_size)) {
+        if (check_consistency && ((zde->crc != 0 && zde->crc != df_crc) || (zde->comp_size != 0 && zde->comp_size != df_comp_size) || (zde->uncomp_size != 0 && zde->uncomp_size != df_uncomp_size))) {
             zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_DATA_DESCRIPTOR_MISMATCH);
             return -1;
         }

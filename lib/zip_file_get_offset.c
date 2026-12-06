@@ -90,6 +90,29 @@ zip_uint64_t _zip_file_get_end(const zip_t *za, zip_uint64_t index, zip_error_t 
 
     if (entry->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) {
         zip_uint8_t buf[4];
+        zip_dirent_t local;
+        zip_error_t local_error;
+        zip_int64_t size;
+
+        /* The size of the data descriptor depends on the local header; the returned size includes it. */
+        if (zip_source_seek(za->src, (zip_int64_t)entry->offset, SEEK_SET) < 0) {
+            zip_error_set_from_source(error, za->src);
+            return 0;
+        }
+        _zip_dirent_init(&local);
+        zip_error_init(&local_error);
+        size = _zip_dirent_read(&local, za->src, NULL, true, _zip_dirent_needs_zip64(entry, 0), entry->comp_size, false, &local_error);
+        _zip_dirent_finalize(&local);
+        zip_error_fini(&local_error);
+        if (size >= 0) {
+            if (!ASSIGN_UNSIGNED_ADD_THREE_FITS(offset, entry->offset, (zip_uint64_t)size, entry->comp_size) || offset > ZIP_INT64_MAX) {
+                zip_error_set(error, ZIP_ER_SEEK, EFBIG);
+                return 0;
+            }
+            return offset;
+        }
+
+        /* Invalid local headers are only an error when checking consistency; guess the size of the data descriptor from the entry sizes. */
         if (zip_source_seek(za->src, (zip_int64_t)offset, SEEK_SET) < 0) {
             zip_error_set_from_source(error, za->src);
             return 0;

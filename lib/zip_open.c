@@ -585,14 +585,14 @@ static zip_int64_t _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error)
     }
 
     /*
-        Currently we use the presence of a Zip64 End of Central Directory do decide
-        if the archive is Zip64 and use that to decide the size of data descriptors
-        in local headers. This is not guaranteed to be correct. We could also assume
+        Data descriptors use 64-bit sizes if their local header has a Zip64 extra
+        field. Otherwise, we use the presence of a Zip64 End of Central Directory
+        to decide if the archive is Zip64 and use that to decide the size of data
+        descriptors. This is not guaranteed to be correct. We could also assume
         Zip64 format if any of the central directory entries has a Zip64 extra field.
 
-        Since we only read local headers when checking consistency, this is not a
-        problem for normal use, but only when checking consistency for archives using
-        data descriptors.
+        _zip_file_get_end(), used when cloning, decides from the entry sizes instead
+        of the Zip64 End of Central Directory.
     */
 
     for (i = 0; i < cd->nentry; i++) {
