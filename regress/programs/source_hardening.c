@@ -41,8 +41,11 @@
 
 #include <cmocka.h>
 
-#include "zip_crypto.h"
 #include "zipint.h"
+
+#ifdef HAVE_CRYPTO
+#include "zip_crypto.h"
+#endif
 
 struct fault_source_ctx {
     int mode;
@@ -252,6 +255,7 @@ static void test_pkware_chunked_roundtrip_and_reopen(void **state) {
     zip_error_fini(&error);
 }
 
+#ifdef HAVE_CRYPTO
 static void test_crypto_aes_hmac_guards(void **state) {
     static const zip_uint8_t key[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
     static const zip_uint8_t block[16] = {15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0};
@@ -277,14 +281,18 @@ static void test_crypto_aes_hmac_guards(void **state) {
     assert_true(_zip_crypto_hmac_output(hmac, digest));
     _zip_crypto_hmac_free(hmac);
 
-    assert_true(_zip_crypto_pbkdf2(key, sizeof(key), block, sizeof(block), 1000, derived, sizeof(derived)));
+    assert_true(_zip_crypto_pbkdf2(key, sizeof(key), block, (zip_uint16_t)sizeof(block), 1000, derived, (zip_uint16_t)sizeof(derived)));
 
     zip_error_fini(&error);
 }
+#endif
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_source_read_overread_rejected), cmocka_unit_test(test_source_write_overwrite_rejected), cmocka_unit_test(test_source_short_error_rejected), cmocka_unit_test(test_source_crc_roundtrip), cmocka_unit_test(test_pkware_chunked_roundtrip_and_reopen), cmocka_unit_test(test_crypto_aes_hmac_guards),
+        cmocka_unit_test(test_source_read_overread_rejected), cmocka_unit_test(test_source_write_overwrite_rejected), cmocka_unit_test(test_source_short_error_rejected), cmocka_unit_test(test_source_crc_roundtrip), cmocka_unit_test(test_pkware_chunked_roundtrip_and_reopen),
+#ifdef HAVE_CRYPTO
+        cmocka_unit_test(test_crypto_aes_hmac_guards),
+#endif
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
