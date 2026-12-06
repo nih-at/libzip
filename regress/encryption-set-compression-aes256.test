@@ -1,0 +1,10 @@
+features HAVE_CRYPTO
+description change compression method of AES-256 encrypted entry
+program zipsh_regress_nonrandom
+return 0
+arguments encrypt.zzip
+stdin
+set_default_password no-entropy
+file_compression -i 1 deflate
+end-of-inline-data
+file encrypt.zzip encrypt-aes256-noentropy.zip encrypt-aes256-deflate-noentropy.zip
