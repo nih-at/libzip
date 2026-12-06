@@ -117,16 +117,21 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
         zip_error_set(&ctx->error, ZIP_ER_EOF, 0);
         return -1;
     }
+        _zip_winzip_aes_free(ctx->aes_ctx);
+        ctx->aes_ctx = NULL;
 
     if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), header, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
+        _zip_crypto_clear(password_verification, sizeof(password_verification));
         return -1;
     }
     if (memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) != 0) {
+        _zip_crypto_clear(password_verification, sizeof(password_verification));
         _zip_winzip_aes_free(ctx->aes_ctx);
         ctx->aes_ctx = NULL;
         zip_error_set(&ctx->error, ZIP_ER_WRONGPASSWD, 0);
         return -1;
     }
+    _zip_crypto_clear(password_verification, sizeof(password_verification));
     return 0;
 }
 
@@ -146,6 +151,7 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     }
 
     if (!_zip_winzip_aes_finish(ctx->aes_ctx, computed)) {
+        _zip_crypto_clear(computed, sizeof(computed));
         zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
         ctx->hmac_verify_failed = true;
         return;
@@ -154,11 +160,13 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     ctx->aes_ctx = NULL;
 
     if (memcmp(from_file, computed, HMAC_LENGTH) != 0) {
+        _zip_crypto_clear(computed, sizeof(computed));
         zip_error_set(&ctx->error, ZIP_ER_CRC, 0);
         ctx->hmac_verify_failed = true;
         return;
     }
 
+    _zip_crypto_clear(computed, sizeof(computed));
     return;
 }
 
@@ -223,6 +231,8 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
         if (ctx->current_position == ctx->data_length) {
             verify_hmac(src, ctx);
         }
+        _zip_winzip_aes_free(ctx->aes_ctx);
+        ctx->aes_ctx = NULL;
         return ctx->hmac_verify_failed ? -1 : 0;
 
     case ZIP_SOURCE_STAT: {
