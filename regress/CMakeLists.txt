@@ -4,6 +4,7 @@ include(GenerateCommandTable)
 if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
     crypto_clear
+    invocation
     shell_completion
   )
 
@@ -19,6 +20,7 @@ if (CMOCKA_FOUND)
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
   target_link_libraries(shell_completion shell)
+  target_link_libraries(invocation shell)
 endif()
 
 if (NIHTEST)
