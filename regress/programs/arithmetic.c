@@ -149,6 +149,9 @@ test_data_3_signed_t test_unsigned_plus_signed_fits_capped[] = {
     {15, -6, 10, true, "15_minus_6_10"},
     {15, -5, 10, true, "15_minus_5_10"},
     {15, -4, 10, false, "15_minus_4_10"},
+    {0, -1, UINT64_MAX, false, "0_minus_1_max"},
+    {2, -3, UINT64_MAX, false, "2_minus_3_max"},
+    {0, INT64_MIN, UINT64_MAX, false, "0_min_max"},
 };
 
 /* clang-format on */

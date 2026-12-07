@@ -25,6 +25,7 @@ bool read_implementation(invocation_t *invocation, error_message_t *error_messag
 
     if ((read_length = zip_source_read(source, data, length)) < 0) {
         error_message_set_format(error_message, "can't read from source: %s", zip_error_strerror(zip_source_error(source)));
+        free(data);
         return false;
     }
 

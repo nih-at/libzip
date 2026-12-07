@@ -10,7 +10,7 @@
 #define UNSIGNED_MULTIPLY_FITS_CAPPED(a, b, cap) ((b) == 0 || (cap) / (b) >= (a))
 
 #define UNSIGNED_PLUS_SIGNED_FITS(a, b) ((b) >= 0 ? UNSIGNED_ADD_FITS((a), (b)) : (a) + (b) < (a))
-#define UNSIGNED_PLUS_SIGNED_FITS_CAPPED(a, b, cap) ((b) >= 0 ? UNSIGNED_ADD_FITS_CAPPED((a), (b), (cap)) : (a) + (b) <= (cap))
+#define UNSIGNED_PLUS_SIGNED_FITS_CAPPED(a, b, cap) ((b) >= 0 ? UNSIGNED_ADD_FITS_CAPPED((a), (b), (cap)) : ((a) + (b) < (a) && (a) + (b) <= (cap)))
 
 #define ASSIGN_UNSIGNED_ADD_FITS(r, a, b) (UNSIGNED_ADD_FITS((a), (b)) ? (r) = (a) + (b), 1 : 0)
 #define ASSIGN_UNSIGNED_ADD_THREE_FITS(r, a, b, c) (UNSIGNED_ADD_THREE_FITS((a), (b), (c)) ? (r) = (a) + (b) + (c), 1 : 0)

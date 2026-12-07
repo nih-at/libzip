@@ -1,0 +1,29 @@
+# test seek and offset overflow checks in window source
+program sourcesh
+return 1
+stderr-replace "Seek error: .*" "Seek error: EOVERFLOW"
+stdin
+create_nul huge 0xffffffffffffffff
+create_window unbounded huge 5
+open unbounded
+seek unbounded 0x7fffffffffffffff
+seek unbounded 0x7ffffffffffffffa
+tell unbounded
+create_window crossing huge 0x7ffffffffffffffd 10
+open crossing
+seek crossing 5
+seek crossing 2
+tell crossing
+create_window high huge 0x8000000000000000 5
+open high
+read high 1
+end-of-inline-data
+stdout
+9223372036854775802
+2
+end-of-inline-data
+stderr
+*stdin*:4: seek: can't seek: Invalid argument
+*stdin*:9: seek: can't seek: Invalid argument
+*stdin*:14: read: can't read from source: Seek error: EOVERFLOW
+end-of-inline-data
