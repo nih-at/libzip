@@ -132,7 +132,7 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             void *buf = malloc(dlen ? dlen : 1);
             zip_source_t *fs;
             zip_int64_t idx;
-            zip_int32_t methods[3];
+            zip_int32_t methods[7];
             zip_uint16_t ems[4];
 
             if (buf == NULL) {
@@ -155,7 +155,11 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             methods[0] = ZIP_CM_STORE;
             methods[1] = ZIP_CM_DEFLATE;
             methods[2] = ZIP_CM_DEFAULT;
-            zip_set_file_compression(za, (zip_uint64_t)idx, methods[u8(&st) % 3], u8(&st) % 10);
+            methods[3] = ZIP_CM_BZIP2;
+            methods[4] = ZIP_CM_XZ;
+            methods[5] = ZIP_CM_LZMA;
+            methods[6] = ZIP_CM_ZSTD;
+            zip_set_file_compression(za, (zip_uint64_t)idx, methods[u8(&st) % 7], u8(&st) % 10);
 
             ems[0] = ZIP_EM_NONE;
             ems[1] = ZIP_EM_AES_128;
