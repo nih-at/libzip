@@ -6,6 +6,7 @@ set(FUZZ_PROGRAMS
   zip_write_encrypt_aes256_file_fuzzer
   zip_write_encrypt_pkware_file_fuzzer
   zip_source_stack_fuzzer
+  zip_source_zip_fuzzer
   zip_write_roundtrip_fuzzer
 )
 
