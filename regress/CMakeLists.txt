@@ -9,12 +9,23 @@ if (CMOCKA_FOUND)
     source_seek_compute_offset
   )
 
+  # When zip is built as a shared library, its directory is not on PATH when
+  # tests run, so make sure the library (and zlib) can be found on Windows.
+  set(path "$<TARGET_FILE_DIR:zip>;$ENV{PATH}")
+  if (TARGET zlib)
+    set(path "$<TARGET_FILE_DIR:zlib>;${path}")
+  endif()
+  if (NOT IS_WINDOWS)
+    string(REPLACE ";" "\\;" path "${path}")
+  endif()
+
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
     target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})
     target_include_directories(${PROGRAM} PRIVATE BEFORE ${PROJECT_SOURCE_DIR}/lib ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR} ${CMOCKA_INCLUDE_DIRS}) 
 
     add_test(NAME ${PROGRAM} COMMAND ${PROGRAM})
+    set_tests_properties(${PROGRAM} PROPERTIES ENVIRONMENT "PATH=${path}")
   endforeach()
 
   # The internal symbol is hidden when zip is a shared library, so link against the file directly.
@@ -171,14 +182,6 @@ if (NIHTEST)
     manyfiles-zip64.zip
     manyfiles.zip
   )
-
-  set(path "$<TARGET_FILE_DIR:zip>;$ENV{PATH}")
-  if (TARGET zlib)
-    set(path "$<TARGET_FILE_DIR:zlib>;${path}")
-  endif()
-  if (NOT IS_WINDOWS)
-  string(REPLACE ";" "\\;" path "${path}")
-  endif()
 
   # set(ENV{srcdir} ${PROJECT_SOURCE_DIR}/regress)
 
