@@ -63,38 +63,7 @@
 #include <string.h>
 #include <zip.h>
 
-/* Simple cursor over the fuzz input used to drive the operations. */
-typedef struct {
-    const uint8_t *p;
-    size_t len;
-    size_t pos;
-} stream_t;
-
-static uint8_t
-u8(stream_t *s) {
-    return s->pos < s->len ? s->p[s->pos++] : 0;
-}
-
-static uint16_t
-u16(stream_t *s) {
-    uint16_t v = u8(s);
-    v = (uint16_t)(v | ((uint16_t)u8(s) << 8));
-    return v;
-}
-
-/* Consume up to max bytes from the stream, returning a pointer and length. */
-static const uint8_t *
-take(stream_t *s, size_t max, size_t *out_len) {
-    size_t avail = s->len - s->pos;
-    size_t n = max;
-    if (n > avail) {
-        n = avail;
-    }
-    const uint8_t *r = s->p + s->pos;
-    s->pos += n;
-    *out_len = n;
-    return r;
-}
+#include "fuzz_stream.h"
 
 static const char *PASSWORD = "fuzzpw";
 
