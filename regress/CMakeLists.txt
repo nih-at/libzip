@@ -41,13 +41,16 @@ if (NIHTEST)
     ziptool_regress_nonrandom
   )
 
+  set(REGRESS_SOURCES_SOURCES
+    programs/regress_sources/source_nul.c
+  )
+
   set(ZIPSH_REGRESS_SOURCES
     programs/zipsh/add_data.c
     programs/zipsh/add_nul.c
     programs/zipsh/echo.c
     programs/zipsh/lookup.c
     programs/zipsh/replace_data.c
-    programs/zipsh/source_nul.c
     programs/zipsh/zipsh_regress.c
   )
 
@@ -56,17 +59,20 @@ if (NIHTEST)
     list(APPEND ZIPSH_SOURCES_RELATIVE "../src/${source}")
   endforeach()
 
+  add_library(regress_sources STATIC ${REGRESS_SOURCES_SOURCES})
+  target_include_directories(regress_sources PUBLIC programs/regress_sources ${PROJECT_BINARY_DIR})
+  target_link_libraries(regress_sources zip)
 
   add_executable(zipsh_regress zipsh_regress_commands.c ${ZIPSH_REGRESS_SOURCES})
   target_include_directories(zipsh_regress PUBLIC programs/zipsh_regress ${PROJECT_BINARY_DIR})
-  target_link_libraries(zipsh_regress zipsh_common)
+  target_link_libraries(zipsh_regress zipsh_common regress_sources)
   if (ENABLE_COVERAGE)
     target_compile_options(zipsh_regress PRIVATE -coverage)
     target_link_options(zipsh_regress PRIVATE -coverage)
   endif()
 
-  add_executable(zipsh_regress_nonrandom zipsh_regress_commands.c ${ZIPSH_REGRESS_SOURCES} ${ZIPSH_SOURCES_RELATIVE})
-  target_include_directories(zipsh_regress_nonrandom PUBLIC programs/zipsh_regress ${PROJECT_BINARY_DIR} ${PROJECT_SOURCE_DIR}/src/shell ${PROJECT_SOURCE_DIR}/src/zipsh ${PROJECT_SOURCE_DIR}/src)
+  add_executable(zipsh_regress_nonrandom zipsh_regress_commands.c ${ZIPSH_REGRESS_SOURCES} ${ZIPSH_SOURCES_RELATIVE} ${REGRESS_SOURCES_SOURCES})
+  target_include_directories(zipsh_regress_nonrandom PUBLIC programs/zipsh_regress programs/regress_sources ${PROJECT_BINARY_DIR} ${PROJECT_SOURCE_DIR}/src/shell ${PROJECT_SOURCE_DIR}/src/zipsh ${PROJECT_SOURCE_DIR}/src)
   target_link_libraries(zipsh_regress_nonrandom shell_util zip_regress)
   if (ENABLE_COVERAGE)
     target_compile_options(zipsh_regress_nonrandom PRIVATE -coverage)
@@ -80,6 +86,7 @@ if (NIHTEST)
     programs/sourcesh/commit_write.c
     programs/sourcesh/create_buffer.c
     programs/sourcesh/create_file.c
+    programs/sourcesh/create_nul.c
     programs/sourcesh/create_window.c
     programs/sourcesh/free.c
     programs/sourcesh/is_seekable.c
@@ -100,7 +107,7 @@ if (NIHTEST)
 
   add_executable(sourcesh sourcesh_commands.c ${SOURCESH_SOURCES})
   target_include_directories(sourcesh PUBLIC programs/sourcesh ${PROJECT_BINARY_DIR})
-  target_link_libraries(sourcesh shell_util zip_regress)
+  target_link_libraries(sourcesh shell_util zip_regress regress_sources)
   if (ENABLE_COVERAGE)
     target_compile_options(sourcesh PRIVATE -coverage)
     target_link_options(sourcesh PRIVATE -coverage)

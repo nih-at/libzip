@@ -115,7 +115,7 @@ ZIP_EXTERN const char *_Nonnull zip_libzip_version(void);
 
 For tests reading input files or creating output files, use [nihtest](https://nih.at/nihtest/). It is a framework to test command-line programs, allowing to set up input files and comparing output against expected results.
 
-When possible, use `zipsh_regress` or `sourcesh` instead of writing custom test programs. If your test requires functionality not provided by these tools, adding it to the tools is preferred. When in doubt, ask the maintainers first. We will not accept standalone test programs that could have been written using these tools.
+When possible, use `zipsh_regress` or `sourcesh` instead of writing custom test programs. If your test requires functionality not provided by these tools, adding it to the tools is preferred. When in doubt, ask the maintainers first. We will not accept standalone test programs that could have been written using these tools, nor any such additions to existing standalone test programs.
 
 Place input files in the `data` directory or inline in the nihtest case; do not create them dynamically within the test program.
 
@@ -123,7 +123,7 @@ For unit tests, use [CMocka](https://cmocka.org/). We will not accept unit tests
 
 If your test directly calls internal functions, link it against `zip_regress`. If you want to run the same test function multiple times with different inputs, use `run_test_table()` provided in `cmocka_utilities.h`.
 
-Test programs that contain multiple sub-tests should run all tests and report the results for each sub-test individually. They should not stop execution after a sub-test fails.
+Test programs that contain multiple sub-tests must run all tests and report the results for each sub-test individually. They should not stop execution after a sub-test fails.
 
 ## Documentation
 

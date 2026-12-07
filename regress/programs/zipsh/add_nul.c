@@ -1,5 +1,5 @@
+#include "regress_sources.h"
 #include "zipsh_regress.h"
-
 
 #define ARGUMENT_NAME 0
 #define ARGUMENT_LENGTH 1
