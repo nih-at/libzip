@@ -6,6 +6,7 @@ if (CMOCKA_FOUND)
     arithmetic
     crypto_clear
     shell_completion
+    source_seek_compute_offset
   )
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)

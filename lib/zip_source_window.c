@@ -204,9 +204,15 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
                     zip_error_set(&ctx->error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_CDIR_ENTRY_INVALID, ctx->source_index));
                     return -1;
                 }
+                /* ctx->start <= ctx->end, so this can't overflow. */
+                ctx->start += offset;
             }
-            /* ctx->start <= ctx->end, so this can't overflow. */
-            ctx->start += offset;
+            else {
+                if (!ASSIGN_UNSIGNED_ADD_FITS(ctx->start, ctx->start, offset)) {
+                    zip_error_set(&ctx->error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_CDIR_ENTRY_INVALID, ctx->source_index));
+                    return -1;
+                }
+            }
             ctx->source_archive = NULL;
         }
 
@@ -248,6 +254,10 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
         }
 
         if (ctx->needs_seek) {
+            if (ctx->offset > ZIP_INT64_MAX) {
+                zip_error_set(&ctx->error, ZIP_ER_SEEK, EOVERFLOW);
+                return -1;
+            }
             if (zip_source_seek(src, (zip_int64_t)ctx->offset, SEEK_SET) < 0) {
                 zip_error_set_from_source(&ctx->error, src);
                 if (zip_error_code_zip(&ctx->error) == ZIP_ER_INVAL) {
@@ -313,7 +323,7 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
             return -1;
         }
 
-        if (!ASSIGN_UNSIGNED_ADD_FITS(new_offset, new_offset, ctx->start)) {
+        if (!ASSIGN_UNSIGNED_ADD_FITS_CAPPED(new_offset, (zip_uint64_t)new_offset, ctx->start, ZIP_INT64_MAX)) {
             zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
@@ -383,6 +393,10 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
         return ctx->supports;
 
     case ZIP_SOURCE_TELL:
+        if (ctx->offset - ctx->start > ZIP_INT64_MAX) {
+            zip_error_set(&ctx->error, ZIP_ER_TELL, EOVERFLOW);
+            return -1;
+        }
         return (zip_int64_t)(ctx->offset - ctx->start);
 
     default:
