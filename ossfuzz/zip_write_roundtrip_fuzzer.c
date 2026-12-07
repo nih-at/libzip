@@ -93,7 +93,9 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
     za = zip_open_from_source(src, ZIP_TRUNCATE, &error);
     if (za == NULL) {
+        /* The open failed, so we still own both references. */
         zip_source_free(src); /* release our keep reference */
+        zip_source_free(src); /* release our original reference */
         zip_error_fini(&error);
         return 0;
     }
@@ -223,15 +225,15 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
 
     /* Round trip: reopen the freshly written archive and read it back.
-       zip_open_from_source() takes ownership of one source reference and
-       releases it on zip_close()/zip_discard(); keep one more reference so
-       our own reference survives this second open/close cycle. */
-    zip_source_keep(src);
+       The zip_close() above released the reference this archive's
+       zip_open_from_source() took, so this is our last reference to
+       src: hand it to this open.  On success the new archive owns it
+       and releases it via zip_close()/zip_discard() below; on failure
+       we still own it and free it here.  src is not used after this. */
     zip_error_init(&error);
     za = zip_open_from_source(src, 0, &error);
     if (za == NULL) {
-        zip_source_free(src); /* undo the keep above */
-        zip_source_free(src); /* release our original reference */
+        zip_source_free(src); /* open failed: we still own src */
         zip_error_fini(&error);
         return 0;
     }
@@ -257,7 +259,6 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (zip_close(za) < 0) {
         zip_discard(za);
     }
-    zip_source_free(src); /* release keep reference */
     return 0;
 }
 
