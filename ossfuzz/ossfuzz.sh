@@ -37,21 +37,24 @@ find $SRC/libzip/regress -name "*zip" | \
      xargs zip $OUT/zip_read_fuzzer_seed_corpus.zip
 cp $SRC/libzip/ossfuzz/zip_read_fuzzer.dict $OUT/
 
-cp $SRC/libzip/ossfuzz/zip_write_encrypt_aes256_file_fuzzer_seed_corpus.zip $OUT/
+cp $SRC/libzip/ossfuzz/zip_write_encrypt_fuzzer_seed_corpus.zip $OUT/
 
-for pair in \
-  zip_read_fuzzer:zip_read_file_fuzzer \
-  zip_write_encrypt_aes256_file_fuzzer:zip_write_encrypt_pkware_file_fuzzer
+# Give the archive-reading fuzzers the same dictionary and seed corpus.
+for target in \
+  zip_read_file_fuzzer \
+  zip_read_metadata_fuzzer \
+  zip_checkcons_fuzzer \
+  zip_source_zip_fuzzer \
+  zip_modify_fuzzer \
+  zip_source_stack_fuzzer \
+  zip_write_roundtrip_fuzzer
 do
-  source=${pair%%:*}
-  target=${pair##*:}
-  for file in .dict _seed_corpus.zip
-  do
-    if [ -f $OUT/$source$file ]
-    then
-      cp $OUT/$source$file $OUT/$target$file
-    fi
-  done
+  if [ -f $OUT/zip_read_fuzzer.dict ]; then
+    cp $OUT/zip_read_fuzzer.dict $OUT/$target.dict
+  fi
+  if [ -f $OUT/zip_read_fuzzer_seed_corpus.zip ]; then
+    cp $OUT/zip_read_fuzzer_seed_corpus.zip $OUT/${target}_seed_corpus.zip
+  fi
 done
 
 
