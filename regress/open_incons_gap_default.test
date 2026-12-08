@@ -1,0 +1,12 @@
+# zip_open without ZIP_CHECKCONS: gaps between entries are accepted
+program tryopen
+file incons-gap-before-local.zzip incons-gap-before-local.zip
+file incons-gap-before-cd.zzip incons-gap-before-cd.zip
+file incons-gap-entries.zzip incons-gap-entries.zip
+arguments -s incons-gap-before-local.zzip incons-gap-before-cd.zzip incons-gap-entries.zzip
+return 0
+stdout
+opening 'incons-gap-before-local.zzip' succeeded, 2 entries
+opening 'incons-gap-before-cd.zzip' succeeded, 1 entries
+opening 'incons-gap-entries.zzip' succeeded, 2 entries
+end-of-inline-data

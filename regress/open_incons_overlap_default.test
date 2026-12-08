@@ -1,0 +1,18 @@
+# zip_open without ZIP_CHECKCONS: overlapping entries are currently accepted
+# incons-overlap and incons-overlap-shared-data overlap even when each entry
+# is counted as only the fixed local header size plus the compressed size.
+# incons-entry-overlaps-cd overlaps only through its local extra field, and
+# incons-descriptor-overlap only through its data descriptor.
+program tryopen
+file incons-overlap.zzip incons-overlap.zip
+file incons-overlap-shared-data.zzip incons-overlap-shared-data.zip
+file incons-entry-overlaps-cd.zzip incons-entry-overlaps-cd.zip
+file incons-descriptor-overlap.zzip incons-descriptor-overlap.zip
+arguments -s incons-overlap.zzip incons-overlap-shared-data.zzip incons-entry-overlaps-cd.zzip incons-descriptor-overlap.zzip
+return 0
+stdout
+opening 'incons-overlap.zzip' succeeded, 2 entries
+opening 'incons-overlap-shared-data.zzip' succeeded, 2 entries
+opening 'incons-entry-overlaps-cd.zzip' succeeded, 1 entries
+opening 'incons-descriptor-overlap.zzip' succeeded, 2 entries
+end-of-inline-data
