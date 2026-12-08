@@ -31,8 +31,8 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zip_source_file.h"
 #include "zipint.h"
+#include "zip_source_file.h"
 
 #include <errno.h>
 #include <stdbool.h>
