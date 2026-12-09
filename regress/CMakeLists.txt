@@ -6,6 +6,7 @@ if (CMOCKA_FOUND)
     arithmetic
     crypto_clear
     shell_completion
+    shell_invocation
     source_seek_compute_offset
   )
 
@@ -33,6 +34,7 @@ if (CMOCKA_FOUND)
 
   target_link_libraries(shell_completion shell)
 endif()
+  target_link_libraries(shell_invocation shell)
 
 if (NIHTEST)
   set(TEST_PROGRAMS
