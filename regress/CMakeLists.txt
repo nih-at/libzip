@@ -6,6 +6,7 @@ if (CMOCKA_FOUND)
     arithmetic
     buffer
     crypto_clear
+    crypto_equal
     shell_completion
     shell_invocation
     source_seek_compute_offset
@@ -36,6 +37,7 @@ if (CMOCKA_FOUND)
 
   # The internal symbol is hidden when zip is a shared library, so link against the file directly.
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
+  target_sources(crypto_equal PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
   target_link_libraries(shell_completion shell)
   target_link_libraries(shell_invocation shell)
