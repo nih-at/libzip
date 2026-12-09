@@ -48,7 +48,10 @@ test_data_t tests[] = {
         "long_option_equal",
         "test --value=42",
         NULL,
-        {{'v', {.u16 = 42}}},
+        {
+            {'v', {.u16 = 42}},
+            {0}
+        },
         0,
         {}
     },
@@ -56,7 +59,7 @@ test_data_t tests[] = {
         "long_option_missing",
         "test --=42",
         "missing option name in '--=42'",
-        {0},
+        {{0}},
         0,
         {}
     },
