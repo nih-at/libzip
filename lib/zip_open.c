@@ -415,10 +415,32 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         }
     }
 
-    if (!_zip_cdir_grow(cd, cd->num_entries, error)) {
-        _zip_cdir_free(cd);
-        _zip_buffer_free(cd_buffer);
-        return true;
+    /*
+     * cd->num_entries comes straight from the (attacker-controlled) EOCD
+     * "total number of central directory records" field and has not yet
+     * been validated against how many records are actually present. A
+     * tiny archive can declare up to 0xffff entries here, which would
+     * otherwise make us eagerly allocate and zero-initialize 0xffff
+     * zip_entry_t slots (~2 MiB) before the mismatch between the declared
+     * count and the real number of records is caught below (once the read
+     * loop finishes). Bound the initial allocation by how many entries
+     * could actually fit in a central directory of this size, so a small
+     * declared cd->size can't be paired with a large declared count to
+     * force an oversized allocation; legitimate archives, where the count
+     * matches the real data, are unaffected, and the existing incremental
+     * growth below (in CDENTRYSIZE_WRAP-sized steps once parsing actually
+     * reaches the end of the current allocation) still handles archives
+     * that legitimately have more entries than this initial estimate.
+     */
+    {
+        zip_uint64_t max_possible_entries = cd->size / CDENTRYSIZE;
+        zip_uint64_t initial_entries = cd->num_entries < max_possible_entries ? cd->num_entries : max_possible_entries;
+
+        if (!_zip_cdir_grow(cd, initial_entries, error)) {
+            _zip_cdir_free(cd);
+            _zip_buffer_free(cd_buffer);
+            return true;
+        }
     }
     left = (zip_uint64_t)cd->size;
     i = 0;
@@ -474,8 +496,14 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         }
     }
 
-    /* If we didn't fill all we grew, cd->num_entries was wrong. */
-    if (i != cd->nentry || left > 0) {
+    /*
+     * Check against the originally-declared cd->num_entries, not cd->nentry:
+     * the initial allocation may have been capped below cd->num_entries (see
+     * above), so cd->nentry no longer necessarily equals what the archive
+     * claimed. We still must reject an archive whose declared count doesn't
+     * match how many records were actually present.
+     */
+    if (i != cd->num_entries || left > 0) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_CDIR_WRONG_ENTRIES_COUNT);
         _zip_buffer_free(cd_buffer);
         _zip_cdir_free(cd);
