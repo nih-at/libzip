@@ -4,8 +4,10 @@ include(GenerateCommandTable)
 if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
     arithmetic
+    buffer
     crypto_clear
     shell_completion
+    shell_invocation
     source_seek_compute_offset
   )
   if (TARGET zip_regress)
@@ -24,7 +26,7 @@ if (CMOCKA_FOUND)
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
-    if (PROGRAM STREQUAL "source_file_common")
+    if (PROGRAM STREQUAL "buffer" OR PROGRAM STREQUAL "source_file_common")
       target_link_libraries(${PROGRAM} zip_regress ${CMOCKA_LIBRARIES})
     else()
       target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})
@@ -39,6 +41,7 @@ if (CMOCKA_FOUND)
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
   target_link_libraries(shell_completion shell)
+  target_link_libraries(shell_invocation shell)
 endif()
 
 if (NIHTEST)

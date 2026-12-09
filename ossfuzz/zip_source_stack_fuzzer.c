@@ -137,8 +137,8 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     case 3: { /* buffer split into malloc'd fragments (freep = 1) */
         size_t i;
         nfrag = (size_t)(p1 % 4) + 1;
-        frags = calloc(nfrag, sizeof(*frags));
-        fragbufs = calloc(nfrag, sizeof(*fragbufs));
+        frags = (zip_buffer_fragment_t *)calloc(nfrag, sizeof(*frags));
+        fragbufs = (void **)calloc(nfrag, sizeof(*fragbufs));
         if (frags == NULL || fragbufs == NULL) {
             free(frags);
             free(fragbufs);
@@ -153,7 +153,7 @@ LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
                 break;
             }
             memcpy(buf, data + i * (size / nfrag), flen);
-            frags[i].data = buf;
+            frags[i].data = (zip_uint8_t *)buf;
             frags[i].length = flen;
             fragbufs[i] = buf;
             nalloc++;
