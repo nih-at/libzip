@@ -107,10 +107,10 @@ void run_test(void **state) {
             /* TODO: Handle other argument types. */
             assert_int_equal(test->arguments[i].u16, invocation->arguments[i].u16);
         }
-
-        error_message_fini(&error_message);
-        invocation_free(invocation);
     }
+
+    error_message_fini(&error_message);
+    invocation_free(invocation);
 }
 
 int main(void) {
