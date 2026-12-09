@@ -2,6 +2,7 @@
 
 * Introduce `zipsh` for interacting with zip archives. The API is still evolving, feedback is welcome. `ziptool` will be deprecated once `zipsh` stabilizes.
 * Include website in repository and source distribution.
+* Support `zip_fseek()`/`zip_file_is_seekable()` for stored (uncompressed) entries encrypted with WinZip AES. As with the CRC, the authentication code is only verified if the whole entry is read from start to end.
 
 # 1.12.1 [2026-10-14]
 
