@@ -38,8 +38,8 @@ if (CMOCKA_FOUND)
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
   target_link_libraries(shell_completion shell)
-endif()
   target_link_libraries(shell_invocation shell)
+endif()
 
 if (NIHTEST)
   set(TEST_PROGRAMS
