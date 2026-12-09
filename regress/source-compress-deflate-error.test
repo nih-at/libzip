@@ -1,0 +1,16 @@
+# test truncated deflate stream fails with ZIP_ER_COMPRESSED_DATA
+program sourcesh
+return 1
+stdin
+create_buffer trunc 014000bfff001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae908274665
+create_decompress decomp trunc deflate
+create_buffer sink
+open decomp
+begin_write sink
+copy decomp sink 64
+close decomp
+rollback_write sink
+end-of-inline-data
+stderr
+*stdin*:6: copy: can't read from source: Compressed data invalid
+end-of-inline-data

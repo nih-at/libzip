@@ -1,0 +1,21 @@
+# test truncated bzip2 stream fails with ZIP_ER_COMPRESSED_DATA
+features HAVE_LIBBZ2
+program sourcesh
+return 1
+stdin
+create_buffer trunc
+begin_write trunc
+write trunc 425a6839314159265359328b3e4a0000007fffc06040c0c0c0c1818181830303
+write trunc 03060606060c0c0c0c1818101830302030606020004180000000000000000c0000
+commit_write trunc
+create_decompress decomp trunc bzip2
+create_buffer sink
+open decomp
+begin_write sink
+copy decomp sink 64
+close decomp
+rollback_write sink
+end-of-inline-data
+stderr
+*stdin*:10: copy: can't read from source: Compressed data invalid
+end-of-inline-data
