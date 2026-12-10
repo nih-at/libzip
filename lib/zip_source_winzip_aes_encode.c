@@ -84,7 +84,12 @@ zip_source_t *zip_source_winzip_aes_encode(zip_t *za, zip_source_t *src, zip_uin
 
 static int encrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     zip_uint16_t salt_length = SALT_LENGTH(ctx->encryption_method);
-    if (!zip_secure_random(ctx->data, salt_length)) {
+    _zip_crypto_clear(ctx->data, sizeof(ctx->data));
+    _zip_buffer_free(ctx->buffer);
+    ctx->buffer = NULL;
+    _zip_winzip_aes_free(ctx->aes_ctx);
+    ctx->aes_ctx = NULL;
+  if (!zip_secure_random(ctx->data, salt_length)) {
         zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
         return -1;
     }
@@ -176,6 +181,11 @@ static zip_int64_t winzip_aes_encrypt(zip_source_t *src, void *ud, void *data, z
         return (zip_int64_t)(buffer_n + (zip_uint64_t)ret);
 
     case ZIP_SOURCE_CLOSE:
+        _zip_crypto_clear(ctx->data, sizeof(ctx->data));
+        _zip_buffer_free(ctx->buffer);
+        ctx->buffer = NULL;
+        _zip_winzip_aes_free(ctx->aes_ctx);
+        ctx->aes_ctx = NULL;
         return 0;
 
     case ZIP_SOURCE_STAT: {
