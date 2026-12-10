@@ -8,7 +8,8 @@ file descriptor.zzip descriptor.zip
 file descriptor-signature.zzip descriptor-signature.zip
 file descriptor-zip64.zzip descriptor-zip64.zip
 file descriptor-zip64-nosig.zzip descriptor-zip64-nosig.zip
-arguments -s -c incons-gap-entries.zzip incons-gap-start.zzip incons-entry-overlaps-cd.zzip incons-descriptor-overlap.zzip descriptor.zzip descriptor-signature.zzip descriptor-zip64.zzip descriptor-zip64-nosig.zzip
+file streamed-zip64.zzip streamed-zip64.zip
+arguments -s -c incons-gap-entries.zzip incons-gap-start.zzip incons-entry-overlaps-cd.zzip incons-descriptor-overlap.zzip descriptor.zzip descriptor-signature.zzip descriptor-zip64.zzip descriptor-zip64-nosig.zzip streamed-zip64.zzip
 return 1
 stdout
 opening 'incons-gap-entries.zzip' returned error Zip archive inconsistent: entry 1: there is a gap before this entry
@@ -19,6 +20,7 @@ opening 'descriptor.zzip' succeeded, 1 entries
 opening 'descriptor-signature.zzip' succeeded, 2 entries
 opening 'descriptor-zip64.zzip' succeeded, 1 entries
 opening 'descriptor-zip64-nosig.zzip' succeeded, 1 entries
+opening 'streamed-zip64.zzip' succeeded, 1 entries
 end-of-inline-data
 stderr
 3 errors
