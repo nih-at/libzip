@@ -53,7 +53,7 @@ test_data_t tests[] = {
             {0}
         },
         0,
-        {}
+        {{0}}
     },
     {
         "long_option_missing",
@@ -61,7 +61,7 @@ test_data_t tests[] = {
         "missing option name in '--=42'",
         {{0}},
         0,
-        {}
+        {{0}}
     },
 };
 
