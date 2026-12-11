@@ -16,6 +16,7 @@ endif()
 option(ENABLE_COMMONCRYPTO "Enable use of CommonCrypto" ON)
 option(ENABLE_GNUTLS "Enable use of GnuTLS" ON)
 option(ENABLE_OPENSSL "Enable use of OpenSSL" ON)
+option(ENABLE_STACK_PROTECTOR "Enable strong stack protection on Linux when supported" ON)
 option(ENABLE_WINDOWS_CRYPTO "Enable use of Windows cryptography libraries" ON)
 
 option(ENABLE_BZIP2 "Enable use of BZip2" ON)

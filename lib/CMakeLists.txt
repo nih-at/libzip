@@ -200,6 +200,17 @@ target_link_libraries(zip_regress PRIVATE ${ZIP_LIBRARIES})
 target_include_directories(zip_regress PUBLIC ${ZIP_INCLUDE_DIRS})
 endif()
 
+if(ENABLE_STACK_PROTECTOR AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(CheckCCompilerFlag)
+  check_c_compiler_flag("-fstack-protector-strong" HAVE_STACK_PROTECTOR_STRONG)
+  if(HAVE_STACK_PROTECTOR_STRONG)
+    target_compile_options(zip PRIVATE -fstack-protector-strong)
+    if(TARGET zip_regress)
+      target_compile_options(zip_regress PRIVATE -fstack-protector-strong)
+    endif()
+  endif()
+endif()
+
 if(SHARED_LIB_VERSIONNING)
   # MACHO_*_VERSION can be removed when SOVERSION gets increased. Cf #405
   set_target_properties(zip PROPERTIES VERSION 5.6 SOVERSION 5 MACHO_CURRENT_VERSION 6.6 MACHO_COMPATIBILITY_VERSION 6)

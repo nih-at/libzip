@@ -99,6 +99,10 @@ If you want to customize the build, you can pass additional parameters to cmake 
 You can also check the [cmake FAQ](https://gitlab.kitware.com/cmake/community/-/wikis/FAQ) for more information.
 
 
+On Linux, libzip enables strong stack protection when the compiler supports
+it. To let your toolchain or packaging configuration choose the stack
+protection flags, configure with `-DENABLE_STACK_PROTECTOR=OFF`.
+
 ### 5. Build libzip.
 
 ```sh
