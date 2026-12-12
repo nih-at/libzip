@@ -99,6 +99,12 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
             return validate_crc(ctx, src);
         }
         else {
+            zip_uint64_t end_position;
+
+            if (!ASSIGN_UNSIGNED_ADD_FITS(end_position, ctx->position, (zip_uint64_t)n)) {
+                zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+                return -1;
+            }
             /*
              We can only compute the CRC data in the correct order. So we update the CRC for data read this time that starts at ctx->crc_position.
 
@@ -111,7 +117,7 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
              Therefore, we want to compute the CRC for data[ctx->crc_position - ctx->position .. n-1].
 
             */
-            if (!ctx->crc_complete && ctx->position <= ctx->crc_position && ctx->crc_position < ctx->position + (zip_uint64_t)n) {
+            if (!ctx->crc_complete && ctx->position <= ctx->crc_position && ctx->crc_position < end_position) {
                 zip_uint64_t i, nn;
 
                 for (i = ctx->crc_position - ctx->position; i < (zip_uint64_t)n; i += nn) {
@@ -121,8 +127,8 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
                     ctx->crc_position += nn;
                 }
             }
+            ctx->position = end_position;
         }
-        ctx->position += (zip_uint64_t)n;
         return n;
 
     case ZIP_SOURCE_CLOSE: {
@@ -199,6 +205,10 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
     }
 
     case ZIP_SOURCE_TELL:
+        if (ctx->position > ZIP_INT64_MAX) {
+            zip_error_set(&ctx->error, ZIP_ER_TELL, EOVERFLOW);
+            return -1;
+        }
         return (zip_int64_t)ctx->position;
 
     default:
