@@ -1,0 +1,9 @@
+# zipcmp -t must report an archive with a CRC error as an error
+program zipcmp
+arguments -t incons-data.zip incons-data.zip
+file incons-data.zip incons-data.zip
+return 2
+stderr
+incons-data.zip: error reading file a (index 0): CRC error
+incons-data.zip: error reading file a (index 0): CRC error
+end-of-inline-data
