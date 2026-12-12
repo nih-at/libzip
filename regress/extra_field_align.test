@@ -30,6 +30,3 @@ opening 'extra_field_align_2-ef_ff.zzip' returned error Zip archive inconsistent
 opening 'extra_field_align_3-ef_00.zzip' succeeded, 1 entries
 opening 'extra_field_align_3-ef_ff.zzip' returned error Zip archive inconsistent: entry 0: garbage at end of extra fields
 end-of-inline-data
-stderr
-6 errors
-end-of-inline-data

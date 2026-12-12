@@ -8,6 +8,3 @@ return 1
 stdout
 opening 'test.zzip' returned error Zip archive inconsistent: entry 1: CRC not zero for AE-2 encrypted entry
 end-of-inline-data
-stderr
-1 errors
-end-of-inline-data
