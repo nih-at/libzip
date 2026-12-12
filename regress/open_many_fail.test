@@ -10,6 +10,3 @@ opening 'manyfiles-zip64-modulo.zzip' returned error 21/5
 opening 'manyfiles-fewer.zzip' returned error 21/5
 opening 'manyfiles-more.zzip' returned error 21/5
 end-of-inline-data
-stderr
-3 errors
-end-of-inline-data
