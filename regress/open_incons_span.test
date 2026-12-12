@@ -20,6 +20,3 @@ opening 'descriptor-signature.zzip' succeeded, 2 entries
 opening 'descriptor-zip64.zzip' succeeded, 1 entries
 opening 'descriptor-zip64-nosig.zzip' succeeded, 1 entries
 end-of-inline-data
-stderr
-3 errors
-end-of-inline-data

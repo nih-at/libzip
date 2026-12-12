@@ -117,9 +117,5 @@ int main(int argc, char *argv[]) {
         error_count++;
     }
 
-    if (error_count > 0) {
-        fprintf(stderr, "%d errors\n", error_count);
-    }
-
     return error_count ? 1 : 0;
 }

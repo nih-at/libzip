@@ -6,6 +6,3 @@ file test.zzip testfile-truncated.zip
 stdout
 opening 'test.zzip' returned error 35
 end-of-inline-data
-stderr
-1 errors
-end-of-inline-data

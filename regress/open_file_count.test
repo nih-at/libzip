@@ -10,6 +10,3 @@ opening 'incons-file-count-high.zzip' returned error 21/5
 opening 'incons-file-count-low.zzip' returned error 21/5
 opening 'incons-file-count-overflow.zzip' returned error 21/11
 end-of-inline-data
-stderr
-3 errors
-end-of-inline-data
