@@ -2,6 +2,8 @@
 # the files from open_incons.test, except the archive comment and file count
 # cases (already in open_archive_comment_wrong.test and open_file_count.test)
 # and the gaps between entries (in open_incons_gap_default.test)
+# incons-central-compsize-larger-toolarge overlaps the central directory even
+# when counted as only the fixed local header size plus the compressed size.
 program tryopen
 file incons-cdoffset.zzip incons-cdoffset.zip
 file incons-cdsize-large.zzip incons-cdsize-large.zip
@@ -56,7 +58,7 @@ opening 'incons-cdsize-large.zzip' returned error Zip archive inconsistent: cent
 opening 'incons-cdsize-small.zzip' returned error Zip archive inconsistent: entry 0: variable size fields overflow header
 opening 'incons-central-compression-method.zzip' succeeded, 1 entries
 opening 'incons-central-compsize-larger.zzip' succeeded, 1 entries
-opening 'incons-central-compsize-larger-toolarge.zzip' succeeded, 1 entries
+opening 'incons-central-compsize-larger-toolarge.zzip' returned error Zip archive inconsistent: entry 0: local header or data overlaps the central directory
 opening 'incons-central-compsize-smaller.zzip' succeeded, 1 entries
 opening 'incons-central-crc.zzip' succeeded, 1 entries
 opening 'incons-central-date.zzip' succeeded, 1 entries
@@ -98,5 +100,5 @@ opening 'incons-streamed.zzip' succeeded, 1 entries
 opening 'incons-streamed-2.zzip' succeeded, 1 entries
 end-of-inline-data
 stderr
-10 errors
+11 errors
 end-of-inline-data
