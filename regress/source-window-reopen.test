@@ -1,0 +1,24 @@
+# window source supports reopening if and only if its lower source does
+program sourcesh
+return 0
+file test.zip test.zip
+stdin
+create_buffer buffer 30313233343536373839
+create_window window buffer 2 5
+supports window
+open window
+read window 5
+close window
+open window
+read window 5
+close window
+create_file file test.zip
+create_window file_window file 0 10
+supports file_window
+end-of-inline-data
+stdout
+at_eof, close, error, free, get_dos_time, get_file_attributes, open, read, seek, stat, supports_reopen, supports, tell
+3233343536
+3233343536
+at_eof, close, error, free, get_dos_time, get_file_attributes, open, read, seek, stat, supports, tell
+end-of-inline-data
