@@ -886,10 +886,10 @@ static int entry_cmp(const void *p1, const void *p2) {
         }
     }
     if (e1->crc != e2->crc) {
-        return (int)e1->crc - (int)e2->crc;
+        return e1->crc > e2->crc ? 1 : -1;
     }
     if (compare_time_stamps && e1->last_modification_time != e2->last_modification_time) {
-        return (int)(e1->last_modification_time - e2->last_modification_time);
+        return e1->last_modification_time > e2->last_modification_time ? 1 : -1;
     }
 
     return 0;
