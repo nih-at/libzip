@@ -160,6 +160,7 @@ const char *test_name(void *state) {
 void run_test(void **state) {
     test_data_t *test = (test_data_t *)*state;
     completions_t *completions;
+    char **matches;
     size_t last_word_length, n_matches;
     char open_quote;
 
@@ -167,6 +168,9 @@ void run_test(void **state) {
 
     if (!test->expect_matches) {
         assert_null(completions);
+        matches = completions_get_matches(completions);
+        free_completions(matches);
+        assert_null(matches);
         return;
     }
     assert_non_null(completions);
@@ -182,6 +186,20 @@ void run_test(void **state) {
     assert_int_equal(n_matches, completions->n_matches);
     for (size_t i = 0; i < n_matches; i++) {
         assert_string_equal(completions->matches[i], test->completions[i]);
+    }
+
+    matches = completions_get_matches(completions);
+    if (n_matches == 0) {
+        free_completions(matches);
+        assert_null(matches);
+    }
+    else {
+        assert_non_null(matches);
+        for (size_t i = 0; i < n_matches; i++) {
+            assert_non_null(matches[i]);
+        }
+        assert_null(matches[n_matches]);
+        free_completions(matches);
     }
 
     completions_free(completions);
