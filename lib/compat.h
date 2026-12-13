@@ -199,7 +199,25 @@ typedef long zip_off_t;
 #endif
 
 #ifndef HAVE_MEMCPY_S
-#define memcpy_s(dest, destsz, src, count) (memcpy((dest), (src), (count)) == NULL)
+#include <string.h> /* memcpy, memset */
+#include <stdlib.h> /* size_t */
+/* A memcpy() shim that honors the Annex K contract: when `count` exceeds the
+ * destination size, do not copy; zero the destination and return a nonzero
+ * errno. The previous shim `(memcpy(...) == NULL)` could never fail, so the
+ * destsz bound was not enforced on platforms without Annex K. */
+static inline int
+_libzip_memcpy_s_fallback(void *dest, size_t destsz, const void *src, size_t count) {
+	if (dest == NULL) {
+		return EINVAL;
+	}
+	if (src == NULL || count > destsz) {
+		memset(dest, 0, destsz);
+		return EINVAL;
+	}
+	memcpy(dest, src, count);
+	return 0;
+}
+#define memcpy_s(dest, destsz, src, count) _libzip_memcpy_s_fallback((dest), (destsz), (src), (count))
 #endif
 
 #ifndef HAVE_SNPRINTF_S
