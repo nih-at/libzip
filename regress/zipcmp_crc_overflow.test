@@ -1,0 +1,13 @@
+# compare directories containing same-sized files whose CRCs overflow signed int subtraction
+features HAVE_FTS_H
+program zipcmp
+mkdir a
+mkdir b
+file a/x <inline>
+d
+end-of-inline-data
+file b/x <inline>
+j
+end-of-inline-data
+arguments -q a b
+return 1
