@@ -60,7 +60,9 @@ bool words_add_word(words_t *words, bool add_empty, error_message_t *error_messa
         return true;
     }
 
-    words_add_char(words, '\0', error_message);
+    if (!words_add_char(words, '\0', error_message)) {
+        return false;
+    }
     if (words->n_words + 1 >= words->words_capacity) {
         size_t new_capacity = words->words_capacity == 0 ? 8 : words->words_capacity * 2;
         char **new_words = (char **)realloc(words->words, new_capacity * sizeof(char *));
@@ -87,7 +89,7 @@ bool words_parse_partial(words_t *words, const char *line, const char *end, erro
 
     words_clear(words);
 
-    while (*p && (end == NULL || p < end)) {
+    while ((end == NULL || p < end) && *p) {
         switch (*p) {
         case ' ':
         case '\t':
@@ -125,10 +127,11 @@ bool words_parse_partial(words_t *words, const char *line, const char *end, erro
         case '\\': {
             char c;
             p++;
-            switch (*p) {
-            case '\0':
+            if ((end != NULL && p >= end) || *p == '\0') {
                 error_message_set(error_message, "unexpected end of line after escape character");
                 return false;
+            }
+            switch (*p) {
             case 'n':
                 c = '\n';
                 break;

@@ -8,6 +8,7 @@ if (CMOCKA_FOUND)
     crypto_clear
     shell_completion
     shell_invocation
+    shell_words
     source_seek_compute_offset
   )
 
@@ -39,6 +40,7 @@ if (CMOCKA_FOUND)
 
   target_link_libraries(shell_completion shell)
   target_link_libraries(shell_invocation shell)
+  target_link_libraries(shell_words shell)
 endif()
 
 if (NIHTEST)
