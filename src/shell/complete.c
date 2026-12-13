@@ -68,24 +68,24 @@ bool completions_add(completions_t *completions, const char *match) {
     return true;
 }
 
-static const char *no_matches[] = {NULL};
-
 char **completions_get_matches(const completions_t *completions) {
     size_t alloc_size;
     char **matches = NULL;
 
     if (completions == NULL || completions->n_matches == 0) {
-        return (char **)no_matches;
+        return NULL;
     }
     if (!UNSIGNED_ADD_FITS(completions->n_matches, 1) || !ASSIGN_UNSIGNED_MULTIPLY_FITS_CAPPED(alloc_size, completions->n_matches + 1, sizeof(char *), SIZE_MAX)) {
-        return (char **)no_matches;
+        return NULL;
     }
     if ((matches = (char **)malloc(alloc_size)) == NULL) {
-        return (char **)no_matches;
+        return NULL;
     }
     for (size_t i = 0; i < completions->n_matches; i++) {
         if (completions->prefix) {
-            asprintf(matches + i, "%s%s", completions->prefix, completions->matches[i]);
+            if (asprintf(matches + i, "%s%s", completions->prefix, completions->matches[i]) < 0) {
+                matches[i] = NULL;
+            }
         }
         else {
             matches[i] = strdup(completions->matches[i]);
@@ -95,7 +95,7 @@ char **completions_get_matches(const completions_t *completions) {
                 free(matches[j]);
             }
             free(matches);
-            return (char **)no_matches;
+            return NULL;
         }
     }
     matches[completions->n_matches] = NULL;

@@ -11,8 +11,13 @@
 
 static char **complete_wrapper(const char *text, int start, int end) {
     completions_t *completions = complete(text, start, NULL, NULL);
+    char **matches = completions_get_matches(completions);
 
-    return completions_get_matches(completions);
+    completions_free(completions);
+    if (matches == NULL) {
+        matches = (char **)calloc(1, sizeof(char *));
+    }
+    return matches;
 }
 
 bool use_readline(const char *script_filename) {
