@@ -5,6 +5,7 @@ if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
     arithmetic
     buffer
+    compat_memcpy_s
     crypto_clear
     shell_completion
     shell_invocation
@@ -237,3 +238,9 @@ generate_command_table(
   OUTPUT_FILE sourcesh_commands.c
   SOURCES ${SOURCESH_SOURCES}
 )
+
+# cmocka 1.1.x references jmp_buf/va_list without including <setjmp.h>/<stdarg.h>
+# (fixed upstream in 2.0); force a wrapper include for all cmocka test programs.
+foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
+  target_compile_options(${PROGRAM} PRIVATE "-include${CMAKE_CURRENT_SOURCE_DIR}/programs/cmocka_includes.h")
+endforeach()
