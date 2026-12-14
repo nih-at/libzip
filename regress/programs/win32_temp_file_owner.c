@@ -36,12 +36,13 @@
 #include <sddl.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "cmocka_utilities.h"
 #include "zip.h"
 
-static BOOL enable_restore_privilege(void) {
+static BOOL set_restore_privilege(BOOL enabled) {
     HANDLE token;
     TOKEN_PRIVILEGES privileges;
     BOOL success;
@@ -57,7 +58,7 @@ static BOOL enable_restore_privilege(void) {
     }
 
     privileges.PrivilegeCount = 1;
-    privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    privileges.Privileges[0].Attributes = enabled ? SE_PRIVILEGE_ENABLED : 0;
     SetLastError(ERROR_SUCCESS);
     success = AdjustTokenPrivileges(token, FALSE, &privileges, 0, NULL, NULL);
     error = GetLastError();
@@ -111,6 +112,31 @@ cleanup:
     return result;
 }
 
+static BOOL dacl_entries_equal(PACL original, PACL replacement) {
+    DWORD index;
+
+    if (original == NULL || replacement == NULL) {
+        return original == replacement;
+    }
+    if (original->AceCount != replacement->AceCount) {
+        return FALSE;
+    }
+    for (index = 0; index < original->AceCount; index++) {
+        void *original_ace, *replacement_ace;
+        WORD ace_size;
+        if (!GetAce(original, index, &original_ace) ||
+            !GetAce(replacement, index, &replacement_ace)) {
+            return FALSE;
+        }
+        ace_size = ((PACE_HEADER)original_ace)->AceSize;
+        if (ace_size != ((PACE_HEADER)replacement_ace)->AceSize ||
+            memcmp(original_ace, replacement_ace, ace_size) != 0) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 static int add_entry(zip_t *archive, const char *name, const char *contents) {
     zip_source_t *source;
     zip_int64_t index;
@@ -138,6 +164,10 @@ static void test_update_system_owned_archive(void **state) {
     PSID system_sid;
     PSID owner;
     PSECURITY_DESCRIPTOR security_descriptor;
+    PSECURITY_DESCRIPTOR original_descriptor;
+    PACL original_dacl, replacement_dacl;
+    SECURITY_DESCRIPTOR_CONTROL control;
+    DWORD revision;
     DWORD security_error;
     HANDLE file;
     const char *failure;
@@ -148,6 +178,9 @@ static void test_update_system_owned_archive(void **state) {
     system_sid = NULL;
     owner = NULL;
     security_descriptor = NULL;
+    original_descriptor = NULL;
+    original_dacl = NULL;
+    replacement_dacl = NULL;
     file = INVALID_HANDLE_VALUE;
     failure = NULL;
 
@@ -186,11 +219,40 @@ static void test_update_system_owned_archive(void **state) {
         goto cleanup;
     }
 
+    security_error = GetNamedSecurityInfoA(archive_path, SE_FILE_OBJECT,
+                                           DACL_SECURITY_INFORMATION,
+                                           NULL, NULL, &original_dacl, NULL, &original_descriptor);
+    if (security_error != ERROR_SUCCESS || original_dacl == NULL) {
+        failure = "Could not retrieve the initial archive DACL";
+        goto cleanup;
+    }
+    if (!set_restore_privilege(TRUE)) {
+        failure = "Could not enable SeRestorePrivilege for setup";
+        goto cleanup;
+    }
     security_error = SetNamedSecurityInfoA(archive_path, SE_FILE_OBJECT,
-                                           OWNER_SECURITY_INFORMATION,
-                                           system_sid, NULL, NULL, NULL);
+                                           OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION |
+                                               PROTECTED_DACL_SECURITY_INFORMATION,
+                                           system_sid, NULL, original_dacl, NULL);
+    if (!set_restore_privilege(FALSE)) {
+        failure = "Could not disable SeRestorePrivilege before updating the archive";
+        goto cleanup;
+    }
     if (security_error != ERROR_SUCCESS) {
-        failure = "Could not set the initial archive owner to LocalSystem";
+        failure = "Could not set the LocalSystem owner and protect the archive DACL";
+        goto cleanup;
+    }
+
+    LocalFree(original_descriptor);
+    original_descriptor = NULL;
+    original_dacl = NULL;
+    security_error = GetNamedSecurityInfoA(archive_path, SE_FILE_OBJECT,
+                                           OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                                           &owner, NULL, &original_dacl, NULL, &original_descriptor);
+    if (security_error != ERROR_SUCCESS || owner == NULL || !EqualSid(owner, system_sid) ||
+        original_dacl == NULL || !GetSecurityDescriptorControl(original_descriptor, &control, &revision) ||
+        !(control & SE_DACL_PROTECTED)) {
+        failure = "Could not verify the LocalSystem owner and protected DACL before replacement";
         goto cleanup;
     }
 
@@ -206,15 +268,18 @@ static void test_update_system_owned_archive(void **state) {
     }
 
     if (zip_close(archive) < 0) {
+        fprintf(stderr, "zip_close: %s (ZIP error %d, system error %d)\n",
+                zip_strerror(archive), zip_error_code_zip(zip_get_error(archive)),
+                zip_error_code_system(zip_get_error(archive)));
         failure = "zip_close failed when replacing a LocalSystem-owned archive";
         goto cleanup;
     }
     archive = NULL;
 
+    owner = NULL;
     security_error = GetNamedSecurityInfoA(archive_path, SE_FILE_OBJECT,
-                                           OWNER_SECURITY_INFORMATION,
-                                           &owner, NULL, NULL, NULL,
-                                           &security_descriptor);
+                                           OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                                           &owner, NULL, &replacement_dacl, NULL, &security_descriptor);
     if (security_error != ERROR_SUCCESS || owner == NULL) {
         failure = "Could not retrieve the owner of the replacement archive";
         goto cleanup;
@@ -225,6 +290,12 @@ static void test_update_system_owned_archive(void **state) {
         goto cleanup;
     }
 
+    if (!GetSecurityDescriptorControl(security_descriptor, &control, &revision) ||
+        !(control & SE_DACL_PROTECTED) ||
+        !dacl_entries_equal(original_dacl, replacement_dacl)) {
+        failure = "The replacement archive did not retain the protected DACL";
+        goto cleanup;
+    }
     archive = zip_open(archive_path, ZIP_CHECKCONS, &error);
     if (archive == NULL) {
         failure = "The replacement archive is not a valid ZIP archive";
@@ -255,6 +326,9 @@ cleanup:
     if (archive != NULL) {
         zip_discard(archive);
     }
+    if (original_descriptor != NULL) {
+        LocalFree(original_descriptor);
+    }
     if (security_descriptor != NULL) {
         LocalFree(security_descriptor);
     }
@@ -275,11 +349,15 @@ int main(void) {
         cmocka_unit_test(test_update_system_owned_archive),
     };
 
-    if (!enable_restore_privilege()) {
+    if (!set_restore_privilege(TRUE)) {
         fprintf(stderr, "Skipping: SeRestorePrivilege is not available\n");
         return 77;
     }
 
+    if (!set_restore_privilege(FALSE)) {
+        fprintf(stderr, "Could not disable SeRestorePrivilege\n");
+        return 1;
+    }
     if (token_owner_is_system()) {
         fprintf(stderr, "Skipping: the process token owner is LocalSystem or could not be determined\n");
         return 77;
