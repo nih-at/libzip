@@ -26,6 +26,7 @@ option(ENABLE_READLINE "Enable use of readline library" ON)
 option(ENABLE_FDOPEN "Enable zip_fdopen, which is not allowed in Microsoft CRT secure libraries" ON)
 
 option(ENABLE_COVERAGE "Enable code coverage reporting of test suite" OFF)
+option(ENABLE_HARDENING "Enable compiler hardening options supported by the toolchain" OFF)
 
 option(LIMIT_LZMA_WINDOW "Set limit for LZMA window size. Without a limit, LZMA compression can use up to 4GiB of memory" OFF)
 

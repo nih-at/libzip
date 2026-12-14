@@ -90,6 +90,11 @@ If you want to customize the build, you can pass additional parameters to cmake 
 `DOCUMENTATION_FORMAT`
 : choose one of `man`, `mdoc`, and `html` for  the installed documentation (default: decided by cmake depending on available tools)
   
+`ENABLE_HARDENING`
+: Set to `ON` to enable supported compiler hardening options when building libzip.
+  Currently this adds `-fstack-protector-strong` if the C compiler accepts it.
+  The default is `OFF`, which leaves the compiler's own defaults in effect.
+
 `LIBZIP_DO_INSTALL`
 : If you include libzip as a subproject, link it  statically and do not want to let it install its files, set this variable to `OFF`. Defaults to `ON`.
 
