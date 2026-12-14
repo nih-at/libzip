@@ -8,6 +8,7 @@ if (CMOCKA_FOUND)
     crypto_clear
     shell_completion
     shell_invocation
+    source_layered
     source_seek_compute_offset
   )
 

@@ -50,11 +50,24 @@ zip_source_t *zip_source_layered_create(zip_source_t *src, zip_source_layered_ca
     zip_source_t *zs;
     zip_int64_t lower_supports, supports;
 
+    if (src == NULL || cb == NULL) {
+        zip_error_set(error, ZIP_ER_INVAL, 0);
+        return NULL;
+    }
+
     lower_supports = zip_source_supports(src);
     supports = cb(src, ud, &lower_supports, sizeof(lower_supports), ZIP_SOURCE_SUPPORTS);
     if (supports < 0) {
-        zip_error_set(error, ZIP_ER_INVAL, 0); /* Initialize in case cb doesn't return valid error. */
-        cb(src, ud, error, sizeof(*error), ZIP_SOURCE_ERROR);
+        if (error != NULL) {
+            int e[2];
+
+            if (cb(src, ud, e, sizeof(e), ZIP_SOURCE_ERROR) == sizeof(e)) {
+                zip_error_set(error, e[0], e[1]);
+            }
+            else {
+                zip_error_set(error, ZIP_ER_INVAL, 0);
+            }
+        }
         return NULL;
     }
 
