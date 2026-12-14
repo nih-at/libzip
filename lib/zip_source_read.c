@@ -81,6 +81,12 @@ zip_int64_t zip_source_read(zip_source_t *src, void *data, zip_uint64_t len) {
             break;
         }
 
+        if ((zip_uint64_t)n > len - bytes_read) {
+            zip_error_set(&src->error, ZIP_ER_INTERNAL, 0);
+            src->had_read_error = true;
+            return -1;
+        }
+
         bytes_read += (zip_uint64_t)n;
     }
 

@@ -50,9 +50,15 @@ void _zip_crypto_aes_free(_zip_crypto_aes_t *aes) {
 
 
 bool _zip_crypto_aes_encrypt_block(_zip_crypto_aes_t *aes, const zip_uint8_t *in, zip_uint8_t *out) {
-    size_t len;
-    CCCryptorUpdate(aes, in, ZIP_CRYPTO_AES_BLOCK_LENGTH, out, ZIP_CRYPTO_AES_BLOCK_LENGTH, &len);
-    return true;
+    size_t len = 0;
+    CCCryptorStatus ret;
+
+    if (aes == NULL || in == NULL || out == NULL) {
+        return false;
+    }
+
+    ret = CCCryptorUpdate(aes, in, ZIP_CRYPTO_AES_BLOCK_LENGTH, out, ZIP_CRYPTO_AES_BLOCK_LENGTH, &len);
+    return ret == kCCSuccess && len == ZIP_CRYPTO_AES_BLOCK_LENGTH;
 }
 
 
@@ -94,12 +100,17 @@ void _zip_crypto_hmac_free(_zip_crypto_hmac_t *hmac) {
 _zip_crypto_hmac_t *_zip_crypto_hmac_new(const zip_uint8_t *secret, zip_uint64_t secret_length, zip_error_t *error) {
     _zip_crypto_hmac_t *hmac;
 
+    if (secret_length > SIZE_MAX) {
+        zip_error_set(error, ZIP_ER_INVAL, 0);
+        return NULL;
+    }
+
     if ((hmac = (_zip_crypto_hmac_t *)malloc(sizeof(*hmac))) == NULL) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
         return NULL;
     }
 
-    CCHmacInit(hmac, kCCHmacAlgSHA1, secret, secret_length);
+    CCHmacInit(hmac, kCCHmacAlgSHA1, secret, (size_t)secret_length);
 
     return hmac;
 }

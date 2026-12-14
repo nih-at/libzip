@@ -107,16 +107,19 @@ static int decrypt_header(zip_source_t *src, struct trad_pkware *ctx) {
 
     if (zip_source_stat(src, &st) < 0 || (st.valid & ZIP_STAT_CRC) == 0) {
         /* skip password validation */
+        _zip_crypto_clear(header, sizeof(header));
         return 0;
     }
 
     if (zip_source_get_dos_time(src, &dostime) <= 0) {
         if ((st.valid & ZIP_STAT_MTIME) == 0) {
             /* no date available, skip password validation */
+            _zip_crypto_clear(header, sizeof(header));
             return 0;
         }
 
         if (_zip_u2d_time(st.mtime, &dostime, &ctx->error) < 0) {
+            _zip_crypto_clear(header, sizeof(header));
             return -1;
         }
     }
@@ -127,9 +130,11 @@ static int decrypt_header(zip_source_t *src, struct trad_pkware *ctx) {
        - CRC - old PKWare way
     */
     if (header[ZIP_CRYPTO_PKWARE_HEADERLEN - 1] == dostime.time >> 8 || header[ZIP_CRYPTO_PKWARE_HEADERLEN - 1] == st.crc >> 24) {
+        _zip_crypto_clear(header, sizeof(header));
         return 0;
     }
     else {
+        _zip_crypto_clear(header, sizeof(header));
         zip_error_set(&ctx->error, ZIP_ER_WRONGPASSWD, 0);
         return -1;
     }
@@ -147,6 +152,7 @@ static zip_int64_t pkware_decrypt(zip_source_t *src, void *ud, void *data, zip_u
         _zip_pkware_keys_reset(&ctx->keys);
         _zip_pkware_decrypt(&ctx->keys, NULL, (const zip_uint8_t *)ctx->password, strlen(ctx->password));
         if (decrypt_header(src, ctx) < 0) {
+            _zip_crypto_clear(&ctx->keys, sizeof(ctx->keys));
             return -1;
         }
         return 0;
@@ -161,6 +167,7 @@ static zip_int64_t pkware_decrypt(zip_source_t *src, void *ud, void *data, zip_u
         return n;
 
     case ZIP_SOURCE_CLOSE:
+        _zip_crypto_clear(&ctx->keys, sizeof(ctx->keys));
         return 0;
 
     case ZIP_SOURCE_STAT: {

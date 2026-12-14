@@ -77,6 +77,8 @@ bool _zip_crypto_aes_encrypt_block(_zip_crypto_aes_t *aes, const zip_uint8_t *in
     case 256:
         nettle_aes256_encrypt(&aes->ctx.ctx_256, ZIP_CRYPTO_AES_BLOCK_LENGTH, out, in);
         break;
+    default:
+        return false;
     }
 
     return true;
@@ -95,13 +97,19 @@ void _zip_crypto_aes_free(_zip_crypto_aes_t *aes) {
 _zip_crypto_hmac_t *_zip_crypto_hmac_new(const zip_uint8_t *secret, zip_uint64_t secret_length, zip_error_t *error) {
     _zip_crypto_hmac_t *hmac;
 
+    if (secret_length > SIZE_MAX) {
+        zip_error_set(error, ZIP_ER_INVAL, 0);
+        return NULL;
+    }
+
     if ((hmac = (_zip_crypto_hmac_t *)malloc(sizeof(*hmac))) == NULL) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
         return NULL;
     }
 
-    if (gnutls_hmac_init(hmac, GNUTLS_MAC_SHA1, secret, secret_length) < 0) {
+    if (gnutls_hmac_init(hmac, GNUTLS_MAC_SHA1, secret, (size_t)secret_length) < 0) {
         zip_error_set(error, ZIP_ER_INTERNAL, 0);
+        _zip_crypto_clear(hmac, sizeof(*hmac));
         free(hmac);
         return NULL;
     }
@@ -118,6 +126,7 @@ void _zip_crypto_hmac_free(_zip_crypto_hmac_t *hmac) {
     }
 
     gnutls_hmac_deinit(*hmac, buf);
+    _zip_crypto_clear(buf, sizeof(buf));
     _zip_crypto_clear(hmac, sizeof(*hmac));
     free(hmac);
 }

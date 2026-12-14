@@ -97,6 +97,8 @@ _zip_crypto_aes_t *_zip_crypto_aes_new(const zip_uint8_t *key, zip_uint16_t key_
 
     if (EVP_EncryptInit_ex(aes, cipher_type, NULL, key, NULL) != 1) {
 #ifdef USE_OPENSSL_1_0_API
+        EVP_CIPHER_CTX_cleanup(aes);
+        _zip_crypto_clear(aes, sizeof(*aes));
         free(aes);
 #else
         EVP_CIPHER_CTX_free(aes);
@@ -176,6 +178,8 @@ _zip_crypto_hmac_t *_zip_crypto_hmac_new(const zip_uint8_t *secret, zip_uint64_t
     if (HMAC_Init_ex(hmac, secret, (int)secret_length, EVP_sha1(), NULL) != 1) {
         zip_error_set(error, ZIP_ER_INTERNAL, 0);
 #ifdef USE_OPENSSL_1_0_API
+        HMAC_CTX_cleanup(hmac);
+        _zip_crypto_clear(hmac, sizeof(*hmac));
         free(hmac);
 #else
         HMAC_CTX_free(hmac);
