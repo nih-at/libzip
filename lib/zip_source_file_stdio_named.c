@@ -290,9 +290,14 @@ static char *_zip_stdio_op_strdup(zip_source_file_context_t *ctx, const char *st
 static zip_int64_t _zip_stdio_op_write(zip_source_file_context_t *ctx, const void *data, zip_uint64_t len) {
     size_t ret;
 
+    if (len > ZIP_MIN((zip_uint64_t)SIZE_MAX, (zip_uint64_t)ZIP_INT64_MAX)) {
+        zip_error_set(&ctx->error, ZIP_ER_WRITE, EOVERFLOW);
+        return -1;
+    }
+
     clearerr((FILE *)ctx->fout);
-    ret = fwrite(data, 1, len, (FILE *)ctx->fout);
-    if (ret != len || ferror((FILE *)ctx->fout)) {
+    ret = fwrite(data, 1, (size_t)len, (FILE *)ctx->fout);
+    if (ret != (size_t)len || ferror((FILE *)ctx->fout)) {
         zip_error_set(&ctx->error, ZIP_ER_WRITE, errno);
         return -1;
     }

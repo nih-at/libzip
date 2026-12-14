@@ -91,7 +91,7 @@ zip_source_t *zip_source_file_common_new(const char *fname, void *file, zip_uint
         length = (zip_uint64_t)len;
     }
 
-    if (start > ZIP_INT64_MAX || !UNSIGNED_ADD_FITS(start, length)) {
+    if (!UNSIGNED_ADD_FITS_CAPPED(start, length, ZIP_INT64_MAX)) {
         zip_error_set(error, ZIP_ER_INVAL, 0);
         return NULL;
     }
@@ -158,7 +158,13 @@ zip_source_t *zip_source_file_common_new(const char *fname, void *file, zip_uint
             }
 
             if (ctx->len == 0) {
+                /* ZIP_LENGTH_UNCHECKED intentionally ignores stat size and reads until EOF. */
                 if (len != ZIP_LENGTH_UNCHECKED) {
+                    if (sb.size > ZIP_INT64_MAX) {
+                        zip_error_set(error, ZIP_ER_INVAL, 0);
+                        zip_source_file_context_free(ctx);
+                        return NULL;
+                    }
                     ctx->len = sb.size - ctx->start;
                     ctx->st.size = ctx->len;
                     ctx->st.valid |= ZIP_STAT_SIZE;
@@ -286,14 +292,25 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
         zip_uint64_t n;
 
         if (ctx->len > 0) {
-            n = ZIP_MIN(ctx->len - ctx->offset, len);
+            n = ctx->offset >= ctx->len ? 0 : ZIP_MIN(ctx->len - ctx->offset, len);
         }
         else {
-            n = len;
+            if (len > 0 && ctx->offset == ZIP_UINT64_MAX) {
+                zip_error_set(&ctx->error, ZIP_ER_READ, EOVERFLOW);
+                return -1;
+            }
+            n = ZIP_MIN(ZIP_UINT64_MAX - ctx->offset, len);
         }
 
+        _zip_error_clear(&ctx->error);
         if ((i = ctx->ops->read(ctx, buf, n)) < 0) {
-            zip_error_set(&ctx->error, ZIP_ER_READ, errno);
+            if (zip_error_code_zip(&ctx->error) == ZIP_ER_OK) {
+                zip_error_set(&ctx->error, ZIP_ER_READ, errno);
+            }
+            return -1;
+        }
+        if ((zip_uint64_t)i > n) {
+            zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
             return -1;
         }
         ctx->offset += (zip_uint64_t)i;
@@ -364,6 +381,10 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
         return ctx->supports;
 
     case ZIP_SOURCE_TELL:
+        if (ctx->offset > ZIP_INT64_MAX) {
+            zip_error_set(&ctx->error, ZIP_ER_TELL, EOVERFLOW);
+            return -1;
+        }
         return (zip_int64_t)ctx->offset;
 
     case ZIP_SOURCE_TELL_WRITE:

@@ -109,7 +109,7 @@ zip_int64_t _zip_stdio_op_read(zip_source_file_context_t *ctx, void *buf, zip_ui
 
 
 bool _zip_stdio_op_seek(zip_source_file_context_t *ctx, void *f, zip_int64_t offset, int whence) {
-#if ZIP_FSEEK_MAX > ZIP_INT64_MAX
+#if ZIP_FSEEK_MAX < ZIP_INT64_MAX || ZIP_FSEEK_MIN > ZIP_INT64_MIN
     if (offset > ZIP_FSEEK_MAX || offset < ZIP_FSEEK_MIN) {
         zip_error_set(&ctx->error, ZIP_ER_SEEK, EOVERFLOW);
         return false;
@@ -145,10 +145,19 @@ bool _zip_stdio_op_stat(zip_source_file_context_t *ctx, zip_source_file_stat_t *
         return false;
     }
 
-    st->size = (zip_uint64_t)sb.st_size;
     st->mtime = sb.st_mtime;
 
     st->regular_file = S_ISREG(sb.st_mode);
+    if (st->regular_file) {
+        if (sb.st_size < 0) {
+            zip_error_set(&ctx->error, ZIP_ER_READ, EOVERFLOW);
+            return false;
+        }
+        st->size = (zip_uint64_t)sb.st_size;
+    }
+    else {
+        st->size = 0;
+    }
     st->exists = true;
 
     /* We're using UNIX file API, even on Windows; thus, we supply external file attributes with Unix values. */

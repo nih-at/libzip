@@ -39,6 +39,27 @@ struct test_data_3_signed {
 };
 typedef struct test_data_3_signed test_data_3_signed_t;
 
+struct test_data_narrow_signed {
+    zip_uint32_t a;
+    zip_int64_t b;
+    zip_uint32_t cap;
+    bool fits_u32;
+    bool fits_u64;
+    bool fits_capped;
+    const char *name;
+};
+typedef struct test_data_narrow_signed test_data_narrow_signed_t;
+
+struct test_data_u16_signed {
+    zip_uint16_t a;
+    zip_int32_t b;
+    zip_uint16_t cap;
+    bool fits_u16;
+    bool fits_capped;
+    const char *name;
+};
+typedef struct test_data_u16_signed test_data_u16_signed_t;
+
 /* clang-format off */
 test_data_t test_unsigned_add_fits[] = {
     { 0, 0, true, "zero"},
@@ -154,6 +175,30 @@ test_data_3_signed_t test_unsigned_plus_signed_fits_capped[] = {
     {0, INT64_MIN, UINT64_MAX, false, "0_min_max"},
 };
 
+test_data_narrow_signed_t test_narrow_unsigned_plus_signed[] = {
+    {0, 0, 10, true, true, true, "u32_0_0"},
+    {0, -1, 10, false, false, false, "u32_0_minus_1"},
+    {5, -10, 100, false, false, false, "u32_5_minus_10"},
+    {5, INT64_MIN, 100, false, false, false, "u32_5_int64_min"},
+    {0x80000000U, -0x80000000LL, 10, true, true, true, "u32_2pow31_int32_min"},
+    {0x7fffffffU, -0x80000000LL, 10, false, false, false, "u32_int32_max_int32_min"},
+    {0x10, INT64_MAX, 0xffffffffU, false, true, false, "u32_0x10_int64_max"},
+    {10, -5, 10, true, true, true, "u32_10_minus_5"},
+    {20, -5, 10, true, true, false, "u32_20_minus_5_cap_10"},
+    {0xffffffffU, 1, 0xffffffffU, false, true, false, "u32_max_plus_1"},
+    {0xffffffffU, -1, 0xffffffffU, true, true, true, "u32_max_minus_1"},
+};
+
+test_data_u16_signed_t test_u16_unsigned_plus_signed[] = {
+    {0, -1, 10, false, false, "u16_0_minus_1"},
+    {5, -10, 100, false, false, "u16_5_minus_10"},
+    {5, INT32_MIN, 100, false, false, "u16_5_int32_min"},
+    {0x10, INT32_MAX, 0xffffU, false, false, "u16_0x10_int32_max"},
+    {0xffffU, 1, 0xffffU, false, false, "u16_max_plus_1"},
+    {0xffffU, -1, 0xffffU, true, true, "u16_max_minus_1"},
+    {20, -5, 10, true, false, "u16_20_minus_5_cap_10"},
+};
+
 /* clang-format on */
 
 
@@ -175,6 +220,16 @@ const char *test_data_signed_name(void *state) {
 
 const char *test_data_3_signed_name(void *state) {
     test_data_3_signed_t *test = (test_data_3_signed_t *)state;
+    return test->name;
+}
+
+const char *test_data_narrow_signed_name(void *state) {
+    test_data_narrow_signed_t *test = (test_data_narrow_signed_t *)state;
+    return test->name;
+}
+
+const char *test_data_u16_signed_name(void *state) {
+    test_data_u16_signed_t *test = (test_data_u16_signed_t *)state;
     return test->name;
 }
 
@@ -375,6 +430,91 @@ void run_test_assign_unsigned_plus_signed_fits_capped(void **state) {
     }
 }
 
+void run_test_narrow_unsigned_plus_signed(void **state) {
+    test_data_narrow_signed_t *test = (test_data_narrow_signed_t *)*state;
+    zip_uint64_t expected64 = (zip_uint64_t)test->a + (zip_uint64_t)test->b;
+    zip_uint64_t sentinel64 = expected64 ^ ZIP_UINT64_MAX;
+    zip_uint64_t r64 = sentinel64;
+    zip_uint32_t expected32 = (zip_uint32_t)expected64;
+    zip_uint32_t sentinel32 = expected32 ^ ZIP_UINT32_MAX;
+    zip_uint32_t r32 = sentinel32;
+    bool fits = UNSIGNED_PLUS_SIGNED_FITS(test->a, test->b);
+    bool assigned32 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS(r32, test->a, test->b);
+    bool assigned64 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS(r64, test->a, test->b);
+
+    assert_true(fits == test->fits_u32);
+    if (test->fits_u32) {
+        assert_true(assigned32);
+        assert_true(r32 == expected32);
+    }
+    else {
+        assert_false(assigned32);
+        assert_true(r32 == sentinel32);
+    }
+
+    if (test->fits_u64) {
+        assert_true(assigned64);
+        assert_true(r64 == expected64);
+    }
+    else {
+        assert_false(assigned64);
+        assert_true(r64 == sentinel64);
+    }
+
+    r32 = sentinel32;
+    r64 = sentinel64;
+    fits = UNSIGNED_PLUS_SIGNED_FITS_CAPPED(test->a, test->b, test->cap);
+    assigned32 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS_CAPPED(r32, test->a, test->b, test->cap);
+    assigned64 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS_CAPPED(r64, test->a, test->b, test->cap);
+    if (test->fits_capped) {
+        assert_true(fits);
+        assert_true(assigned32);
+        assert_true(assigned64);
+        assert_true(r32 == expected32);
+        assert_true(r64 == expected64);
+    }
+    else {
+        assert_false(fits);
+        assert_false(assigned32);
+        assert_false(assigned64);
+        assert_true(r32 == sentinel32);
+        assert_true(r64 == sentinel64);
+    }
+}
+
+void run_test_u16_unsigned_plus_signed(void **state) {
+    test_data_u16_signed_t *test = (test_data_u16_signed_t *)*state;
+    zip_uint16_t expected16 = (zip_uint16_t)((zip_uint64_t)test->a + (zip_uint64_t)(zip_int64_t)test->b);
+    zip_uint16_t sentinel16 = (zip_uint16_t)(expected16 ^ ZIP_UINT16_MAX);
+    zip_uint16_t r16 = sentinel16;
+    bool fits = UNSIGNED_PLUS_SIGNED_FITS(test->a, test->b);
+    bool assigned16 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS(r16, test->a, test->b);
+
+    assert_true(fits == test->fits_u16);
+    if (test->fits_u16) {
+        assert_true(assigned16);
+        assert_true(r16 == expected16);
+    }
+    else {
+        assert_false(assigned16);
+        assert_true(r16 == sentinel16);
+    }
+
+    r16 = sentinel16;
+    fits = UNSIGNED_PLUS_SIGNED_FITS_CAPPED(test->a, test->b, test->cap);
+    assigned16 = ASSIGN_UNSIGNED_PLUS_SIGNED_FITS_CAPPED(r16, test->a, test->b, test->cap);
+    if (test->fits_capped) {
+        assert_true(fits);
+        assert_true(assigned16);
+        assert_true(r16 == expected16);
+    }
+    else {
+        assert_false(fits);
+        assert_false(assigned16);
+        assert_true(r16 == sentinel16);
+    }
+}
+
 int main(void) {
     int ret;
     ret = run_test_table("unsigned_add_fits", run_test_unsigned_add_fits, test_data_name, (void *)test_unsigned_add_fits, sizeof(test_unsigned_add_fits[0]), sizeof(test_unsigned_add_fits) / sizeof(test_unsigned_add_fits[0]));
@@ -389,6 +529,8 @@ int main(void) {
     ret |= run_test_table("unsigned_plus_signed_fits_capped", run_test_unsigned_plus_signed_fits_capped, test_data_3_signed_name, (void *)test_unsigned_plus_signed_fits_capped, sizeof(test_unsigned_plus_signed_fits_capped[0]), sizeof(test_unsigned_plus_signed_fits_capped) / sizeof(test_unsigned_plus_signed_fits_capped[0]));
     ret |= run_test_table("assign_unsigned_plus_signed_fits", run_test_assign_unsigned_plus_signed_fits, test_data_signed_name, (void *)test_unsigned_plus_signed_fits, sizeof(test_unsigned_plus_signed_fits[0]), sizeof(test_unsigned_plus_signed_fits) / sizeof(test_unsigned_plus_signed_fits[0]));
     ret |= run_test_table("assign_unsigned_plus_signed_fits_capped", run_test_assign_unsigned_plus_signed_fits_capped, test_data_3_signed_name, (void *)test_unsigned_plus_signed_fits_capped, sizeof(test_unsigned_plus_signed_fits_capped[0]), sizeof(test_unsigned_plus_signed_fits_capped) / sizeof(test_unsigned_plus_signed_fits_capped[0]));
+    ret |= run_test_table("narrow_unsigned_plus_signed", run_test_narrow_unsigned_plus_signed, test_data_narrow_signed_name, (void *)test_narrow_unsigned_plus_signed, sizeof(test_narrow_unsigned_plus_signed[0]), sizeof(test_narrow_unsigned_plus_signed) / sizeof(test_narrow_unsigned_plus_signed[0]));
+    ret |= run_test_table("u16_unsigned_plus_signed", run_test_u16_unsigned_plus_signed, test_data_u16_signed_name, (void *)test_u16_unsigned_plus_signed, sizeof(test_u16_unsigned_plus_signed[0]), sizeof(test_u16_unsigned_plus_signed) / sizeof(test_u16_unsigned_plus_signed[0]));
 
     return ret;
 }
