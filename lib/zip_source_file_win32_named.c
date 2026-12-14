@@ -119,6 +119,7 @@ static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_contex
             SECURITY_DESCRIPTOR_CONTROL control;
             DWORD revision;
 
+            /* Copy only the DACL; let Windows assign the temporary file's owner and group. */
             if (!GetSecurityDescriptorDacl(psd, &dacl_present, &dacl, &dacl_defaulted) ||
                 !GetSecurityDescriptorControl(psd, &control, &revision) ||
                 !InitializeSecurityDescriptor(&dacl_only, SECURITY_DESCRIPTOR_REVISION) ||
@@ -147,6 +148,7 @@ static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_contex
 #endif
 
     if ((tempname = file_ops->allocate_tempname(ctx->fname, 10, &tempname_size)) == NULL) {
+        LocalFree(psd);
         zip_error_set(&ctx->error, ZIP_ER_MEMORY, 0);
         return -1;
     }
