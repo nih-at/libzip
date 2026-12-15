@@ -177,6 +177,10 @@ if(HAVE_CRYPTO)
   set(ZIP_SOURCES ${ZIP_SOURCES} zip_winzip_aes.c zip_source_winzip_aes_decode.c zip_source_winzip_aes_encode.c)
 endif()
 
+if(NOT HAVE_MEMCPY_S)
+  set(ZIP_SOURCES ${ZIP_SOURCES} zip_memcpy_s.c)
+endif()
+
 add_library(zip ${ZIP_SOURCES})
 add_library(libzip::zip ALIAS zip)
 target_link_libraries(zip PRIVATE ${ZIP_LIBRARIES})

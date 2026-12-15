@@ -205,7 +205,7 @@ static int list_directory(const char *name, struct archive *a);
 static int list_zip(const char *name, struct archive *a);
 static int test_file(zip_t *za, zip_uint64_t idx, const char *zipname, const char *filename, zip_uint64_t size, zip_uint32_t crc);
 
-int ignore_case, test_files, paranoid, verbose, have_directory, check_consistency, compare_time_stamps, summary;
+int ignore_case, test_files, test_failed, paranoid, verbose, have_directory, check_consistency, compare_time_stamps, summary;
 int plus_count = 0, minus_count = 0;
 
 diff_output_t output;
@@ -218,6 +218,7 @@ int main(int argc, char *const argv[]) {
 
     ignore_case = 0;
     test_files = 0;
+    test_failed = 0;
     check_consistency = 0;
     compare_time_stamps = 0;
     paranoid = 0;
@@ -353,6 +354,10 @@ static int compare_zip(char *const zn[]) {
 
     if (summary) {
         printf("%d files removed, %d files added\n", minus_count, plus_count);
+    }
+
+    if (test_failed) {
+        return 2;
     }
 
     return res;
@@ -594,7 +599,9 @@ static int list_zip(const char *name, struct archive *a) {
             a->entry[j].size = st.size;
             a->entry[j].crc = st.crc;
             if (test_files) {
-                test_file(za, i, name, st.name, st.size, st.crc);
+                if (test_file(za, i, name, st.name, st.size, st.crc) != 0) {
+                    test_failed = 1;
+                }
             }
             if (paranoid) {
                 a->entry[j].comp_method = st.comp_method;
@@ -879,10 +886,10 @@ static int entry_cmp(const void *p1, const void *p2) {
         }
     }
     if (e1->crc != e2->crc) {
-        return (int)e1->crc - (int)e2->crc;
+        return e1->crc > e2->crc ? 1 : -1;
     }
     if (compare_time_stamps && e1->last_modification_time != e2->last_modification_time) {
-        return (int)(e1->last_modification_time - e2->last_modification_time);
+        return e1->last_modification_time > e2->last_modification_time ? 1 : -1;
     }
 
     return 0;
@@ -1038,7 +1045,7 @@ static int test_file(zip_t *za, zip_uint64_t idx, const char *zipname, const cha
         return -2;
     }
     if (ncrc != crc) {
-        fprintf(stderr, "%s: %s: file %s (index %" PRIu64 "): unexpected length %x (should be %x)\n", progname, zipname, filename, idx, ncrc, crc);
+        fprintf(stderr, "%s: %s: file %s (index %" PRIu64 "): unexpected CRC %x (should be %x)\n", progname, zipname, filename, idx, ncrc, crc);
         return -2;
     }
 

@@ -6,7 +6,7 @@
 
 /* clang-format off */
 
-#define ARGUMENT_DATA 1
+#define ARGUMENT_LENGTH 1
 
 const argument_definition_t create_nul_arguments[] = {
     CREATE_SOURCE_ARGUMENTS,
@@ -16,7 +16,7 @@ const argument_definition_t create_nul_arguments[] = {
 
 bool create_nul_implementation(invocation_t *invocation, error_message_t *error_message) {
     const char *source_name = invocation->arguments[ARGUMENT_SOURCE].string;
-    zip_uint64_t length = invocation->arguments[ARGUMENT_DATA].u64;
+    zip_uint64_t length = invocation->arguments[ARGUMENT_LENGTH].u64;
     zip_error_t zip_error;
     zip_source_t *source;
 

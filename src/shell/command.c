@@ -40,7 +40,7 @@ void complete_command(completions_t *completions, const argument_type_t *type, c
 }
 
 
-option_definition_t *command_find_short_option(const command_t *cmd, char short_name) {
+const option_definition_t *command_find_short_option(const command_t *cmd, char short_name) {
     for (size_t i = 0; i < cmd->n_options; i++) {
         if (cmd->options[i].id == short_name) {
             return &cmd->options[i];
@@ -49,7 +49,7 @@ option_definition_t *command_find_short_option(const command_t *cmd, char short_
     return NULL;
 }
 
-option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_length) {
+const option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_length) {
     if (long_name_length == 0) {
         return NULL;
     }

@@ -57,6 +57,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx);
 static void winzip_aes_free(struct winzip_aes *);
 static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, zip_uint64_t len, zip_source_cmd_t cmd);
 static struct winzip_aes *winzip_aes_new(zip_uint16_t encryption_method, const char *password, zip_error_t *error);
+static void winzip_aes_close(struct winzip_aes *ctx);
 
 
 zip_source_t *zip_source_winzip_aes_decode(zip_t *za, zip_source_t *src, zip_uint16_t encryption_method, int flags, const char *password) {
@@ -106,6 +107,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     zip_uint8_t password_verification[WINZIP_AES_PASSWORD_VERIFY_LENGTH];
     unsigned int headerlen;
     zip_int64_t n;
+    bool password_ok;
 
     headerlen = WINZIP_AES_PASSWORD_VERIFY_LENGTH + SALT_LENGTH(ctx->encryption_method);
     if ((n = zip_source_read(src, header, headerlen)) < 0) {
@@ -121,9 +123,11 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), header, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
         return -1;
     }
-    if (memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) != 0) {
-        _zip_winzip_aes_free(ctx->aes_ctx);
-        ctx->aes_ctx = NULL;
+    password_ok = memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) == 0;
+    _zip_crypto_clear(password_verification, sizeof(password_verification));
+
+    if (!password_ok) {
+        winzip_aes_close(ctx);
         zip_error_set(&ctx->error, ZIP_ER_WRONGPASSWD, 0);
         return -1;
     }
@@ -133,6 +137,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
 
 static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     unsigned char computed[ZIP_CRYPTO_SHA1_LENGTH], from_file[HMAC_LENGTH];
+    bool hmac_ok;
 
     if (ctx->hmac_verified) {
         return;
@@ -146,14 +151,16 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     }
 
     if (!_zip_winzip_aes_finish(ctx->aes_ctx, computed)) {
+        _zip_crypto_clear(computed, sizeof(computed));
         zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
         ctx->hmac_verify_failed = true;
         return;
     }
-    _zip_winzip_aes_free(ctx->aes_ctx);
-    ctx->aes_ctx = NULL;
 
-    if (memcmp(from_file, computed, HMAC_LENGTH) != 0) {
+    hmac_ok = memcmp(from_file, computed, HMAC_LENGTH) == 0;
+    _zip_crypto_clear(computed, sizeof(computed));
+
+    if (!hmac_ok) {
         zip_error_set(&ctx->error, ZIP_ER_CRC, 0);
         ctx->hmac_verify_failed = true;
         return;
@@ -218,11 +225,21 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
             return ctx->hmac_verify_failed ? -1 : 0;
         }
 
+    case ZIP_SOURCE_REACHED_EOF:
+        if (ctx->current_position < ctx->data_length) {
+            zip_error_set(&ctx->error, ZIP_ER_DATA_LENGTH, 0);
+            ctx->hmac_verify_failed = true;
+            return -1;
+        }
+        verify_hmac(src, ctx);
+        return ctx->hmac_verify_failed ? -1 : 0;
+
     case ZIP_SOURCE_CLOSE:
         /* For empty files, we should verify the HMAC even if no data has been read. */
         if (ctx->current_position == ctx->data_length) {
             verify_hmac(src, ctx);
         }
+        winzip_aes_close(ctx);
         return ctx->hmac_verify_failed ? -1 : 0;
 
     case ZIP_SOURCE_STAT: {
@@ -244,7 +261,7 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
     }
 
     case ZIP_SOURCE_SUPPORTS:
-        return zip_source_make_command_bitmap(ZIP_SOURCE_AT_EOF, ZIP_SOURCE_OPEN, ZIP_SOURCE_READ, ZIP_SOURCE_CLOSE, ZIP_SOURCE_STAT, ZIP_SOURCE_ERROR, ZIP_SOURCE_FREE, ZIP_SOURCE_SUPPORTS_REOPEN, -1);
+        return zip_source_make_command_bitmap(ZIP_SOURCE_AT_EOF, ZIP_SOURCE_OPEN, ZIP_SOURCE_READ, ZIP_SOURCE_CLOSE, ZIP_SOURCE_STAT, ZIP_SOURCE_ERROR, ZIP_SOURCE_FREE, ZIP_SOURCE_REACHED_EOF, ZIP_SOURCE_SUPPORTS_REOPEN, -1);
 
     case ZIP_SOURCE_ERROR:
         return zip_error_to_data(&ctx->error, data, len);
@@ -265,8 +282,8 @@ static void winzip_aes_free(struct winzip_aes *ctx) {
     }
 
     _zip_crypto_free_string(ctx->password);
+    winzip_aes_close(ctx);
     zip_error_fini(&ctx->error);
-    _zip_winzip_aes_free(ctx->aes_ctx);
     free(ctx);
 }
 
@@ -293,4 +310,9 @@ static struct winzip_aes *winzip_aes_new(zip_uint16_t encryption_method, const c
     zip_error_init(&ctx->error);
 
     return ctx;
+}
+
+static void winzip_aes_close(struct winzip_aes *ctx) {
+    _zip_winzip_aes_free(ctx->aes_ctx);
+    ctx->aes_ctx = NULL;
 }

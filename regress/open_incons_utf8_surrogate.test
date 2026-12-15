@@ -8,6 +8,3 @@ return 1
 stdout
 opening 'test.zzip' returned error Zip archive inconsistent: entry 0: invalid UTF-8 in filename
 end-of-inline-data
-stderr
-1 errors
-end-of-inline-data

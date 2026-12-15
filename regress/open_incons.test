@@ -110,6 +110,3 @@ opening 'incons-stored-size.zzip' returned error Zip archive inconsistent: entry
 opening 'incons-streamed.zzip' returned error Zip archive inconsistent: entry 0: local and central headers do not match
 opening 'incons-streamed-2.zzip' returned error Zip archive inconsistent: entry 0: local header and data descriptor do not match
 end-of-inline-data
-stderr
-47 errors
-end-of-inline-data

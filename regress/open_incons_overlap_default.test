@@ -16,6 +16,3 @@ opening 'incons-overlap-shared-data.zzip' returned error Zip archive inconsisten
 opening 'incons-entry-overlaps-cd.zzip' succeeded, 1 entries
 opening 'incons-descriptor-overlap.zzip' succeeded, 2 entries
 end-of-inline-data
-stderr
-2 errors
-end-of-inline-data

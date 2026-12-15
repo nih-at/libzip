@@ -199,7 +199,9 @@ typedef long zip_off_t;
 #endif
 
 #ifndef HAVE_MEMCPY_S
-#define memcpy_s(dest, destsz, src, count) (memcpy((dest), (src), (count)) == NULL)
+#include <stddef.h>
+int zip_memcpy_s(void *dest, size_t destsz, const void *src, size_t count);
+#define memcpy_s zip_memcpy_s
 #endif
 
 #ifndef HAVE_SNPRINTF_S

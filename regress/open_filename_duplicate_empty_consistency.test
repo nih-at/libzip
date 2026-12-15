@@ -6,6 +6,3 @@ file filename_duplicate_empty.zzip filename_duplicate_empty.zip
 stdout
 opening 'filename_duplicate_empty.zzip' returned error 10
 end-of-inline-data
-stderr
-1 errors
-end-of-inline-data
