@@ -146,7 +146,7 @@ static zip_int64_t source_nul_cb(void *ud, void *data, zip_uint64_t length, zip_
         return 0;
 
     case ZIP_SOURCE_REACHED_EOF:
-        if (ctx->offset <= ctx->length) {
+        if (ctx->offset < ctx->length) {
             zip_error_set(&ctx->error, ZIP_ER_DATA_LENGTH, 0);
             return -1;
         }
