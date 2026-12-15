@@ -139,7 +139,7 @@ void zip_error_set_from_source(zip_error_t *err, zip_source_t *src) {
 zip_int64_t zip_error_to_data(const zip_error_t *error, void *data, zip_uint64_t length) {
     int *e = (int *)data;
 
-    if (length < sizeof(int) * 2) {
+    if (error == NULL || data == NULL || length < sizeof(int) * 2) {
         return -1;
     }
 
