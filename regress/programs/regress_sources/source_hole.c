@@ -31,17 +31,12 @@
  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "regress_sources.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "zip.h"
-
-/* public API */
-
-zip_source_t *source_hole_create(const char *, int flags, zip_error_t *);
-
 
 #ifndef EFTYPE
 #define EFTYPE EINVAL
@@ -89,6 +84,10 @@ typedef struct hole {
 static hole_t *hole_new(const char *fname, int flags, zip_error_t *error);
 static zip_int64_t source_hole_cb(void *ud, void *data, zip_uint64_t length, zip_source_cmd_t command);
 
+
+zip_source_t *source_hole(zip_t *zs, const char *fname, int flags) {
+    return source_hole_create(fname, flags, zip_get_error(zs));
+}
 
 zip_source_t *source_hole_create(const char *fname, int flags, zip_error_t *error) {
     hole_t *ud = hole_new(fname, flags, error);

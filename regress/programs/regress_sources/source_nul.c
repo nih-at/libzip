@@ -1,5 +1,7 @@
 #include "regress_sources.h"
 
+#include "common.h"
+
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,6 +10,9 @@ struct source_nul {
     zip_error_t error;
     zip_uint64_t length;
     zip_uint64_t offset;
+
+    zip_uint64_t write_offset;
+    zip_uint64_t write_length;
 };
 
 typedef struct source_nul source_nul_t;
@@ -75,8 +80,80 @@ static zip_int64_t source_nul_cb(void *ud, void *data, zip_uint64_t length, zip_
         return 0;
     }
 
+    case ZIP_SOURCE_AT_EOF:
+        return ctx->offset == ctx->length;
+
+    case ZIP_SOURCE_BEGIN_WRITE:
+        ctx->write_offset = 0;
+        ctx->write_length = 0;
+        return 0;
+
+    case ZIP_SOURCE_BEGIN_WRITE_CLONING:
+        if (length > ctx->length) {
+            zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+            return -1;
+        }
+        ctx->write_offset = length;
+        ctx->write_length = length;
+        return 0;
+
+    case ZIP_SOURCE_WRITE: {
+        zip_uint64_t i;
+        zip_uint8_t *p = (zip_uint8_t *)data;
+
+        for (i = 0; i < length; i++) {
+            if (p[i] != 0) {
+                zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+                return -1;
+            }
+        }
+        if (!ASSIGN_UNSIGNED_ADD_FITS(ctx->write_offset, ctx->write_offset, length)) {
+            zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+            return -1;
+        }
+        if (ctx->write_offset > ctx->write_length) {
+            ctx->write_length = ctx->write_offset;
+        }
+        return (zip_int64_t)length;
+    }
+
+    case ZIP_SOURCE_SEEK_WRITE: {
+        zip_int64_t _new_offset = zip_source_seek_compute_offset(ctx->write_offset, ctx->write_length, data, length, &ctx->error);
+        if (_new_offset < 0) {
+            return -1;
+        }
+
+        ctx->write_offset = _new_offset;
+        return 0;
+    }
+
+    case ZIP_SOURCE_TELL_WRITE:
+        if (ctx->write_offset > ZIP_INT64_MAX) {
+            zip_error_set(&ctx->error, ZIP_ER_SEEK, EFBIG);
+            return -1;
+        }
+        return (zip_int64_t)ctx->write_offset;
+
+    case ZIP_SOURCE_COMMIT_WRITE:
+        ctx->length = ctx->write_length;
+        return 0;
+
+    case ZIP_SOURCE_ROLLBACK_WRITE:
+        return 0;
+
+    case ZIP_SOURCE_REMOVE:
+        ctx->length = 0;
+        return 0;
+
+    case ZIP_SOURCE_REACHED_EOF:
+        if (ctx->offset <= ctx->length) {
+            zip_error_set(&ctx->error, ZIP_ER_DATA_LENGTH, 0);
+            return -1;
+        }
+        return 0;
+
     case ZIP_SOURCE_SUPPORTS:
-        return zip_source_make_command_bitmap(ZIP_SOURCE_CLOSE, ZIP_SOURCE_ERROR, ZIP_SOURCE_FREE, ZIP_SOURCE_OPEN, ZIP_SOURCE_READ, ZIP_SOURCE_STAT, ZIP_SOURCE_SEEK, ZIP_SOURCE_TELL, -1);
+        return ZIP_SOURCE_SUPPORTS_WRITABLE | zip_source_make_command_bitmap(ZIP_SOURCE_SUPPORTS_REOPEN, ZIP_SOURCE_REACHED_EOF, ZIP_SOURCE_BEGIN_WRITE_CLONING, -1);
 
     default:
         zip_error_set(&ctx->error, ZIP_ER_OPNOTSUPP, 0);

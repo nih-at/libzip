@@ -103,7 +103,7 @@ typedef struct option_definition option_definition_t;
 struct command {
     const char *name;
     const char *help;
-    option_definition_t *options;
+    const option_definition_t *options;
     size_t n_options;
     const argument_definition_t *arguments;
     size_t n_arguments;
@@ -177,8 +177,8 @@ const command_t *find_command(const char *name);
 
 bool convert_argument(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message);
 completions_t *complete_argument(const argument_type_t *type, const char *str, size_t prefix_length);
-option_definition_t *command_find_short_option(const command_t *cmd, char short_name);
-option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_len);
+const option_definition_t *command_find_short_option(const command_t *cmd, char short_name);
+const option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_len);
 
 void error_message_init(error_message_t *error);
 void error_message_set(error_message_t *error, const char *message);

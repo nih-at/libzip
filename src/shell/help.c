@@ -65,11 +65,11 @@ bool print_command_help(const command_t *cmd, const char *prog_name, error_messa
     }
 
     if (cmd->n_options > 0) {
-        option_definition_t **options;
+        const option_definition_t **options;
         int longest_option_name = 0;
 
         /* Sort options. */
-        if ((options = (option_definition_t **)malloc(cmd->n_options * sizeof(option_definition_t *))) == NULL) {
+        if ((options = (const option_definition_t **)malloc(cmd->n_options * sizeof(option_definition_t *))) == NULL) {
             error_message_set(error, "out of memory");
             return false;
         }

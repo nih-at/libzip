@@ -61,6 +61,7 @@ if (NIHTEST)
   )
 
   set(REGRESS_SOURCES_SOURCES
+    programs/regress_sources/source_hole.c
     programs/regress_sources/source_nul.c
   )
 
@@ -103,6 +104,7 @@ if (NIHTEST)
     programs/sourcesh/commit_write.c
     programs/sourcesh/create_buffer.c
     programs/sourcesh/create_file.c
+    programs/sourcesh/create_hole.c
     programs/sourcesh/create_nul.c
     programs/sourcesh/create_window.c
     programs/sourcesh/create_zip_file.c
@@ -154,7 +156,7 @@ if (NIHTEST)
   endforeach()
 
   foreach(PROGRAM IN LISTS HOLE_USERS)
-    target_sources(${PROGRAM} PRIVATE programs/source_hole.c)
+    target_sources(${PROGRAM} PRIVATE programs/regress_sources/source_hole.c)
   endforeach()
 
   foreach(PROGRAM IN LISTS FUZZ_PROGRAMS)
