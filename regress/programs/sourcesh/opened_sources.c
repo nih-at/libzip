@@ -6,12 +6,13 @@
 struct opened_source_t {
     char *name;
     zip_source_t *source;
+    zip_t *archive;
     struct opened_source_t *next;
 };
 
 typedef struct opened_source_t opened_source_t;
 
-opened_source_t opened_sources = {NULL, NULL, NULL};
+opened_source_t opened_sources = {NULL, NULL, NULL, NULL};
 
 zip_source_t *find_opened_source(const char *name, error_message_t *error) {
     for (opened_source_t *p = opened_sources.next; p != NULL; p = p->next) {
@@ -28,12 +29,17 @@ zip_source_t *find_opened_source(const char *name, error_message_t *error) {
 }
 
 bool add_opened_source(const char *name, zip_source_t *source, error_message_t *error) {
+    return add_opened_source_with_archive(name, source, NULL, error);
+}
+
+bool add_opened_source_with_archive(const char *name, zip_source_t *source, zip_t *archive, error_message_t *error) {
     opened_source_t *new_source;
 
     for (opened_source_t *p = opened_sources.next; p != NULL; p = p->next) {
         if (p->name && strcmp(p->name, name) == 0) {
             if (p->source == NULL) {
                 p->source = source;
+                p->archive = archive;
                 return true;
             }
             error_message_set_format(error, "source named '%s' already exists", name);
@@ -52,6 +58,7 @@ bool add_opened_source(const char *name, zip_source_t *source, error_message_t *
         return false;
     }
     new_source->source = source;
+    new_source->archive = archive;
     new_source->next = opened_sources.next;
     opened_sources.next = new_source;
     return true;
@@ -62,6 +69,10 @@ bool free_opened_source(zip_source_t *source, error_message_t *error) {
         if (p->source == source) {
             zip_source_free(p->source);
             p->source = NULL;
+            if (p->archive != NULL) {
+                zip_discard(p->archive);
+                p->archive = NULL;
+            }
             return true;
         }
     }
@@ -75,6 +86,9 @@ void free_all_opened_sources() {
         opened_source_t *next = p->next;
         if (p->source) {
             zip_source_free(p->source);
+        }
+        if (p->archive != NULL) {
+            zip_discard(p->archive);
         }
         free(p->name);
         free(p);

@@ -49,6 +49,7 @@ zip_int64_t zip_source_pass_to_lower_layer(zip_source_t *src, void *data, zip_ui
     case ZIP_SOURCE_AT_EOF:
     case ZIP_SOURCE_ERROR:
     case ZIP_SOURCE_GET_DOS_TIME:
+    case ZIP_SOURCE_REACHED_EOF:
     case ZIP_SOURCE_READ:
     case ZIP_SOURCE_SEEK:
     case ZIP_SOURCE_TELL:

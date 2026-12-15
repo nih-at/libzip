@@ -228,6 +228,9 @@ flag
 .El
 .Ss Dv ZIP_SOURCE_OPEN
 Prepare for reading.
+.Ss Dv ZIP_SOURCE_REACHED_EOF
+Called when the source reaches end-of-file.
+Return 0 on success, \-1 for error.
 .Ss Dv ZIP_SOURCE_READ
 Read data into the buffer
 .Ar data

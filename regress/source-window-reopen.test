@@ -17,8 +17,8 @@ create_window file_window file 0 10
 supports file_window
 end-of-inline-data
 stdout
-at_eof, close, error, free, get_dos_time, get_file_attributes, open, read, seek, stat, supports_reopen, supports, tell
+at_eof, close, error, free, get_dos_time, get_file_attributes, open, reached_eof, read, seek, stat, supports_reopen, supports, tell
 3233343536
 3233343536
-at_eof, close, error, free, get_dos_time, get_file_attributes, open, read, seek, stat, supports, tell
+at_eof, close, error, free, get_dos_time, get_file_attributes, open, reached_eof, read, seek, stat, supports, tell
 end-of-inline-data

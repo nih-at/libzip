@@ -7,6 +7,7 @@
 zip_source_t *find_opened_source(const char *name, error_message_t *error);
 bool is_source_opened(const char *name);
 bool add_opened_source(const char *name, zip_source_t *source, error_message_t *error);
+bool add_opened_source_with_archive(const char *name, zip_source_t *source, zip_t *archive, error_message_t *error);
 bool free_opened_source(zip_source_t *source, error_message_t *error);
 void free_all_opened_sources();
 
