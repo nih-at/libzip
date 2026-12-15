@@ -218,6 +218,15 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
             return ctx->hmac_verify_failed ? -1 : 0;
         }
 
+    case ZIP_SOURCE_REACHED_EOF:
+        if (ctx->current_position < ctx->data_length) {
+            zip_error_set(&ctx->error, ZIP_ER_DATA_LENGTH, 0);
+            ctx->hmac_verify_failed = true;
+            return -1;
+        }
+        verify_hmac(src, ctx);
+        return ctx->hmac_verify_failed ? -1 : 0;
+
     case ZIP_SOURCE_CLOSE:
         /* For empty files, we should verify the HMAC even if no data has been read. */
         if (ctx->current_position == ctx->data_length) {
@@ -244,7 +253,7 @@ static zip_int64_t winzip_aes_decrypt(zip_source_t *src, void *ud, void *data, z
     }
 
     case ZIP_SOURCE_SUPPORTS:
-        return zip_source_make_command_bitmap(ZIP_SOURCE_AT_EOF, ZIP_SOURCE_OPEN, ZIP_SOURCE_READ, ZIP_SOURCE_CLOSE, ZIP_SOURCE_STAT, ZIP_SOURCE_ERROR, ZIP_SOURCE_FREE, ZIP_SOURCE_SUPPORTS_REOPEN, -1);
+        return zip_source_make_command_bitmap(ZIP_SOURCE_AT_EOF, ZIP_SOURCE_OPEN, ZIP_SOURCE_READ, ZIP_SOURCE_CLOSE, ZIP_SOURCE_STAT, ZIP_SOURCE_ERROR, ZIP_SOURCE_FREE, ZIP_SOURCE_REACHED_EOF, ZIP_SOURCE_SUPPORTS_REOPEN, -1);
 
     case ZIP_SOURCE_ERROR:
         return zip_error_to_data(&ctx->error, data, len);

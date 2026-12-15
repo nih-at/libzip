@@ -9,6 +9,10 @@ ZIP_EXTERN int zip_source_at_eof(zip_source_t *src) {
         return -1;
     }
 
+    if (src->had_read_error) {
+        return -1;
+    }
+
     if (!src->eof) {
         if (src->supports & ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_AT_EOF)) {
             n = _zip_source_call(src, NULL, 0, ZIP_SOURCE_AT_EOF);
@@ -17,6 +21,10 @@ ZIP_EXTERN int zip_source_at_eof(zip_source_t *src) {
             }
             if (n != 0) {
                 src->eof = true;
+                if (_zip_source_reached_eof(src) < 0) {
+                    src->had_read_error = true;
+                    return -1;
+                }
             }
         }
         else {

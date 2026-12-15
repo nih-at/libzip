@@ -1,0 +1,74 @@
+# WinZip AES decoder raises an error on ZIP_SOURCE_REACHED_EOF if unread
+# encrypted data remains, while partial reads still succeed without reading
+# the rest of the entry.
+program sourcesh
+features HAVE_CRYPTO
+return 1
+file trailing-data-aes256.zip trailing-data-aes256.zip
+file trailing-data-badmac-aes256.zip trailing-data-badmac-aes256.zip
+file encrypt-aes256.zip encrypt-aes256.zip
+stdin
+create_zip_file --password=1234 trailing trailing-data-aes256.zip test.txt
+open trailing
+read trailing 100
+read trailing 100
+close trailing
+open trailing
+read trailing 44
+at_eof trailing
+close trailing
+open trailing
+read trailing 44
+close trailing
+open trailing
+read trailing 10
+close trailing
+create_zip_file --password=1234 badmac trailing-data-badmac-aes256.zip test.txt
+open badmac
+read badmac 100
+read badmac 100
+close badmac
+open badmac
+read badmac 44
+close badmac
+open badmac
+read badmac 10
+close badmac
+create_zip_file --password=foofoofoo valid encrypt-aes256.zip encrypted
+open valid
+read valid 100
+read valid 100
+at_eof valid
+close valid
+create_zip_file --password=foofoofoo partial encrypt-aes256.zip encrypted 0 4
+open partial
+read partial 4
+read partial 4
+at_eof partial
+close partial
+end-of-inline-data
+stdout
+54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f670a
+54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f670a
+54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f670a
+54686520717569636b20
+54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f670a
+54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f670a
+54686520717569636b20
+656e637279707465640a
+
+true
+656e6372
+
+true
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Unexpected length of data
+*stdin*:5: close: can't close source: Unexpected length of data
+*stdin*:8: at_eof: can't check EOF in source: Unexpected length of data
+*stdin*:9: close: can't close source: Unexpected length of data
+*stdin*:12: close: can't close source: Unexpected length of data
+*stdin*:19: read: can't read from source: Unexpected length of data
+*stdin*:20: close: can't close source: Unexpected length of data
+*stdin*:23: close: can't close source: Unexpected length of data
+end-of-inline-data

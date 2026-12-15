@@ -105,6 +105,7 @@ if (NIHTEST)
     programs/sourcesh/create_file.c
     programs/sourcesh/create_nul.c
     programs/sourcesh/create_window.c
+    programs/sourcesh/create_zip_file.c
     programs/sourcesh/free.c
     programs/sourcesh/is_seekable.c
     programs/sourcesh/open.c

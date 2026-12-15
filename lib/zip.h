@@ -270,6 +270,7 @@ enum zip_source_cmd {
     ZIP_SOURCE_SUPPORTS_REOPEN,     /* allow reading from changed entry */
     ZIP_SOURCE_GET_DOS_TIME,        /* get last modification time in DOS format */
     ZIP_SOURCE_AT_EOF,              /* check whether the current position is at end of file */
+    ZIP_SOURCE_REACHED_EOF,         /* upper layer reached end of file */
 };
 typedef enum zip_source_cmd zip_source_cmd_t;
 

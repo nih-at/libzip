@@ -27,6 +27,7 @@ const command_flag_t command_names[] = {
     {"get_dos_time", ZIP_SOURCE_GET_DOS_TIME},
     {"get_file_attributes", ZIP_SOURCE_GET_FILE_ATTRIBUTES},
     {"open", ZIP_SOURCE_OPEN},
+    {"reached_eof", ZIP_SOURCE_REACHED_EOF},
     {"read", ZIP_SOURCE_READ},
     {"remove", ZIP_SOURCE_REMOVE},
     {"rollback_write", ZIP_SOURCE_ROLLBACK_WRITE},
