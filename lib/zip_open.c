@@ -554,6 +554,30 @@ static int _zip_entry_span_compare(const void *a, const void *b) {
 }
 
 
+/* _zip_check_entry_spans:
+   Sorts entry spans and checks adjacent spans for overlap. When check_gaps
+   is true, gaps between adjacent spans are errors too. */
+
+static bool _zip_check_entry_spans(zip_entry_span_t *spans, zip_uint64_t nentry, bool check_gaps, zip_error_t *error) {
+    zip_uint64_t i;
+
+    qsort(spans, (size_t)nentry, sizeof(*spans), _zip_entry_span_compare);
+
+    for (i = 1; i < nentry; i++) {
+        if (spans[i].start < spans[i - 1].end) {
+            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY, spans[i].index));
+            return false;
+        }
+        if (check_gaps && spans[i].start > spans[i - 1].end) {
+            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_GAP, spans[i].index));
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
 /* _zip_check_overlap_lower_bound:
    Checks whether entries overlap even when each entry is counted as only
    the fixed local header size plus its compressed size. This uses only
@@ -585,14 +609,9 @@ static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
         spans[i].index = i;
     }
 
-    qsort(spans, (size_t)cd->nentry, sizeof(*spans), _zip_entry_span_compare);
-
-    for (i = 1; i < cd->nentry; i++) {
-        if (spans[i].start < spans[i - 1].end) {
-            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY, spans[i].index));
-            free(spans);
-            return false;
-        }
+    if (!_zip_check_entry_spans(spans, cd->nentry, false, error)) {
+        free(spans);
+        return false;
     }
 
     for (i = 0; i < cd->nentry; i++) {
@@ -714,21 +733,9 @@ static zip_int64_t _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error)
     }
 
     if (cd->nentry > 0) {
-        zip_uint64_t k;
-
-        qsort(spans, (size_t)cd->nentry, sizeof(*spans), _zip_entry_span_compare);
-
-        for (k = 1; k < cd->nentry; k++) {
-            if (spans[k].start < spans[k - 1].end) {
-                zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY, spans[k].index));
-                free(spans);
-                return -1;
-            }
-            if (spans[k].start > spans[k - 1].end) {
-                zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_GAP, spans[k].index));
-                free(spans);
-                return -1;
-            }
+        if (!_zip_check_entry_spans(spans, cd->nentry, true, error)) {
+            free(spans);
+            return -1;
         }
 
         /* We allow data before the first entry, which is used for self extracting archives. */
