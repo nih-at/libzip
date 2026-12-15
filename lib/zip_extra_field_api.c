@@ -74,6 +74,7 @@ ZIP_EXTERN int zip_file_extra_field_delete(zip_t *za, zip_uint64_t idx, zip_uint
     de = za->entry[idx].changes;
 
     _zip_extra_fields_delete_by_id(&de->extra_fields, ZIP_EXTRA_FIELD_ALL, ef_idx, flags);
+    zip_dirent_update_extended_mtime(de);
     return 0;
 }
 
@@ -111,6 +112,9 @@ ZIP_EXTERN int zip_file_extra_field_delete_by_id(zip_t *za, zip_uint64_t idx, zi
     de = za->entry[idx].changes;
 
     _zip_extra_fields_delete_by_id(&de->extra_fields, ef_id, ef_idx, flags);
+    if (ef_id == ZIP_EF_EXTENDED_TIMESTAMP || ef_id == ZIP_EXTRA_FIELD_ALL) {
+        zip_dirent_update_extended_mtime(de);
+    }
 
     return 0;
 }
@@ -171,6 +175,8 @@ ZIP_EXTERN zip_int16_t zip_file_extra_fields_count_by_id(zip_t *za, zip_uint64_t
 
 
 ZIP_EXTERN int zip_file_extra_field_set(zip_t *za, zip_uint64_t idx, zip_uint16_t ef_id, zip_uint16_t ef_idx, const zip_uint8_t *data, zip_uint16_t len, zip_flags_t flags) {
+    zip_dirent_t *de;
+
     if ((flags & ZIP_EF_BOTH) == 0) {
         zip_error_set(&za->error, ZIP_ER_INVAL, 0);
         return -1;
@@ -203,7 +209,14 @@ ZIP_EXTERN int zip_file_extra_field_set(zip_t *za, zip_uint64_t idx, zip_uint16_
         return -1;
     }
 
-    return _zip_extra_fields_set(&za->entry[idx].changes->extra_fields, flags, ef_id, ef_idx, data, len, &za->error) ? 0 : -1;
+    de = za->entry[idx].changes;
+    if (!_zip_extra_fields_set(&de->extra_fields, flags, ef_id, ef_idx, data, len, &za->error)) {
+        return -1;
+    }
+    if (ef_id == ZIP_EF_EXTENDED_TIMESTAMP) {
+        zip_dirent_update_extended_mtime(de);
+    }
+    return 0;
 }
 
 
@@ -234,7 +247,9 @@ int _zip_file_extra_field_prepare_for_change(zip_t *za, zip_uint64_t idx) {
         }
     }
 
-    _zip_extra_fields_clone(&e->changes->extra_fields, &za->error);
+    if (!_zip_extra_fields_clone(&e->changes->extra_fields, &za->error)) {
+        return -1;
+    }
     e->changes->changed |= ZIP_DIRENT_EXTRA_FIELD;
 
     return 0;

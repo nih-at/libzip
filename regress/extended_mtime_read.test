@@ -1,0 +1,17 @@
+# Reopen an archive with an odd-second mtime in a different time zone.
+program ziptool_regress
+environment-set TZ EST5
+arguments -r testfile.zip stat 0
+file testfile.zip testfile2014.zip
+return 0
+stdout
+name: 'testfile.txt'
+index: '0'
+size: '0'
+compressed size: '0'
+mtime: 'Tue Aug 05 2014 15:56:41'
+crc: '0'
+compression method: '0'
+encryption method: '0'
+
+end-of-inline-data

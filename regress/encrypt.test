@@ -12,7 +12,7 @@ Name: encrypted
 Index: 0
 Size: 4
 Compressed Size: 16
-Modification Time: Mon Apr 24 2006 16:01:34
+Modification Time: Mon Apr 24 2006 14:01:33
 CRC: 7e3265a8
 Compression Method: store
 Encryption Method: PKWARE
@@ -20,7 +20,7 @@ Name: plain
 Index: 1
 Size: 4
 Compressed Size: 4
-Modification Time: Mon Apr 24 2006 16:01:42
+Modification Time: Mon Apr 24 2006 14:01:42
 CRC: 7e3265a8
 Compression Method: store
 Encryption Method: none

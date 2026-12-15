@@ -87,6 +87,7 @@
 
 #define ZIP_CM_ACTUAL(x) ((zip_uint16_t)((x) == ZIP_CM_DEFAULT ? ZIP_CM_DEFLATE : (x)))
 
+#define ZIP_EF_EXTENDED_TIMESTAMP 0x5455
 #define ZIP_EF_UTF_8_COMMENT 0x6375
 #define ZIP_EF_UTF_8_NAME 0x7075
 #define ZIP_EF_WINZIP_AES 0x9901
@@ -367,6 +368,7 @@ struct zip_dirent {
 
     bool crc_valid; /*      if CRC is valid (sometimes not for encrypted archives) */
     bool last_mod_mtime_valid;
+    bool last_mod_mtime_from_extra_field;
 
     zip_uint16_t version_madeby;     /* (c)  version of creator */
     zip_uint16_t version_needed;     /* (cl) version needed to extract */
@@ -388,7 +390,7 @@ struct zip_dirent {
     zip_uint16_t encryption_method; /*      encryption method, computed from other fields */
     char *password;                 /*      file specific encryption password */
 
-    time_t last_mod_mtime; /*      cached last_mod in Unix time format */
+    time_t last_mod_mtime; /*      cached modification time in Unix time format */
 };
 
 /* zip archive central directory */
@@ -579,6 +581,7 @@ zip_dirent_t *_zip_dirent_clone(const zip_dirent_t *);
 void _zip_dirent_free(zip_dirent_t *);
 void _zip_dirent_finalize(zip_dirent_t *);
 time_t zip_dirent_get_last_mod_mtime(zip_dirent_t *de);
+void zip_dirent_update_extended_mtime(zip_dirent_t *de);
 void _zip_dirent_init(zip_dirent_t *);
 bool _zip_dirent_merge(zip_dirent_t *de, zip_dirent_t *de_orig, bool replacing_data, zip_error_t *error);
 bool _zip_dirent_needs_zip64(const zip_dirent_t *, zip_flags_t);

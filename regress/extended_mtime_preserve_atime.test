@@ -1,0 +1,13 @@
+# Setting an mtime that fits in DOS still updates the existing Extended Timestamp.
+# Setting the raw DOS time then clears mtime in that field while preserving atime.
+program ziptool_regress
+environment-set TZ UTC0
+arguments test.zip set_file_mtime 0 1407272202 get_extra_by_id 0 21589 0 l get_extra_by_id 0 21589 0 c set_file_dostime 0 0 33 get_extra_by_id 0 21589 0 l get_extra_by_id 0 21589 0 c unchange 0
+file test.zip test.zip
+return 0
+stdout
+Extra field 0x5455: len 9, data 0x030a45e1534172813f
+Extra field 0x5455: len 5, data 0x030a45e153
+Extra field 0x5455: len 5, data 0x024172813f
+Extra field 0x5455: len 1, data 0x02
+end-of-inline-data
