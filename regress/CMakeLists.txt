@@ -9,6 +9,7 @@ if (CMOCKA_FOUND)
     shell_completion
     shell_invocation
     shell_words
+    source_buffer
     source_seek_compute_offset
   )
 
