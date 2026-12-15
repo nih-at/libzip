@@ -11,7 +11,7 @@ if (CMOCKA_FOUND)
     source_seek_compute_offset
   )
 
-  if (IS_WINDOWS AND HAVE_GETSECURITYINFO)
+  if (IS_WINDOWS AND HAVE_GETSECURITYINFO AND CMAKE_SYSTEM_NAME STREQUAL "Windows")
     list(APPEND CMOCKA_TEST_PROGRAMS win32_temp_file_owner)
   endif()
 
