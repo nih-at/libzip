@@ -24,6 +24,7 @@ option(ENABLE_ZSTD "Enable use of Zstandard" ON)
 option(ENABLE_READLINE "Enable use of readline library" ON)
 
 option(ENABLE_FDOPEN "Enable zip_fdopen, which is not allowed in Microsoft CRT secure libraries" ON)
+option(ENABLE_DROP_RIGHTS "Let the tools drop rights they do not need (Landlock on Linux)" ON)
 
 option(ENABLE_COVERAGE "Enable code coverage reporting of test suite" OFF)
 
@@ -200,6 +201,16 @@ int main(void) {
 check_include_files(stdbool.h HAVE_STDBOOL_H)
 check_include_files(strings.h HAVE_STRINGS_H)
 check_include_files(unistd.h HAVE_UNISTD_H)
+
+# Select the implementation of drop_rights() used by the tools.
+if(ENABLE_DROP_RIGHTS AND NOT ANDROID)
+  check_symbol_exists(SYS_landlock_restrict_self sys/syscall.h HAVE_LANDLOCK)
+endif()
+if(HAVE_LANDLOCK)
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_landlock.c)
+else()
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_none.c)
+endif()
 
 check_include_files(inttypes.h HAVE_INTTYPES_H_LIBZIP)
 check_include_files(stdint.h HAVE_STDINT_H_LIBZIP)
