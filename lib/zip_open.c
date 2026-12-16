@@ -614,15 +614,10 @@ static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
         return false;
     }
 
-    for (i = 0; i < cd->nentry; i++) {
-        if (spans[i].start >= cd_end) {
-            break;
-        }
-        if (spans[i].end > cd->offset) {
-            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR, spans[i].index));
-            free(spans);
-            return false;
-        }
+    if (spans[cd->nentry - 1].end > cd->offset) {
+        zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR, spans[cd->nentry - 1].index));
+        free(spans);
+        return false;
     }
 
     free(spans);
