@@ -35,6 +35,8 @@ If you don't want to use a library even if it is installed, you can
 pass `-DENABLE_<LIBRARY>=OFF` to cmake, where `<LIBRARY>` is one of
 `COMMONCRYPTO`, `GNUTLS`, or `OPENSSL`.
 
+On Linux, `zipcmp`, `zipmerge`, and `ziptool` drop the rights they do not need (running programs, network access, creating anything other than regular files; `zipcmp` also any change to files), using Landlock if the kernel provides it. Pass `-DENABLE_DROP_RIGHTS=OFF` to cmake to build them without this.
+
 For running the tests, you need to have [Python](https://www.python.org/), [nihtest](https://pypi.org/project/nihtest/), and [CMocka](https://cmocka.org/) installed.
 
 For code coverage report of the test suite, you need to have [lcov](https://github.com/linux-test-project/lcov) installed.

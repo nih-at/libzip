@@ -44,6 +44,8 @@
 
 #include "zip.h"
 
+#include "drop_rights.h"
+
 char *progname;
 
 #define PROGRAM "zipmerge"
@@ -91,6 +93,8 @@ int main(int argc, char *argv[]) {
     int c, err;
     unsigned int i, n;
     char *tname;
+
+    drop_rights(DROP_RIGHTS_ALLOW_WRITE);
 
     progname = argv[0];
 
