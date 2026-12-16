@@ -137,6 +137,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
 
 static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     unsigned char computed[ZIP_CRYPTO_SHA1_LENGTH], from_file[HMAC_LENGTH];
+    zip_int64_t n;
     bool hmac_ok;
 
     if (ctx->hmac_verified) {
@@ -144,8 +145,14 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
     }
     ctx->hmac_verified = true;
 
-    if (zip_source_read(src, from_file, HMAC_LENGTH) < HMAC_LENGTH) {
+    if ((n = zip_source_read(src, from_file, HMAC_LENGTH)) < 0) {
         zip_error_set_from_source(&ctx->error, src);
+        ctx->hmac_verify_failed = true;
+        return;
+    }
+
+    if (n != HMAC_LENGTH) {
+        zip_error_set(&ctx->error, ZIP_ER_EOF, 0);
         ctx->hmac_verify_failed = true;
         return;
     }
