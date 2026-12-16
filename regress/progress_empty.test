@@ -1,0 +1,9 @@
+# test progress callback when closing an empty archive kept on disk
+program ziptool_regress
+return 0
+arguments -t testfile.zzip set_archive_flag create-or-keep-file-for-empty-archive 1 print_progress
+file testfile.zzip testfile.zip testempty.zip
+stdout
+0.0% done
+100.0% done
+end-of-inline-data
