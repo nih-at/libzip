@@ -15,7 +15,8 @@ static char **complete_wrapper(const char *text, int start, int end) {
 
     completions_free(completions);
     if (matches == NULL) {
-        matches = (char **)calloc(1, sizeof(char *));
+        matches = (char **)malloc(sizeof(char *));
+        matches[0] = NULL;
     }
     return matches;
 }
