@@ -1,5 +1,16 @@
 include(GenerateCommandTable)
 
+set(DIRECTORY_SOURCES directory.c)
+if(HAVE_FTS_H)
+  list(APPEND DIRECTORY_SOURCES directory_fts.c)
+else()
+  if(HAVE_DIRECTORY_LISTING)
+    message(FATAL_ERROR "internal error: HAVE_DIRECTORY_LISTING is set but no suitable implementation found")
+  else()
+  list(APPEND DIRECTORY_SOURCES directory_none.c)
+  endif()
+endif()
+
 set(SHELL_SOURCES
   shell/argument.c
   shell/command.c
@@ -10,6 +21,7 @@ set(SHELL_SOURCES
   shell/prompt.c
   shell/shell.c
   shell/words.c
+  ${DIRECTORY_SOURCES} 
 )
 
 set(SHELL_UTIL_SOURCES
@@ -114,7 +126,7 @@ foreach(PROGRAM zipcmp zipmerge ziptool)
     target_link_options(${PROGRAM} PRIVATE -coverage)
   endif()
 endforeach()
-target_sources(zipcmp PRIVATE diff_output.c)
+target_sources(zipcmp PRIVATE diff_output.c ${DIRECTORY_SOURCES})
 target_link_libraries(zipcmp ${FTS_LIB} ZLIB::ZLIB)
 
 add_library(zipsh_common STATIC ${ZIPSH_SOURCES})

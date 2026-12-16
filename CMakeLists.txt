@@ -186,6 +186,10 @@ else()
   set(FTS_LIB "" CACHE INTERNAL "")
 endif()
 
+if(HAVE_FTS_H)
+  set(HAVE_DIRECTORY_LISTING 1 CACHE INTERNAL "")
+endif()
+
 check_c_source_compiles("
 int main(void) {
     int a = 1, b = 2, result;

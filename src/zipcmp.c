@@ -42,9 +42,6 @@
 #ifdef HAVE_STRINGS_H
 #include <strings.h>
 #endif
-#ifdef HAVE_FTS_H
-#include <fts.h>
-#endif
 #include <zlib.h>
 
 #include "zip.h"
@@ -52,6 +49,7 @@
 #include "compat/src_compat.h"
 
 #include "diff_output.h"
+#include "directory.h"
 
 struct archive {
     const char *name;
@@ -199,7 +197,7 @@ static void entry_start_file(const void *p);
 static const char *map_enum(const enum_map_t *map, uint32_t value);
 
 static int is_directory(const char *name);
-#ifdef HAVE_FTS_H
+#ifdef HAVE_DIRECTORY_LISTING
 static int list_directory(const char *name, struct archive *a);
 #endif
 static int list_zip(const char *name, struct archive *a);
@@ -300,7 +298,7 @@ static int compare_zip(char *const zn[]) {
         a[i].name = zn[i];
 
         if (is_directory(zn[i])) {
-#ifndef HAVE_FTS_H
+#ifndef HAVE_DIRECTORY_LISTING
             fprintf(stderr, "%s: reading directories not supported\n", progname);
             archive_deinit(&a[0]);
             archive_deinit(&a[1]);
@@ -364,7 +362,7 @@ static int compare_zip(char *const zn[]) {
 }
 
 
-#ifdef HAVE_FTS_H
+#ifdef HAVE_DIRECTORY_LISTING
 /*
   Computes the CRC of a file.
 
@@ -436,115 +434,61 @@ static int is_directory(const char *name) {
     0: success
     1: error
 */
-#ifdef HAVE_FTS_H
+#ifdef HAVE_DIRECTORY_LISTING
 static int list_directory(const char *name, struct archive *a) {
-    FTS *fts;
-    FTSENT *ent;
-    size_t prefix_length;
-    size_t name_length;
-    char *normalized_name;
+    directory_t *dir;
+    const directory_entry_t *entry;
 
-    name_length = strlen(name);
-    if (name_length == 0) {
-        fprintf(stderr, "%s: can't open directory '': invalid name\n", progname);
-        return -1;
-    }
-
-    normalized_name = strdup(name);
-    if (normalized_name == NULL) {
-        fprintf(stderr, "%s: malloc failure\n", progname);
-        return -1;
-    }
-
-    while (name_length > 0 && normalized_name[name_length - 1] == '/') {
-        name_length -= 1;
-    }
-    normalized_name[name_length] = '\0';
-
-    if (name_length == 0) {
-        normalized_name[0] = '/';
-        normalized_name[1] = '\0';
-        name_length = 1;
-    }
-
-    prefix_length = name_length + 1;
-
-    char *const names[2] = {normalized_name, NULL};
-
-    if ((fts = fts_open(names, FTS_NOCHDIR | FTS_LOGICAL, NULL)) == NULL) {
+    if ((dir = directory_new(name, 1)) == NULL) {
         fprintf(stderr, "%s: can't open directory '%s': %s\n", progname, name, strerror(errno));
-        free(normalized_name);
         return -1;
     }
 
-    while ((ent = fts_read(fts))) {
+    if (directory_open(dir) < 0) {
+        fprintf(stderr, "%s: can't open directory '%s': %s\n", progname, name, directory_error_message(dir));
+        directory_free(dir);
+        return -1;
+    }
+
+    while ((entry = directory_next_entry(dir)) != NULL) {
         zip_int64_t crc;
 
-        switch (ent->fts_info) {
-        case FTS_DOT:
-        case FTS_DP:
-        case FTS_DEFAULT:
-        case FTS_SL:
-        case FTS_NSOK:
-            break;
-
-        case FTS_DC:
-        case FTS_DNR:
-        case FTS_ERR:
-        case FTS_NS:
-        case FTS_SLNONE:
-            fprintf(stderr, "%s: error reading directory '%s': %s\n", progname, ent->fts_path, strerror(errno));
-            free(normalized_name);
-            fts_close(fts);
-            return -1;
-
-        case FTS_D:
-        case FTS_F:
-            archive_grow_entries(a, 1);
-
-            if (ent->fts_info == FTS_D) {
-                char *dir_name;
-
-                if (ent->fts_path[prefix_length - 1] == '\0') {
-                    break;
-                }
-
-                size_t dir_name_size = strlen(ent->fts_path + prefix_length) + 2;
-                dir_name = malloc(dir_name_size);
-                if (dir_name == NULL) {
-                    fprintf(stderr, "%s: malloc failure\n", progname);
-                    exit(1);
-                }
-                snprintf(dir_name, dir_name_size, "%s/", ent->fts_path + prefix_length);
-                a->entry[a->nentry].name = dir_name;
-                a->entry[a->nentry].size = 0;
-                a->entry[a->nentry].crc = 0;
-                a->entry[a->nentry].last_modification_time = 0;
-            }
-            else {
-                a->entry[a->nentry].name = strdup(ent->fts_path + prefix_length);
-                a->entry[a->nentry].size = (zip_uint64_t)ent->fts_statp->st_size;
-                if ((crc = compute_crc(ent->fts_accpath)) < 0) {
-                    fts_close(fts);
-                    free(normalized_name);
-                    return -1;
-                }
-
-                a->entry[a->nentry].crc = (zip_uint32_t)crc;
-                a->entry[a->nentry].last_modification_time = ent->fts_statp->st_mtime;
-            }
-            a->nentry++;
-            break;
+        if (entry->name[0] == '\0') {
+            continue;
         }
+
+        archive_grow_entries(a, 1);
+
+        a->entry[a->nentry].name = strdup(entry->name);
+        if (entry->is_directory) {
+            a->entry[a->nentry].size = 0;
+            a->entry[a->nentry].crc = 0;
+            a->entry[a->nentry].last_modification_time = 0;
+        }
+        else {
+            if ((crc = compute_crc(entry->full_name)) < 0) {
+                directory_free(dir);
+                return -1;
+            }
+            a->entry[a->nentry].size = (zip_uint64_t)entry->size;
+            a->entry[a->nentry].crc = (zip_uint32_t)crc;
+            a->entry[a->nentry].last_modification_time = entry->mtime;
+        }
+        a->nentry++;
     }
 
-    if (fts_close(fts)) {
-        fprintf(stderr, "%s: error closing directory '%s': %s\n", progname, a->name, strerror(errno));
-        free(normalized_name);
+    if (!directory_ok(dir)) {
+        fprintf(stderr, "%s: error reading directory '%s': %s\n", progname, name, directory_error_message(dir));
+        directory_free(dir);
+        return -1;
+    }
+    if (directory_close(dir) < 0) {
+        fprintf(stderr, "%s: error closing directory '%s': %s\n", progname, name, directory_error_message(dir));
+        directory_free(dir);
         return -1;
     }
 
-    free(normalized_name);
+    directory_free(dir);
     return 0;
 }
 #endif
