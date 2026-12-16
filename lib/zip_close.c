@@ -766,8 +766,8 @@ int _zip_changed(const zip_t *za, zip_uint64_t *survivorsp) {
 }
 
 static int write_data_descriptor(zip_t *za, const zip_dirent_t *de, int is_zip64) {
-    zip_buffer_t *buffer = _zip_buffer_new(NULL, MAX_DATA_DESCRIPTOR_LENGTH);
-    int ret = 0;
+    zip_buffer_t *buffer = _zip_buffer_new(NULL, is_zip64 ? DATA_DESCRIPTOR_LENGTH_ZIP64 : DATA_DESCRIPTOR_LENGTH);
+    int ret;
 
     if (buffer == NULL) {
         zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
@@ -785,14 +785,7 @@ static int write_data_descriptor(zip_t *za, const zip_dirent_t *de, int is_zip64
         _zip_buffer_put_32(buffer, (zip_uint32_t)de->uncomp_size);
     }
 
-    if (!_zip_buffer_ok(buffer)) {
-        zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
-        ret = -1;
-    }
-    else {
-        ret = _zip_write(za, _zip_buffer_data(buffer), _zip_buffer_offset(buffer));
-    }
-
+    ret = _zip_write_buffer_exact(za, buffer);
     _zip_buffer_free(buffer);
 
     return ret;

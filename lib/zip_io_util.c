@@ -136,3 +136,14 @@ int _zip_write(zip_t *za, const void *data, zip_uint64_t length) {
 
     return 0;
 }
+
+
+/* The caller sizes the buffer to the record being written. */
+int _zip_write_buffer_exact(zip_t *za, zip_buffer_t *buffer) {
+    if (!_zip_buffer_eof(buffer)) {
+        zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
+        return -1;
+    }
+
+    return _zip_write(za, _zip_buffer_data(buffer), _zip_buffer_size(buffer));
+}
