@@ -112,7 +112,7 @@ target_include_directories(shell_util PUBLIC shell_util)
 target_link_libraries(shell_util shell)
 
 foreach(PROGRAM zipcmp zipmerge ziptool)
-  add_executable(${PROGRAM} ${PROGRAM}.c)
+  add_executable(${PROGRAM} ${PROGRAM}.c ${DROP_RIGHTS_SOURCES})
   target_link_libraries(${PROGRAM} zip)
   if (TARGET compat)
     target_link_libraries(${PROGRAM} compat)

@@ -50,6 +50,7 @@
 
 #include "diff_output.h"
 #include "directory.h"
+#include "drop_rights.h"
 
 struct archive {
     const char *name;
@@ -211,6 +212,8 @@ diff_output_t output;
 
 int main(int argc, char *const argv[]) {
     int c;
+
+    drop_rights(0);
 
     progname = argv[0];
 

@@ -52,6 +52,8 @@
 
 #include "zip.h"
 
+#include "drop_rights.h"
+
 typedef struct dispatch_table_s {
     const char *cmdline_name;
     int argument_count;
@@ -996,6 +998,8 @@ int main(int argc, char *argv[]) {
     const char *prg;
     zip_uint64_t len = 0, offset = 0;
     zip_error_t error;
+
+    drop_rights(DROP_RIGHTS_ALLOW_WRITE);
 
     flags = 0;
     prg = argv[0];
