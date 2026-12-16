@@ -12,6 +12,8 @@ These items are clearly defined and can be directly implemented.
 
 - Add `buffersh` that exposes the `zip_buffer_t` API. The `data` argument for `_zip_buffer_new()` should be a command-line argument, hex-encoded. 
 
+- Add directory listing backend for Windows and Unix without FTS using `opendir()` and `readdir()`.
+
 ## Discussion Needed
 
 These items need clarifications, especially regarding implementation details and expected behavior. Open a discussion before implementing them.
@@ -25,6 +27,7 @@ These items need clarifications, especially regarding implementation details and
   - When the extra field is set, `last_mod_mtime` should be updated to match it.
   - In `zip_file_set_mtime()`, if the time cannot be represented as the standard DOS time, an Extended Timestamp extra field should be created to store the full timestamp. If the extra field already exists, it should be updated accordingly.
   - Extended Timestamp extra field stores times in UTC, while the libzip API uses local time. It is probably best to use UTC internally and convert to local time when returning the time to the user. It may be worthwhile to add a flag to the `flags` argument to get/set UTC directly.
+  - In `zip_close()`, handle `mtime` from stat information provided by source.
   - Check what else needs to be handled to get consistent and understandable behavior.
 
 # Not Seeking Contributions
