@@ -1,0 +1,6 @@
+# test cloning archive from buffer whose local header and data descriptor do not match, add new file
+# incons-streamed-2-add.zip was written by this test; the mismatch is only an error with ZIP_CHECKCONS
+program ziptool_regress
+return 0
+arguments -mF 100 test.zzip  add new "A new file."  set_file_mtime 1 1512998132
+file test.zzip incons-streamed-2.zip incons-streamed-2-add.zip
