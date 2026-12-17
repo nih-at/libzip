@@ -248,6 +248,7 @@ if(ENABLE_HARDENING)
   check_c_compiler_flag("-fstack-protector-strong" HAVE_FSTACK_PROTECTOR_STRONG)
   if(HAVE_FSTACK_PROTECTOR_STRONG)
     add_compile_options(-fstack-protector-strong)
+    add_link_options(-fstack-protector-strong)
   endif()
 endif()
 
