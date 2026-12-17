@@ -106,22 +106,43 @@ static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_contex
     PSECURITY_DESCRIPTOR psd = NULL;
 #ifdef HAVE_GETSECURITYINFO
     SECURITY_ATTRIBUTES sa;
+    SECURITY_DESCRIPTOR dacl_only;
 #endif
     char *tempname = NULL;
     size_t tempname_size = 0;
 
 #ifdef HAVE_GETSECURITYINFO
     if ((HANDLE)ctx->f != INVALID_HANDLE_VALUE && GetFileType((HANDLE)ctx->f) == FILE_TYPE_DISK) {
-        if (GetSecurityInfo((HANDLE)ctx->f, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | UNPROTECTED_DACL_SECURITY_INFORMATION, NULL, NULL, NULL, NULL, &psd) == ERROR_SUCCESS) {
+        if (GetSecurityInfo((HANDLE)ctx->f, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, NULL, NULL, NULL, NULL, &psd) == ERROR_SUCCESS) {
+            BOOL dacl_present, dacl_defaulted;
+            PACL dacl;
+            SECURITY_DESCRIPTOR_CONTROL control;
+            DWORD revision;
+
+            /* Copy only the DACL; let Windows assign the temporary file's owner and group. */
+            if (!GetSecurityDescriptorDacl(psd, &dacl_present, &dacl, &dacl_defaulted) ||
+                !GetSecurityDescriptorControl(psd, &control, &revision) ||
+                !InitializeSecurityDescriptor(&dacl_only, SECURITY_DESCRIPTOR_REVISION) ||
+                !SetSecurityDescriptorDacl(&dacl_only, dacl_present, dacl, dacl_defaulted) ||
+                !SetSecurityDescriptorControl(&dacl_only,
+                                              SE_DACL_PROTECTED | SE_DACL_AUTO_INHERIT_REQ | SE_DACL_AUTO_INHERITED,
+                                              control & (SE_DACL_PROTECTED | SE_DACL_AUTO_INHERIT_REQ | SE_DACL_AUTO_INHERITED))) {
+                DWORD error = GetLastError();
+                LocalFree(psd);
+                zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, _zip_win32_error_to_errno(error));
+                return -1;
+            }
+
             sa.nLength = sizeof(SECURITY_ATTRIBUTES);
             sa.bInheritHandle = FALSE;
-            sa.lpSecurityDescriptor = psd;
+            sa.lpSecurityDescriptor = &dacl_only;
             psa = &sa;
         }
     }
 #endif
 
     if ((tempname = file_ops->allocate_tempname(ctx->fname, 10, &tempname_size)) == NULL) {
+        LocalFree(psd);
         zip_error_set(&ctx->error, ZIP_ER_MEMORY, 0);
         return -1;
     }

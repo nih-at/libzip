@@ -12,6 +12,10 @@ if (CMOCKA_FOUND)
     source_seek_compute_offset
   )
 
+  if (IS_WINDOWS AND HAVE_GETSECURITYINFO AND CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    list(APPEND CMOCKA_TEST_PROGRAMS win32_temp_file_owner)
+  endif()
+
   # When zip is built as a shared library, its directory is not on PATH when
   # tests run, so make sure the library (and zlib) can be found on Windows.
   set(path "$<TARGET_FILE_DIR:zip>;$ENV{PATH}")
@@ -33,6 +37,10 @@ if (CMOCKA_FOUND)
 
     add_test(NAME ${PROGRAM} COMMAND ${PROGRAM})
     set_tests_properties(${PROGRAM} PROPERTIES ENVIRONMENT "PATH=${path}")
+    if (PROGRAM STREQUAL "win32_temp_file_owner")
+      target_link_libraries(${PROGRAM} advapi32)
+      set_tests_properties(${PROGRAM} PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
   endforeach()
 
   # The internal symbol is hidden when zip is a shared library, so link against the file directly.
