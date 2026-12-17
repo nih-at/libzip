@@ -21,6 +21,7 @@ set(SHELL_SOURCES
   shell/prompt.c
   shell/shell.c
   shell/words.c
+  ${DROP_RIGHTS_SOURCES}
   ${DIRECTORY_SOURCES} 
 )
 

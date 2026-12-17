@@ -5,6 +5,8 @@
 
 #include <stdio.h>
 
+#include "drop_rights.h"
+
 struct error_message {
     char *message;
     bool free_message;
@@ -226,7 +228,7 @@ typedef struct shell_command shell_command_t;
 #define SHELL_MAIN(name, help, index) \
     shell_command_t shell_command_##name = {{#name, help, name##_options, sizeof(name##_options) / sizeof(name##_options[0]), name##_arguments, sizeof(name##_arguments) / sizeof(name##_arguments[0]), NULL}, index, name##_setup, name##_cleanup};
 
-    int shell_main(shell_command_t *shell, int argc, char *argv[]);
+int shell_main(shell_command_t *shell, int argc, char *argv[], unsigned int rights);
 
 bool is_pattern(const char *str);
 

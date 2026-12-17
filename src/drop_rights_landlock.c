@@ -31,6 +31,8 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include "drop_rights.h"
+
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE /* syscall() */
 #endif
@@ -42,8 +44,6 @@
 #include <unistd.h>
 
 #include "zip.h"
-
-#include "drop_rights.h"
 
 /*
   Sanitizer runtimes start an external symbolizer when they report an

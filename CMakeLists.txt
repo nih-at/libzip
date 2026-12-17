@@ -24,7 +24,7 @@ option(ENABLE_ZSTD "Enable use of Zstandard" ON)
 option(ENABLE_READLINE "Enable use of readline library" ON)
 
 option(ENABLE_FDOPEN "Enable zip_fdopen, which is not allowed in Microsoft CRT secure libraries" ON)
-option(ENABLE_DROP_RIGHTS "Let the tools drop rights they do not need (Landlock on Linux)" ON)
+option(ENABLE_HARDENING "Enable defensive security measures" ON)
 
 option(ENABLE_COVERAGE "Enable code coverage reporting of test suite" OFF)
 
