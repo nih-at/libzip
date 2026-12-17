@@ -41,8 +41,7 @@ ZIP_EXTERN int zip_file_set_encryption(zip_t *za, zip_uint64_t idx, zip_uint16_t
     zip_entry_t *e;
     char *our_password = NULL;
 
-    if (idx >= za->nentry) {
-        zip_error_set(&za->error, ZIP_ER_INVAL, 0);
+    if (_zip_get_dirent(za, idx, 0, NULL) == NULL) {
         return -1;
     }
 
