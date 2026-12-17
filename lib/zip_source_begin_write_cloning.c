@@ -41,8 +41,13 @@ ZIP_EXTERN int zip_source_begin_write_cloning(zip_source_t *src, zip_uint64_t of
         return -1;
     }
 
-    if (ZIP_SOURCE_IS_OPEN_WRITING(src)) {
+    if (!ZIP_SOURCE_CAN_OPEN_FOR_WRITING(src)) {
         zip_error_set(&src->error, ZIP_ER_INVAL, 0);
+        return -1;
+    }
+
+    if (src->write_state == ZIP_SOURCE_WRITE_REMOVED) {
+        zip_error_set(&src->error, ZIP_ER_DELETED, 0);
         return -1;
     }
 

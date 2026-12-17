@@ -202,7 +202,10 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
         return (zip_int64_t)ctx->position;
 
     default:
-        return zip_source_pass_to_lower_layer(src, data, len, cmd);
+        if ((n = zip_source_pass_to_lower_layer(src, data, len, cmd)) < 0) {
+            zip_error_set_from_source(&ctx->error, src);
+        }
+        return n;
     }
 }
 

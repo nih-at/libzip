@@ -33,8 +33,10 @@
 
 #include "zipint.h"
 
+#include <string.h>
+
 ZIP_EXTERN void zip_file_attributes_init(zip_file_attributes_t *attributes) {
-    attributes->valid = 0;
+    memset(attributes, 0, sizeof(*attributes));
     attributes->version = 1;
 }
 

@@ -205,7 +205,10 @@ static zip_int64_t pkware_decrypt(zip_source_t *src, void *ud, void *data, zip_u
         return 0;
 
     default:
-        return zip_source_pass_to_lower_layer(src, data, len, cmd);
+        if ((n = zip_source_pass_to_lower_layer(src, data, len, cmd)) < 0) {
+            zip_error_set_from_source(&ctx->error, src);
+        }
+        return n;
     }
 }
 

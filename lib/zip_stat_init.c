@@ -31,12 +31,13 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <string.h>
-
 #include "zipint.h"
+
+#include <string.h>
 
 
 ZIP_EXTERN void zip_stat_init(zip_stat_t *st) {
+    memset(st, 0, sizeof(*st));
     st->valid = 0;
     st->name = NULL;
     st->index = ZIP_UINT64_MAX;
@@ -46,10 +47,13 @@ ZIP_EXTERN void zip_stat_init(zip_stat_t *st) {
     st->comp_size = 0;
     st->comp_method = ZIP_CM_STORE;
     st->encryption_method = ZIP_EM_NONE;
+    st->flags = 0;
 }
 
 
 int _zip_stat_merge(zip_stat_t *dst, const zip_stat_t *src, zip_error_t *error) {
+    (void)error;
+
     /* name is not merged, since zip_stat_t doesn't own it, and src may not be valid as long as dst */
     if (src->valid & ZIP_STAT_INDEX) {
         dst->index = src->index;
@@ -75,7 +79,7 @@ int _zip_stat_merge(zip_stat_t *dst, const zip_stat_t *src, zip_error_t *error) 
     if (src->valid & ZIP_STAT_FLAGS) {
         dst->flags = src->flags;
     }
-    dst->valid |= src->valid;
+    dst->valid |= src->valid & ~(zip_uint64_t)ZIP_STAT_NAME;
 
     return 0;
 }
