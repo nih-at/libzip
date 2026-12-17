@@ -68,10 +68,7 @@ These items are intended for internal use only and are not meant to be implement
 
 #### Missing Commands
 
-- create_zip
 - begin_write_cloning
-- create_compress
-- create_decompress
 - create_encrypt
 - create_decrypt
 - create_buffer: attributes, fragments
