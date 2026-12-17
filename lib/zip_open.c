@@ -586,7 +586,6 @@ static bool _zip_check_entry_spans(zip_entry_span_t *spans, zip_uint64_t nentry,
 
 static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
     zip_entry_span_t *spans = NULL;
-    zip_uint64_t cd_end;
     zip_uint64_t i;
 
     if (cd->nentry == 0) {
@@ -598,7 +597,6 @@ static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
         return false;
     }
 
-    cd_end = cd->offset + cd->size;
     for (i = 0; i < cd->nentry; i++) {
         if (!ASSIGN_UNSIGNED_ADD_THREE_FITS(spans[i].end, cd->entry[i].orig->offset, LENTRYSIZE, cd->entry[i].orig->comp_size)) {
             zip_error_set(error, ZIP_ER_NOZIP, 0);
