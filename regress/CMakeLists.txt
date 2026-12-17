@@ -52,6 +52,7 @@ if (NIHTEST)
     fopen_unchanged
     fread
     fseek
+    hash_table
     source_seek
     tryopen
   )
@@ -141,6 +142,9 @@ if (NIHTEST)
   foreach(PROGRAM IN LISTS ZIP_PROGRAMS)
     if (PROGRAM STREQUAL "ziptool_regress_nonrandom")
       add_executable(${PROGRAM} programs/ziptool_regress.c)
+      target_link_libraries(${PROGRAM} zip_regress)
+    elseif (PROGRAM STREQUAL "hash_table")
+      add_executable(${PROGRAM} programs/${PROGRAM}.c)
       target_link_libraries(${PROGRAM} zip_regress)
     else()
       add_executable(${PROGRAM} programs/${PROGRAM}.c)
