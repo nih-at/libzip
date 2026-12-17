@@ -6,6 +6,7 @@ if (CMOCKA_FOUND)
     arithmetic
     buffer
     crypto_clear
+    progress
     shell_completion
     shell_invocation
     shell_words
