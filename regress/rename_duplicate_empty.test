@@ -1,0 +1,9 @@
+# rename second of two entries with empty name, first one is still found
+program ziptool_regress
+return 0
+arguments filename_duplicate_empty.zip  rename 1 a  name_locate "" 0  name_locate a 0  unchange_all
+file filename_duplicate_empty.zip filename_duplicate_empty.zip
+stdout
+name '' using flags '0' found at index 0
+name 'a' using flags '0' found at index 1
+end-of-inline-data

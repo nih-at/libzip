@@ -41,7 +41,7 @@
 int _zip_set_name(zip_t *za, zip_uint64_t idx, const char *name, zip_flags_t flags) {
     zip_entry_t *e;
     zip_string_t *str;
-    bool same_as_orig;
+    bool same_as_orig, remove_old_name;
     zip_int64_t i;
     const zip_uint8_t *old_name, *new_name;
     zip_string_t *old_str;
@@ -118,21 +118,19 @@ int _zip_set_name(zip_t *za, zip_uint64_t idx, const char *name, zip_flags_t fla
         old_str = NULL;
     }
 
-    if (old_str) {
-        if ((old_name = _zip_string_get(old_str, NULL, 0, &za->error)) == NULL) {
-            _zip_string_free(str);
-            return -1;
-        }
+    /* an empty name is stored as NULL, _zip_string_get() returns "" for it */
+    if ((old_name = _zip_string_get(old_str, NULL, 0, &za->error)) == NULL) {
+        _zip_string_free(str);
+        return -1;
     }
-    else {
-        old_name = NULL;
-    }
+    /* remove the old name only if it refers to this entry (new entries have no name yet) */
+    remove_old_name = _zip_hash_lookup(za->names, old_name, 0, NULL) == (zip_int64_t)idx;
 
     if (_zip_hash_add(za->names, new_name, idx, 0, &za->error) == false) {
         _zip_string_free(str);
         return -1;
     }
-    if (old_name) {
+    if (remove_old_name) {
         _zip_hash_delete(za->names, old_name, NULL);
     }
 
