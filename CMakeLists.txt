@@ -243,6 +243,14 @@ check_c_source_compiles("#include <sys/ioctl.h>
 #include <linux/fs.h>
 int main(int argc, char *argv[]) { unsigned long x = FICLONERANGE; }" HAVE_FICLONERANGE)
 
+if(ENABLE_HARDENING)
+  include(CheckCCompilerFlag)
+  check_c_compiler_flag("-fstack-protector-strong" HAVE_FSTACK_PROTECTOR_STRONG)
+  if(HAVE_FSTACK_PROTECTOR_STRONG)
+    add_compile_options(-fstack-protector-strong)
+  endif()
+endif()
+
 test_big_endian(WORDS_BIGENDIAN)
 
 find_package(ZLIB 1.1.2 REQUIRED)

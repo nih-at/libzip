@@ -97,7 +97,7 @@ If you want to customize the build, you can pass additional parameters to cmake 
 : Enables the use of `zip_fdopen`, which is not allowed in Microsoft CRT secure libraries. (default: `ON`)
 
 `ENABLE_HARDENING`
-: Enables defensive security measures with low performance impact, such as dropping unnecessary rights for the tools. (default: `ON`)
+: Enables defensive security measures with low performance impact, such as appropriate compiler flags and dropping unnecessary rights for the tools. (default: `ON`)
   
 `LIBZIP_DO_INSTALL`
 : If you include libzip as a subproject, link it statically and do not want to let it install its files, set this variable to `OFF`. (default: `ON`)
