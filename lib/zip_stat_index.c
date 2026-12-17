@@ -74,7 +74,7 @@ ZIP_EXTERN int zip_stat_index(zip_t *za, zip_uint64_t index, zip_flags_t flags, 
             st->comp_size = st->size;
         }
 
-        if (entry->changes != NULL && entry->changes->changed & ZIP_DIRENT_LAST_MOD) {
+        if (de->last_mod_mtime_from_extra_field || ZIP_ENTRY_CHANGED(entry, ZIP_DIRENT_LAST_MOD)) {
             st->mtime = zip_dirent_get_last_mod_mtime(de);
             st->valid |= ZIP_STAT_MTIME;
         }

@@ -111,6 +111,9 @@ before accessing the fields:
 .Ar comp_size
 .It Dv ZIP_STAT_MTIME
 .Ar mtime
+for an entry read from the archive is taken from the central directory's Extended Timestamp extra field
+when it contains a valid modification time.
+Otherwise, the DOS date and time are interpreted in the local time zone.
 .It Dv ZIP_STAT_CRC
 .Ar crc
 .It Dv ZIP_STAT_COMP_METHOD

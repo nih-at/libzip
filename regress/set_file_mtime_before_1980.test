@@ -1,4 +1,4 @@
-# set mtime before 1980, stored as the earliest DOS time
+# set mtime before 1980, stored in an Extended Timestamp field
 program ziptool_regress
 return 0
 arguments testfile set_file_mtime 0 170000000
