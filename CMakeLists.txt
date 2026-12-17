@@ -203,7 +203,7 @@ check_include_files(strings.h HAVE_STRINGS_H)
 check_include_files(unistd.h HAVE_UNISTD_H)
 
 # Select the implementation of drop_rights() used by the tools.
-if(ENABLE_DROP_RIGHTS AND NOT ANDROID)
+if(ENABLE_HARDENING AND NOT ANDROID)
   check_symbol_exists(SYS_landlock_restrict_self sys/syscall.h HAVE_LANDLOCK)
 endif()
 if(HAVE_LANDLOCK)
