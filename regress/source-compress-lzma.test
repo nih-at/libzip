@@ -1,0 +1,115 @@
+# test lzma and xz compress/decompress reopen and small chunk reads
+features HAVE_LIBLZMA
+program sourcesh
+return 0
+stdin
+create_buffer raw
+begin_write raw
+write raw 001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2
+write raw e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+commit_write raw
+create_compress lz_comp raw lzma
+create_buffer lz_comp1
+open lz_comp
+begin_write lz_comp1
+copy lz_comp lz_comp1 256
+close lz_comp
+commit_write lz_comp1
+create_buffer lz_comp2
+open lz_comp
+begin_write lz_comp2
+copy lz_comp lz_comp2 7
+close lz_comp
+commit_write lz_comp2
+create_decompress lz_dec1 lz_comp1 lzma
+create_buffer lz_plain1
+open lz_dec1
+begin_write lz_plain1
+copy lz_dec1 lz_plain1 256
+close lz_dec1
+commit_write lz_plain1
+open lz_plain1
+read lz_plain1 128
+at_eof lz_plain1
+close lz_plain1
+create_buffer lz_plain1b
+open lz_dec1
+begin_write lz_plain1b
+copy lz_dec1 lz_plain1b 7
+close lz_dec1
+commit_write lz_plain1b
+open lz_plain1b
+read lz_plain1b 128
+at_eof lz_plain1b
+close lz_plain1b
+create_decompress lz_dec2 lz_comp2 lzma
+create_buffer lz_plain2
+open lz_dec2
+begin_write lz_plain2
+copy lz_dec2 lz_plain2 7
+close lz_dec2
+commit_write lz_plain2
+open lz_plain2
+read lz_plain2 128
+at_eof lz_plain2
+close lz_plain2
+create_compress xz_comp raw xz
+create_buffer xz_comp1
+open xz_comp
+begin_write xz_comp1
+copy xz_comp xz_comp1 256
+close xz_comp
+commit_write xz_comp1
+create_buffer xz_comp2
+open xz_comp
+begin_write xz_comp2
+copy xz_comp xz_comp2 7
+close xz_comp
+commit_write xz_comp2
+create_decompress xz_dec1 xz_comp1 xz
+create_buffer xz_plain1
+open xz_dec1
+begin_write xz_plain1
+copy xz_dec1 xz_plain1 256
+close xz_dec1
+commit_write xz_plain1
+open xz_plain1
+read xz_plain1 128
+at_eof xz_plain1
+close xz_plain1
+create_buffer xz_plain1b
+open xz_dec1
+begin_write xz_plain1b
+copy xz_dec1 xz_plain1b 7
+close xz_dec1
+commit_write xz_plain1b
+open xz_plain1b
+read xz_plain1b 128
+at_eof xz_plain1b
+close xz_plain1b
+create_decompress xz_dec2 xz_comp2 xz
+create_buffer xz_plain2
+open xz_dec2
+begin_write xz_plain2
+copy xz_dec2 xz_plain2 7
+close xz_dec2
+commit_write xz_plain2
+open xz_plain2
+read xz_plain2 128
+at_eof xz_plain2
+close xz_plain2
+end-of-inline-data
+stdout
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+end-of-inline-data

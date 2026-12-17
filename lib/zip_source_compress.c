@@ -84,7 +84,7 @@ static struct implementation implementations[] = {
 
 static size_t implementations_size = sizeof(implementations) / sizeof(implementations[0]);
 
-static zip_source_t *compression_source_new(zip_t *za, zip_source_t *src, zip_int32_t method, bool compress, zip_uint32_t compression_flags);
+static zip_source_t *compression_source_new(zip_source_t *src, zip_int32_t method, bool compress, zip_uint32_t compression_flags, bool check_consistency, zip_error_t *error);
 static zip_int64_t compress_callback(zip_source_t *, void *, void *, zip_uint64_t, zip_source_cmd_t);
 static void context_free(struct context *ctx);
 static struct context *context_new(zip_int32_t method, bool compress, zip_uint32_t compression_flags, zip_compression_algorithm_t *algorithm, bool check_consistency);
@@ -116,35 +116,49 @@ ZIP_EXTERN int zip_compression_method_supported(zip_int32_t method, int compress
 }
 
 zip_source_t *zip_source_compress(zip_t *za, zip_source_t *src, zip_int32_t method, zip_uint32_t compression_flags) {
-    return compression_source_new(za, src, method, true, compression_flags);
+    if (za == NULL) {
+        return NULL;
+    }
+    return compression_source_new(src, method, true, compression_flags, (za->open_flags & ZIP_CHECKCONS) != 0, &za->error);
+}
+
+zip_source_t *zip_source_compress_create(zip_source_t *src, zip_int32_t method, zip_uint32_t compression_flags, zip_error_t *error) {
+    return compression_source_new(src, method, true, compression_flags, false, error);
 }
 
 zip_source_t *zip_source_decompress(zip_t *za, zip_source_t *src, zip_int32_t method) {
-    return compression_source_new(za, src, method, false, 0);
+    if (za == NULL) {
+        return NULL;
+    }
+    return compression_source_new(src, method, false, 0, (za->open_flags & ZIP_CHECKCONS) != 0, &za->error);
+}
+
+zip_source_t *zip_source_decompress_create(zip_source_t *src, zip_int32_t method, zip_error_t *error) {
+    return compression_source_new(src, method, false, 0, false, error);
 }
 
 
-static zip_source_t *compression_source_new(zip_t *za, zip_source_t *src, zip_int32_t method, bool compress, zip_uint32_t compression_flags) {
+static zip_source_t *compression_source_new(zip_source_t *src, zip_int32_t method, bool compress, zip_uint32_t compression_flags, bool check_consistency, zip_error_t *error) {
     struct context *ctx;
     zip_source_t *s2;
     zip_compression_algorithm_t *algorithm = NULL;
 
     if (src == NULL) {
-        zip_error_set(&za->error, ZIP_ER_INVAL, 0);
+        zip_error_set(error, ZIP_ER_INVAL, 0);
         return NULL;
     }
 
     if ((algorithm = _zip_get_compression_algorithm(method, compress)) == NULL) {
-        zip_error_set(&za->error, ZIP_ER_COMPNOTSUPP, 0);
+        zip_error_set(error, ZIP_ER_COMPNOTSUPP, 0);
         return NULL;
     }
 
-    if ((ctx = context_new(method, compress, compression_flags, algorithm, za->open_flags & ZIP_CHECKCONS)) == NULL) {
-        zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
+    if ((ctx = context_new(method, compress, compression_flags, algorithm, check_consistency)) == NULL) {
+        zip_error_set(error, ZIP_ER_MEMORY, 0);
         return NULL;
     }
 
-    if ((s2 = zip_source_layered(za, src, compress_callback, ctx)) == NULL) {
+    if ((s2 = zip_source_layered_create(src, compress_callback, ctx, error)) == NULL) {
         context_free(ctx);
         return NULL;
     }
@@ -261,7 +275,7 @@ static zip_int64_t compress_read(zip_source_t *src, struct context *ctx, void *d
 
         case ZIP_COMPRESSION_NEED_DATA:
             if (ctx->end_of_input) {
-                /* TODO: error: stream not ended, but no more input */
+                zip_error_set(&ctx->error, ctx->compress ? ZIP_ER_INTERNAL : ZIP_ER_COMPRESSED_DATA, 0);
                 end = true;
                 break;
             }
@@ -287,7 +301,13 @@ static zip_int64_t compress_read(zip_source_t *src, struct context *ctx, void *d
                     ctx->first_read = n;
                 }
 
-                ctx->algorithm->input(ctx->ud, ctx->buffer, (zip_uint64_t)n);
+                if (!ctx->algorithm->input(ctx->ud, ctx->buffer, (zip_uint64_t)n)) {
+                    if (zip_error_code_zip(&ctx->error) == ZIP_ER_OK) {
+                        zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
+                    }
+                    end = true;
+                    break;
+                }
             }
             break;
 

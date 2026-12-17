@@ -1,0 +1,64 @@
+# test bzip2 compress/decompress reopen and small chunk reads
+features HAVE_LIBBZ2
+program sourcesh
+return 0
+stdin
+create_buffer raw
+begin_write raw
+write raw 001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2
+write raw e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+commit_write raw
+create_compress comp raw bzip2
+create_buffer comp1
+open comp
+begin_write comp1
+copy comp comp1 256
+close comp
+commit_write comp1
+create_buffer comp2
+open comp
+begin_write comp2
+copy comp comp2 7
+close comp
+commit_write comp2
+create_decompress decomp1 comp1 bzip2
+create_buffer plain1
+open decomp1
+begin_write plain1
+copy decomp1 plain1 256
+close decomp1
+commit_write plain1
+open plain1
+read plain1 128
+at_eof plain1
+close plain1
+create_buffer plain1b
+open decomp1
+begin_write plain1b
+copy decomp1 plain1b 7
+close decomp1
+commit_write plain1b
+open plain1b
+read plain1b 128
+at_eof plain1b
+close plain1b
+create_decompress decomp2 comp2 bzip2
+create_buffer plain2
+open decomp2
+begin_write plain2
+copy decomp2 plain2 7
+close decomp2
+commit_write plain2
+open plain2
+read plain2 128
+at_eof plain2
+close plain2
+end-of-inline-data
+stdout
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+end-of-inline-data

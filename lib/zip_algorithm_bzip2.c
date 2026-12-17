@@ -144,6 +144,7 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
     (void)st;
     (void)attributes;
 
+    ctx->end_of_input = false;
     ctx->zstr.avail_in = 0;
     ctx->zstr.next_in = NULL;
     ctx->zstr.avail_out = 0;
@@ -238,6 +239,9 @@ static zip_compression_status_t process(void *ud, zip_uint8_t *data, zip_uint64_
 
     case BZ_OK:     /* decompression */
     case BZ_RUN_OK: /* compression */
+        if (ctx->zstr.avail_out == 0) {
+            return ZIP_COMPRESSION_OK;
+        }
         if (ctx->zstr.avail_in == 0) {
             return ZIP_COMPRESSION_NEED_DATA;
         }

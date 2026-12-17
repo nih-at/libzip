@@ -1,0 +1,114 @@
+# test zstd compress/decompress reopen, small chunks, and multi-frame streams
+features HAVE_LIBZSTD
+program sourcesh
+return 0
+stdin
+create_buffer raw
+begin_write raw
+write raw 001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2
+write raw e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+commit_write raw
+create_compress comp raw zstd
+create_buffer comp1
+open comp
+begin_write comp1
+copy comp comp1 1
+close comp
+commit_write comp1
+create_buffer comp2
+open comp
+begin_write comp2
+copy comp comp2 256
+close comp
+commit_write comp2
+create_buffer comp3
+open comp
+begin_write comp3
+copy comp comp3 7
+close comp
+commit_write comp3
+create_decompress decomp1 comp1 zstd
+create_buffer plain1
+open decomp1
+begin_write plain1
+copy decomp1 plain1 256
+close decomp1
+commit_write plain1
+open plain1
+read plain1 128
+at_eof plain1
+close plain1
+create_buffer plain1b
+open decomp1
+begin_write plain1b
+copy decomp1 plain1b 1
+close decomp1
+commit_write plain1b
+open plain1b
+read plain1b 128
+at_eof plain1b
+close plain1b
+create_decompress decomp2 comp2 zstd
+create_buffer plain2
+open decomp2
+begin_write plain2
+copy decomp2 plain2 1
+close decomp2
+commit_write plain2
+open plain2
+read plain2 128
+at_eof plain2
+close plain2
+create_decompress decomp3 comp3 zstd
+create_buffer plain3
+open decomp3
+begin_write plain3
+copy decomp3 plain3 7
+close decomp3
+commit_write plain3
+open plain3
+read plain3 128
+at_eof plain3
+close plain3
+create_buffer multi
+begin_write multi
+write multi 28b52ffd2020010100001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cab
+write multi cae90827466584a3c228b52ffd2020010100e100203f5e7d9cbbdaf918375675
+write multi 94b3d2f110304f6e8daccbea0928476685a4
+commit_write multi
+create_decompress decomp_multi multi zstd
+create_buffer plain_m1
+open decomp_multi
+begin_write plain_m1
+copy decomp_multi plain_m1 256
+close decomp_multi
+commit_write plain_m1
+open plain_m1
+read plain_m1 128
+at_eof plain_m1
+close plain_m1
+create_buffer plain_m2
+open decomp_multi
+begin_write plain_m2
+copy decomp_multi plain_m2 1
+close decomp_multi
+commit_write plain_m2
+open plain_m2
+read plain_m2 128
+at_eof plain_m2
+close plain_m2
+end-of-inline-data
+stdout
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e100203f5e7d9cbbdaf91837567594b3d2f110304f6e8daccbea0928476685a4
+true
+end-of-inline-data

@@ -1,0 +1,45 @@
+# test corrupt, empty, and truncated (single/multi-frame) zstd streams
+features HAVE_LIBZSTD
+program sourcesh
+return 1
+stdin
+create_buffer bad deadbeef0102030405060708090a0b0c00000000000000000000000000000000
+create_decompress dec_bad bad zstd
+open dec_bad
+read dec_bad 64
+close dec_bad
+create_buffer trunc 28b52ffd2040010200001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cabcae90827
+create_decompress dec_trunc trunc zstd
+create_buffer sink
+open dec_trunc
+begin_write sink
+copy dec_trunc sink 64
+close dec_trunc
+rollback_write sink
+create_buffer multi_trunc
+begin_write multi_trunc
+write multi_trunc 28b52ffd2020010100001f3e5d7c9bbad9f81736557493b2d1f0102f4e6d8cab
+write multi_trunc cae90827466584a3c228b52ffd2020010100e100203f5e7d9cbbdaf918
+commit_write multi_trunc
+create_decompress dec_multi_trunc multi_trunc zstd
+create_buffer sink2
+open dec_multi_trunc
+begin_write sink2
+copy dec_multi_trunc sink2 64
+close dec_multi_trunc
+rollback_write sink2
+create_buffer empty
+create_decompress dec_empty empty zstd
+create_buffer sink3
+open dec_empty
+begin_write sink3
+copy dec_empty sink3 64
+close dec_empty
+rollback_write sink3
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Compressed data invalid
+*stdin*:11: copy: can't read from source: Compressed data invalid
+*stdin*:23: copy: can't read from source: Compressed data invalid
+*stdin*:31: copy: can't read from source: Compressed data invalid
+end-of-inline-data
