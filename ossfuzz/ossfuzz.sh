@@ -46,6 +46,7 @@ for target in \
   zip_checkcons_fuzzer \
   zip_source_zip_fuzzer \
   zip_modify_fuzzer \
+  zip_source_reopen_fuzzer \
   zip_source_stack_fuzzer \
   zip_write_roundtrip_fuzzer
 do
