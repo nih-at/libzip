@@ -1,0 +1,11 @@
+# set encryption method of deleted entry in zip archive (fails)
+return 1
+arguments testfile.zzip
+stdin
+delete -i 0
+file_encryption -i 0 none
+end-of-inline-data
+file testfile.zzip testfile.zip {}
+stderr
+*stdin*:2: file_encryption: can't set encryption method for at index 0: Entry has been deleted
+end-of-inline-data
