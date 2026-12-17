@@ -1,0 +1,5 @@
+description delete a file in a torrentzip archive
+program zipsh_regress
+return 0
+arguments -t -c testfile.zzip delete a.txt
+file testfile.zzip testfile-torrentzip-added.zip testfile-torrentzip.zip

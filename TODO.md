@@ -8,8 +8,6 @@ These items are considered good candidates for contributions.
 
 These items are clearly defined and can be directly implemented.
 
-- Add test to add/replace/remove files in torrentzip archives using `zipsh`.
-
 - Add `buffersh` that exposes the `zip_buffer_t` API. The `data` argument for `_zip_buffer_new()` should be a command-line argument, hex-encoded. 
 
 - Add directory listing backend for Windows and Unix without FTS using `opendir()` and `readdir()`.

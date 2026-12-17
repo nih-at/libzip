@@ -51,7 +51,8 @@ argument_definition_t zipsh_arguments[] = {
 
 option_definition_t zipsh_options[] = {
     SHELL_OPTIONS,
-    ZIPSH_OPTIONS
+    ZIPSH_OPTIONS,
+    {'t', "torrentzip", NULL, "Write the archive in torrentzip format", NULL}
 };
 /* clang-format on */
 
@@ -59,7 +60,16 @@ option_definition_t zipsh_options[] = {
 bool zipsh_setup(invocation_t *invocation, error_message_t *error_message) {
     archive_name = invocation->arguments[ARGUMENT_ARCHIVE].string;
 
-    return open_archive(invocation, error_message);
+    if (!open_archive(invocation, error_message)) {
+        return false;
+    }
+    if (invocation_get_option(invocation, 't') && zip_set_archive_flag(archive, ZIP_AFL_WANT_TORRENTZIP, 1) < 0) {
+        error_message_set_format(error_message, "can't enable torrentzip: '%s'", zip_strerror(archive));
+        zip_discard(archive);
+        archive = NULL;
+        return false;
+    }
+    return true;
 }
 
 bool zipsh_cleanup(bool ok, error_message_t *error_message) {
