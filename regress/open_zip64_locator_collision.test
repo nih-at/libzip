@@ -1,0 +1,8 @@
+# zip_open: archive opens when its central directory ends in a Zip64 locator signature but there is no Zip64 record
+program tryopen
+arguments test.zip
+return 0
+file test.zip locator-collision.zip
+stdout
+opening 'test.zip' succeeded, 1 entries
+end-of-inline-data
