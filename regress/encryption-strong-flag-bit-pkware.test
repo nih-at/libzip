@@ -1,0 +1,6 @@
+features HAVE_CRYPTO
+description encrypt file that has the strong encryption flag set with Traditional PKWARE
+program zipsh_regress_nonrandom
+return 0
+arguments -c encrypt.zzip file_encryption -i 0 PKWARE no-entropy
+file encrypt.zzip flag-bit6-stored.zip flag-bit6-pkware-noentropy.zip
