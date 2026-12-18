@@ -161,6 +161,10 @@ if (NIHTEST)
     target_sources(${PROGRAM} PRIVATE programs/regress_sources/source_hole.c)
   endforeach()
 
+  foreach(PROGRAM ziptool_regress ziptool_regress_nonrandom)
+    target_sources(${PROGRAM} PRIVATE ${DROP_RIGHTS_SOURCES})
+  endforeach()
+
   foreach(PROGRAM IN LISTS FUZZ_PROGRAMS)
     target_sources(${PROGRAM} PRIVATE programs/fuzz_main.c)
   endforeach()

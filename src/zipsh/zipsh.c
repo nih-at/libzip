@@ -70,5 +70,5 @@ bool zipsh_cleanup(bool ok, error_message_t *error_message) {
 SHELL_MAIN(zipsh, NULL, ARGUMENT_SHELL)
 
 int main(int argc, char *argv[]) {
-    return shell_main(&shell_command_zipsh, argc, argv);
+    return shell_main(&shell_command_zipsh, argc, argv, DROP_RIGHTS_ALLOW_WRITE);
 }

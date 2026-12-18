@@ -141,10 +141,12 @@ static int early_exit_options[] = {
      0};
 /* clang-format on */
 
-int shell_main(shell_command_t *shell_command, int argc, char *argv[]) {
+int shell_main(shell_command_t *shell_command, int argc, char *argv[], unsigned int rights) {
     invocation_t *invocation = NULL;
     error_message_t error_message = ERROR_MESSAGE_INIT;
     bool ok = true;
+
+    drop_rights(rights);
 
     opterr = 0;
 

@@ -19,8 +19,9 @@ nav = [
   { "Reference" = "documentation/index.md" },
   { "Explanations" = [
     { "index.md" = "explanations/index.md" },
-    { "Thread Safety" = "explanations/threads.md" },
     { "API Changes" = "explanations/api-changes.md" },
+    { "Thread Safety" = "explanations/threads.md" },
+    { "Security Hardening" = "explanations/hardening.md" },
     { "Writing a ZIP Scanner" = "explanations/scanner.md" }
   ]},
   { "Library Development" = [

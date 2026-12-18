@@ -79,7 +79,10 @@ cmake ..
 If you want to customize the build, you can pass additional parameters to cmake after `..` in the form of `-Dparameter=value`. See below for some useful parameters:
 
 `BUILD_SHARED_LIBS`
-: set to `ON` or `OFF` to enable/disable building of shared libraries, defaults to `ON`
+: Set to `ON` to build shared libraries or `OFF` to building static libraries. (default: `ON`)
+
+`BUILD_TOOLS`
+: Set to `ON` to build the command line tools. These are required to run the test suite. (default: `ON`)
 
 `CMAKE_INSTALL_PREFIX`
 : for setting the installation path
@@ -88,13 +91,21 @@ If you want to customize the build, you can pass additional parameters to cmake 
 : for setting custom compiler flags, for example `-DCMAKE_C_FLAGS="-DMY_CUSTOM_FLAG"`
   
 `DOCUMENTATION_FORMAT`
-: choose one of `man`, `mdoc`, and `html` for  the installed documentation (default: decided by cmake depending on available tools)
+: Choose the format for the installed documentation. Available formats are `man`, `mdoc`, and `html` (default: decided by cmake depending on available tools)
+
+`ENABLE_FDOPEN`
+: Enables the use of `zip_fdopen`, which is not allowed in Microsoft CRT secure libraries. (default: `ON`)
+
+`ENABLE_HARDENING`
+: Enables defensive security measures with low performance impact, such as appropriate compiler flags and dropping unnecessary rights for the tools. (default: `ON`)
   
 `LIBZIP_DO_INSTALL`
-: If you include libzip as a subproject, link it  statically and do not want to let it install its files, set this variable to `OFF`. Defaults to `ON`.
+: If you include libzip as a subproject, link it statically and do not want to let it install its files, set this variable to `OFF`. (default: `ON`)
 
 `LIMIT_LZMA_WINDOW`
-: If set to a number, limits the LZMA window size to that number of bytes. Without a limit, LZMA compression can use up to 4GiB of memory. Defaults to no limit.
+: If set to a number, limits the LZMA window size to that number of bytes. Without a limit, LZMA compression can use up to 4GiB of memory. (default: no limit)
+
+
 
 You can also check the [cmake FAQ](https://gitlab.kitware.com/cmake/community/-/wikis/FAQ) for more information.
 

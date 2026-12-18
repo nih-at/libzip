@@ -25,5 +25,5 @@ bool sourcesh_cleanup(bool ok, error_message_t *error_message) {
 SHELL_MAIN(sourcesh, NULL, ARGUMENT_SHELL)
 
 int main(int argc, char *argv[]) {
-    return shell_main(&shell_command_sourcesh, argc, argv);
+    return shell_main(&shell_command_sourcesh, argc, argv, DROP_RIGHTS_ALLOW_WRITE);
 }

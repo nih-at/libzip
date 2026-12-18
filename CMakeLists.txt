@@ -24,6 +24,7 @@ option(ENABLE_ZSTD "Enable use of Zstandard" ON)
 option(ENABLE_READLINE "Enable use of readline library" ON)
 
 option(ENABLE_FDOPEN "Enable zip_fdopen, which is not allowed in Microsoft CRT secure libraries" ON)
+option(ENABLE_HARDENING "Enable defensive security measures" ON)
 
 option(ENABLE_COVERAGE "Enable code coverage reporting of test suite" OFF)
 
@@ -186,6 +187,10 @@ else()
   set(FTS_LIB "" CACHE INTERNAL "")
 endif()
 
+if(HAVE_FTS_H)
+  set(HAVE_DIRECTORY_LISTING 1 CACHE INTERNAL "")
+endif()
+
 check_c_source_compiles("
 int main(void) {
     int a = 1, b = 2, result;
@@ -196,6 +201,16 @@ int main(void) {
 check_include_files(stdbool.h HAVE_STDBOOL_H)
 check_include_files(strings.h HAVE_STRINGS_H)
 check_include_files(unistd.h HAVE_UNISTD_H)
+
+# Select the implementation of drop_rights() used by the tools.
+if(ENABLE_HARDENING AND NOT ANDROID)
+  check_symbol_exists(SYS_landlock_restrict_self sys/syscall.h HAVE_LANDLOCK)
+endif()
+if(HAVE_LANDLOCK)
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_landlock.c)
+else()
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_none.c)
+endif()
 
 check_include_files(inttypes.h HAVE_INTTYPES_H_LIBZIP)
 check_include_files(stdint.h HAVE_STDINT_H_LIBZIP)
@@ -227,6 +242,15 @@ check_type_size("size_t" SIZEOF_SIZE_T)
 check_c_source_compiles("#include <sys/ioctl.h>
 #include <linux/fs.h>
 int main(int argc, char *argv[]) { unsigned long x = FICLONERANGE; }" HAVE_FICLONERANGE)
+
+if(ENABLE_HARDENING)
+  include(CheckCCompilerFlag)
+  check_c_compiler_flag("-fstack-protector-strong" HAVE_FSTACK_PROTECTOR_STRONG)
+  if(HAVE_FSTACK_PROTECTOR_STRONG)
+    add_compile_options(-fstack-protector-strong)
+    add_link_options(-fstack-protector-strong)
+  endif()
+endif()
 
 test_big_endian(WORDS_BIGENDIAN)
 
