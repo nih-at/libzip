@@ -1,63 +1,135 @@
+/*
+  fd_cloexec.c -- zip_fdopen must not leave the archive descriptor inherited
+  Copyright (C) 2026 the libzip developers
+
+  This file is part of libzip, a library to manipulate ZIP archives.
+  The authors can be contacted at <info@libzip.org>
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in
+     the documentation and/or other materials provided with the
+     distribution.
+  3. The names of the authors may not be used to endorse or promote
+     products derived from this software without specific prior
+     written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
+  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
+  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+
+
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
+
+#include "zip.h"
+
+#ifdef _WIN32
+#include <io.h>
+#define close _close
+#define open _open
+#else
 #include <unistd.h>
-#include <zip.h>
+#endif
 
-#include "cmocka_utilities.h"
-
-/* Count the descriptors that a child process would inherit, i.e. the ones
-   without close-on-exec set. */
-static int count_inheritable_fds(void) {
+/* Number of open descriptors a child process would inherit, that is, the
+   ones without close-on-exec set.  Windows has no exec(), so there is
+   nothing to inherit and the count is always zero. */
+static int count_inheritable_descriptors(void) {
+#ifdef _WIN32
+    return 0;
+#else
     int count = 0;
+    int fd;
 
-    for (int fd = 3; fd < 1024; fd++) {
+    for (fd = 0; fd < 1024; fd++) {
         int flags = fcntl(fd, F_GETFD);
-        if (flags < 0) {
+        if (flags < 0 || (flags & FD_CLOEXEC) != 0) {
             continue;
         }
-        if ((flags & FD_CLOEXEC) == 0) {
-            count++;
-        }
+        count++;
     }
     return count;
+#endif
 }
 
-static void test_zip_fdopen_does_not_expose_the_archive_to_children(void **state) {
-    const char *path = "fd_cloexec.zip";
-    int err = 0;
-    int fd;
-    int before;
-    int after;
+/* Open the archive through zip_fdopen() and check that the descriptor
+   libzip keeps open for it is not inherited by a child process.  The
+   flags the caller used for its own open() must not matter. */
+static int check(int flags, const char *description, const char *archive) {
+    zip_error_t error;
     zip_t *za;
-    zip_source_t *source;
+    int before;
+    int err;
+    int fd;
+    int leaked;
 
-    (void)state;
+    before = count_inheritable_descriptors();
 
-    za = zip_open(path, ZIP_CREATE | ZIP_TRUNCATE, &err);
-    assert_non_null(za);
-    source = zip_source_buffer(za, "hello", 5, 0);
-    assert_non_null(source);
-    assert_true(zip_file_add(za, "test.txt", source, 0) >= 0);
-    assert_int_equal(zip_close(za), 0);
+    if ((fd = open(archive, O_RDONLY | flags)) < 0) {
+        fprintf(stderr, "can't open '%s'\n", archive);
+        return 1;
+    }
 
-    before = count_inheritable_fds();
+    if ((za = zip_fdopen(fd, ZIP_RDONLY, &err)) == NULL) {
+        zip_error_init_with_code(&error, err);
+        fprintf(stderr, "can't open zip archive from descriptor: %s\n", zip_error_strerror(&error));
+        zip_error_fini(&error);
+        return 1;
+    }
 
-    fd = open(path, O_RDONLY);
-    assert_true(fd >= 0);
-    za = zip_fdopen(fd, ZIP_RDONLY, &err);
-    assert_non_null(za);
+    if (zip_get_num_entries(za, 0) < 1) {
+        fprintf(stderr, "archive opened from descriptor has no entries\n");
+        zip_close(za);
+        return 1;
+    }
 
-    after = count_inheritable_fds();
-    assert_int_equal(after, before);
+    leaked = count_inheritable_descriptors() - before;
 
-    zip_close(za);
-    unlink(path);
+    if (zip_close(za) < 0) {
+        fprintf(stderr, "can't close zip archive: %s\n", zip_strerror(za));
+        return 1;
+    }
+
+    if (leaked != 0) {
+        printf("%s: %d descriptor(s) left inheritable\n", description, leaked);
+        return 1;
+    }
+
+    return 0;
 }
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_zip_fdopen_does_not_expose_the_archive_to_children),
-    };
+int main(int argc, char *argv[]) {
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s archive\n", argv[0]);
+        return 1;
+    }
 
-    return cmocka_run_group_tests(tests, NULL, NULL);
+    if (check(0, "opened without O_CLOEXEC", argv[1]) != 0) {
+        return 1;
+    }
+
+#ifndef _WIN32
+    if (check(O_CLOEXEC, "opened with O_CLOEXEC", argv[1]) != 0) {
+        return 1;
+    }
+#endif
+
+    printf("ok\n");
+
+    return 0;
 }

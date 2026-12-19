@@ -6,7 +6,6 @@ if (CMOCKA_FOUND)
     arithmetic
     buffer
     crypto_clear
-    fd_cloexec
     shell_completion
     shell_invocation
     shell_words
@@ -49,6 +48,7 @@ if (NIHTEST)
     add_from_filep
     can_clone_file
     exact_read_integrity
+    fd_cloexec
     filep_error
     fopen_unchanged
     fread

@@ -39,6 +39,42 @@
 #include <fcntl.h>
 
 
+#ifdef ENABLE_FDOPEN
+/* Duplicate fd so that the copy is not inherited by child processes.
+
+   Returns the new descriptor, or -1 on error.  Windows has no exec(), so
+   there is no child process to keep the descriptor out of and dup() is
+   enough. */
+static int _zip_dup_close_on_exec(int fd) {
+#ifdef _WIN32
+    return dup(fd);
+#else
+    int new_fd;
+
+#  ifdef F_DUPFD_CLOEXEC
+    /* Atomic: the copy is created with close-on-exec already set, so a
+       concurrent exec() has no window in which it could inherit it. */
+    new_fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (new_fd >= 0) {
+        return new_fd;
+    }
+#  endif
+    /* Fallback for systems without F_DUPFD_CLOEXEC, or where the kernel
+       rejects it. */
+    if ((new_fd = dup(fd)) < 0) {
+        return -1;
+    }
+    if (fcntl(new_fd, F_SETFD, FD_CLOEXEC) < 0) {
+        /* Without close-on-exec the copy must not be handed to the archive. */
+        close(new_fd);
+        return -1;
+    }
+    return new_fd;
+#endif
+}
+#endif /* ENABLE_FDOPEN */
+
+
 ZIP_EXTERN zip_t *zip_fdopen(int fd_orig, int _flags, int *zep) {
     int fd;
     FILE *fp;
@@ -60,18 +96,11 @@ ZIP_EXTERN zip_t *zip_fdopen(int fd_orig, int _flags, int *zep) {
        The copy is close-on-exec so that a child process does not inherit
        a descriptor to the archive while it is open. */
 
-#ifdef F_DUPFD_CLOEXEC
-    fd = fcntl(fd_orig, F_DUPFD_CLOEXEC, 0);
-#else
-    fd = dup(fd_orig);
-#endif
+    fd = _zip_dup_close_on_exec(fd_orig);
     if (fd < 0) {
         _zip_set_open_error(zep, NULL, ZIP_ER_OPEN);
         return NULL;
     }
-#ifndef F_DUPFD_CLOEXEC
-    (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
-#endif
 
     if ((fp = fdopen(fd, "rb")) == NULL) {
         close(fd);
