@@ -36,6 +36,7 @@
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
+#include <fcntl.h>
 
 
 ZIP_EXTERN zip_t *zip_fdopen(int fd_orig, int _flags, int *zep) {
@@ -55,12 +56,22 @@ ZIP_EXTERN zip_t *zip_fdopen(int fd_orig, int _flags, int *zep) {
     return NULL;
 #else
     /* We dup() here to avoid messing with the passed in fd.
-       We could not restore it to the original state in case of error. */
+       We could not restore it to the original state in case of error.
+       The copy is close-on-exec so that a child process does not inherit
+       a descriptor to the archive while it is open. */
 
-    if ((fd = dup(fd_orig)) < 0) {
+#ifdef F_DUPFD_CLOEXEC
+    fd = fcntl(fd_orig, F_DUPFD_CLOEXEC, 0);
+#else
+    fd = dup(fd_orig);
+#endif
+    if (fd < 0) {
         _zip_set_open_error(zep, NULL, ZIP_ER_OPEN);
         return NULL;
     }
+#ifndef F_DUPFD_CLOEXEC
+    (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
+#endif
 
     if ((fp = fdopen(fd, "rb")) == NULL) {
         close(fd);
