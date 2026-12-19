@@ -136,7 +136,7 @@ static zip_int64_t winzip_aes_encrypt(zip_source_t *src, void *ud, void *data, z
             }
         }
 
-        if (ctx->eof) {
+        if (ctx->eof || length == 0) {
             return (zip_int64_t)buffer_n;
         }
 
@@ -151,12 +151,7 @@ static zip_int64_t winzip_aes_encrypt(zip_source_t *src, void *ud, void *data, z
             return -1;
         }
 
-        if ((zip_uint64_t)ret < length) {
-            /* A short read is the end of the data or an error that the next read reports. */
-            if (zip_source_at_eof(src) != 1) {
-                zip_error_set_from_source(&ctx->error, src);
-                return -1;
-            }
+        if (ret == 0) {
             ctx->eof = true;
             if (!_zip_winzip_aes_finish(ctx->aes_ctx, ctx->data)) {
                 zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
