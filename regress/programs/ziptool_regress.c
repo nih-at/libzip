@@ -207,6 +207,7 @@ static int is_seekable(char *argv[]) {
     switch (zip_file_is_seekable(zf)) {
     case -1:
         fprintf(stderr, "can't check if file %" PRIu64 " is seekable: %s\n", idx, zip_strerror(za));
+        zip_fclose(zf);
         return -1;
     case 0:
         printf("%" PRIu64 ": NOT seekable\n", idx);
@@ -215,6 +216,7 @@ static int is_seekable(char *argv[]) {
         printf("%" PRIu64 ": seekable\n", idx);
         break;
     }
+    zip_fclose(zf);
     return 0;
 }
 
