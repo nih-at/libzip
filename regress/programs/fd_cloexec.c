@@ -32,9 +32,13 @@
 */
 
 
+#include "config.h"
+
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "compat/src_compat.h"
 
 #include "zip.h"
 
@@ -70,7 +74,7 @@ static int count_inheritable_descriptors(void) {
 /* Open the archive through zip_fdopen() and check that the descriptor
    libzip keeps open for it is not inherited by a child process.  The
    flags the caller used for its own open() must not matter. */
-static int check(int flags, const char *description, const char *archive) {
+static int check(const char *description, int flags, const char *archive) {
     zip_error_t error;
     zip_t *za;
     int before;
@@ -81,19 +85,19 @@ static int check(int flags, const char *description, const char *archive) {
     before = count_inheritable_descriptors();
 
     if ((fd = open(archive, O_RDONLY | flags)) < 0) {
-        fprintf(stderr, "can't open '%s'\n", archive);
+        fprintf(stderr, "%s: can't open '%s'\n", description, archive);
         return 1;
     }
 
     if ((za = zip_fdopen(fd, ZIP_RDONLY, &err)) == NULL) {
         zip_error_init_with_code(&error, err);
-        fprintf(stderr, "can't open zip archive from descriptor: %s\n", zip_error_strerror(&error));
+        fprintf(stderr, "%s: can't open zip archive from descriptor: %s\n", description, zip_error_strerror(&error));
         zip_error_fini(&error);
         return 1;
     }
 
     if (zip_get_num_entries(za, 0) < 1) {
-        fprintf(stderr, "archive opened from descriptor has no entries\n");
+        fprintf(stderr, "%s: archive opened from descriptor has no entries\n", description);
         zip_close(za);
         return 1;
     }
@@ -101,12 +105,12 @@ static int check(int flags, const char *description, const char *archive) {
     leaked = count_inheritable_descriptors() - before;
 
     if (zip_close(za) < 0) {
-        fprintf(stderr, "can't close zip archive: %s\n", zip_strerror(za));
+        fprintf(stderr, "%s: can't close zip archive\n", description);
         return 1;
     }
 
     if (leaked != 0) {
-        printf("%s: %d descriptor(s) left inheritable\n", description, leaked);
+        fprintf(stderr, "%s: %d descriptor(s) left inheritable\n", description, leaked);
         return 1;
     }
 
@@ -114,22 +118,18 @@ static int check(int flags, const char *description, const char *archive) {
 }
 
 int main(int argc, char *argv[]) {
+    int errors = 0;
+
     if (argc != 2) {
         fprintf(stderr, "usage: %s archive\n", argv[0]);
         return 1;
     }
 
-    if (check(0, "opened without O_CLOEXEC", argv[1]) != 0) {
-        return 1;
-    }
+    errors += check("opened without O_CLOEXEC", 0, argv[1]);
 
-#ifndef _WIN32
-    if (check(O_CLOEXEC, "opened with O_CLOEXEC", argv[1]) != 0) {
-        return 1;
-    }
+#if O_CLOEXEC
+    errors += check("opened with O_CLOEXEC", O_CLOEXEC, argv[1]);
 #endif
 
-    printf("ok\n");
-
-    return 0;
+    return errors == 0 ? 0 : 1;
 }

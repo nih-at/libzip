@@ -4,6 +4,3 @@ program fd_cloexec
 arguments test.zip
 return 0
 file test.zip test.zip
-stdout
-ok
-end-of-inline-data
