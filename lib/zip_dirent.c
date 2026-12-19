@@ -962,10 +962,6 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
     }
     else {
         de->bitflags |= (zip_uint16_t)ZIP_GPBF_ENCRYPTED;
-        if (de->encryption_method != ZIP_EM_UNKNOWN) {
-            /* Together with the encrypted bit this bit means strong encryption, which libzip cannot read. */
-            de->bitflags &= (zip_uint16_t)~ZIP_GPBF_STRONG_ENCRYPTION;
-        }
     }
 
     is_really_zip64 = _zip_dirent_needs_zip64(de, flags);

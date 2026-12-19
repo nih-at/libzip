@@ -204,7 +204,8 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
         attributes->valid |= ZIP_FILE_ATTRIBUTES_VERSION_NEEDED | ZIP_FILE_ATTRIBUTES_GENERAL_PURPOSE_BIT_FLAGS;
         attributes->version_needed = 20;
         attributes->general_purpose_bit_flags = ZIP_GPBF_DATA_DESCRIPTOR;
-        attributes->general_purpose_bit_mask = ZIP_GPBF_DATA_DESCRIPTOR;
+        /* Together with the encrypted bit, the strong encryption bit would mean a method libzip cannot read. */
+        attributes->general_purpose_bit_mask = ZIP_GPBF_DATA_DESCRIPTOR | ZIP_GPBF_STRONG_ENCRYPTION;
 
         return 0;
     }
