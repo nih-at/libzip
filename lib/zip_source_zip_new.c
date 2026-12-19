@@ -145,6 +145,10 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     needs_crc = ((flags & ZIP_FL_COMPRESSED) == 0 || !compressed) && !partial_data;
 
     if (needs_decrypt) {
+        if (_zip_get_encryption_implementation(st.encryption_method, ZIP_CODEC_DECODE) == NULL) {
+            zip_error_set(error, ZIP_ER_ENCRNOTSUPP, 0);
+            return NULL;
+        }
         if (password == NULL) {
             password = srcza->default_password;
         }

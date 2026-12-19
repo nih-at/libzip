@@ -453,14 +453,12 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         return -1;
     }
 
-    if (zde->bitflags & ZIP_GPBF_ENCRYPTED) {
-        if (zde->bitflags & ZIP_GPBF_STRONG_ENCRYPTION) {
-            /* TODO */
-            zde->encryption_method = ZIP_EM_UNKNOWN;
-        }
-        else {
-            zde->encryption_method = ZIP_EM_TRAD_PKWARE;
-        }
+    if (zde->bitflags & ZIP_GPBF_STRONG_ENCRYPTION) {
+        /* Strong encryption is not supported. Entries with this flag can't be read, even if the encrypted flag is not set, and encrypting them would keep the flag. */
+        zde->encryption_method = ZIP_EM_UNKNOWN;
+    }
+    else if (zde->bitflags & ZIP_GPBF_ENCRYPTED) {
+        zde->encryption_method = ZIP_EM_TRAD_PKWARE;
     }
     else {
         zde->encryption_method = ZIP_EM_NONE;
