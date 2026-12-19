@@ -67,7 +67,10 @@
 #define BUFSIZE 8192
 #define EFZIP64SIZE 28
 #define EF_WINZIP_AES_SIZE 7
-#define MAX_DATA_DESCRIPTOR_LENGTH 24
+/* Data descriptors including the signature. */
+#define DATA_DESCRIPTOR_LENGTH 16
+#define DATA_DESCRIPTOR_LENGTH_ZIP64 24
+#define MAX_DATA_DESCRIPTOR_LENGTH DATA_DESCRIPTOR_LENGTH_ZIP64
 
 #define TORRENTZIP_SIGNATURE "TORRENTZIPPED-"
 #define TORRENTZIP_SIGNATURE_LENGTH 14
@@ -713,5 +716,6 @@ int _zip_u2d_time(time_t, zip_dostime_t *, zip_error_t *);
 int _zip_unchange(zip_t *, zip_uint64_t, int);
 void _zip_unchange_data(zip_entry_t *);
 int _zip_write(zip_t *za, const void *data, zip_uint64_t length);
+int _zip_write_buffer_exact(zip_t *za, zip_buffer_t *buffer);
 
 #endif /* _HAD_ZIPINT_H */
