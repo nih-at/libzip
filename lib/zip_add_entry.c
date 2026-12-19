@@ -53,7 +53,7 @@ zip_int64_t _zip_add_entry(zip_t *za) {
             additional_entries = 1024;
         }
 
-        if ((entries = ZIP_REALLOC_ARRAY(za->entry, za->nentry_alloc, additional_entries, &za->error)) == NULL) {
+        if ((entries = ZIP_REALLOC(za->entry, za->nentry_alloc, additional_entries, &za->error)) == NULL) {
             return -1;
         }
         za->entry = entries;

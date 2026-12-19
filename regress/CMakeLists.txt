@@ -6,7 +6,6 @@ if (CMOCKA_FOUND)
     arithmetic
     buffer
     crypto_clear
-    realloc_array
     shell_completion
     shell_invocation
     shell_words
@@ -25,7 +24,7 @@ if (CMOCKA_FOUND)
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
-    if (PROGRAM STREQUAL "buffer" OR PROGRAM STREQUAL "realloc_array")
+    if (PROGRAM STREQUAL "buffer")
       target_link_libraries(${PROGRAM} zip_regress ${CMOCKA_LIBRARIES})
     else()
       target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})

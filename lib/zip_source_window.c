@@ -425,7 +425,7 @@ int _zip_register_source(zip_t *za, zip_source_t *src) {
     if (za->nopen_source + 1 >= za->nopen_source_alloc) {
         zip_source_t **sources;
 
-        if ((sources = ZIP_REALLOC_ARRAY(za->open_source, za->nopen_source_alloc, 10, &za->error)) == NULL) {
+        if ((sources = ZIP_REALLOC(za->open_source, za->nopen_source_alloc, 10, &za->error)) == NULL) {
             return -1;
         }
         za->open_source = sources;

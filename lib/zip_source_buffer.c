@@ -456,13 +456,13 @@ static bool buffer_grow_fragments(buffer_t *buffer, zip_uint64_t capacity, zip_e
 
     additional_fragments = capacity - buffer->fragments_capacity;
 
-    if ((fragments = ZIP_REALLOC_ARRAY(buffer->fragments, fragment_capacity, additional_fragments, error)) == NULL) {
+    if ((fragments = ZIP_REALLOC(buffer->fragments, fragment_capacity, additional_fragments, error)) == NULL) {
         return false;
     }
     buffer->fragments = fragments;
 
     /* Both arrays share a capacity. Publish it only after both allocations succeed. */
-    if ((offsets = ZIP_REALLOC_ARRAY(buffer->fragment_offsets, offset_capacity, additional_fragments, error)) == NULL) {
+    if ((offsets = ZIP_REALLOC(buffer->fragment_offsets, offset_capacity, additional_fragments, error)) == NULL) {
         return false;
     }
     buffer->fragment_offsets = offsets;

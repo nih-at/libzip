@@ -106,7 +106,7 @@
 #define ZIP_MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /* Like realloc, keep the original pointer until the call succeeds. */
-#define ZIP_REALLOC_ARRAY(memory, alloced_elements, additional_elements, error) zip_realloc((memory), &(alloced_elements), sizeof(*(memory)), (additional_elements), (error))
+#define ZIP_REALLOC(memory, alloced_elements, additional_elements, error) zip_realloc((memory), &(alloced_elements), sizeof(*(memory)), (additional_elements), (error))
 
 /* This section contains API that won't materialize like this.  It's
    placed in the internal section, pending cleanup. */

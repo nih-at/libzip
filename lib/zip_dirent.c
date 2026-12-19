@@ -88,7 +88,7 @@ bool _zip_cdir_grow(zip_cdir_t *cd, zip_uint64_t additional_entries, zip_error_t
         return true;
     }
 
-    if ((entries = ZIP_REALLOC_ARRAY(cd->entry, cd->nentry_alloc, additional_entries, error)) == NULL) {
+    if ((entries = ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) == NULL) {
         return false;
     }
     cd->entry = entries;
