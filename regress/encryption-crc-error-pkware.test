@@ -1,6 +1,5 @@
 features HAVE_CRYPTO
 description encrypt file with CRC error by Traditional PKWARE (fails)
-program zipsh_regress
 return 1
 arguments -c test.zip file_encryption -i 0 PKWARE pw
 file test.zip stored-crc-error.zip stored-crc-error.zip

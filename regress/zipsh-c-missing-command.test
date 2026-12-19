@@ -1,5 +1,4 @@
 # -c without a command reports an error instead of calling find_command(NULL)
-program zipsh_regress
 return 1
 arguments -c count
 stderr

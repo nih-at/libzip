@@ -1,6 +1,5 @@
 features HAVE_CRYPTO
 description store and encrypt deflated file with data error after the first buffer by AES-256 (fails)
-program zipsh_regress
 return 1
 arguments test.zip
 stdin
