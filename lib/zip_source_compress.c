@@ -401,7 +401,12 @@ static zip_int64_t compress_callback(zip_source_t *src, void *ud, void *data, zi
     case ZIP_SOURCE_SUPPORTS:
         return ZIP_SOURCE_SUPPORTS_READABLE | zip_source_make_command_bitmap(ZIP_SOURCE_GET_FILE_ATTRIBUTES, ZIP_SOURCE_SUPPORTS_REOPEN, -1);
 
-    default:
-        return zip_source_pass_to_lower_layer(src, data, len, cmd);
+    default: {
+        zip_int64_t ret = zip_source_pass_to_lower_layer(src, data, len, cmd);
+        if (ret < 0) {
+            zip_error_set_from_source(&ctx->error, src);
+        }
+        return ret;
+    }
     }
 }

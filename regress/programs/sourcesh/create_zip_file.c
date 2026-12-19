@@ -15,8 +15,9 @@ const argument_definition_t create_zip_file_arguments[] = {
     { "length", "length to read", argument_type_int64, ARGUMENT_OPTIONAL, {.i64 = -1} }
 };
 
-option_definition_t create_zip_file_options[] = {
-    { 'p', "password", "password", "password for decrypting the file", argument_type_string }
+const option_definition_t create_zip_file_options[] = {
+    { 'p', "password", "password", "password for decrypting the file", argument_type_string },
+    { 's', "source", NULL, "treat archive argument as an existing source name", NULL }
 };
 /* clang-format on */
 
@@ -28,6 +29,7 @@ bool create_zip_file_implementation(invocation_t *invocation, error_message_t *e
     zip_int64_t length = invocation->arguments[ARGUMENT_LENGTH].i64;
     argument_t *password_option = invocation_get_option(invocation, 'p');
     const char *password = password_option != NULL ? password_option->string : NULL;
+    bool from_source = invocation_get_option(invocation, 's') != NULL;
     zip_error_t zip_error;
     zip_t *za;
     zip_int64_t index;
@@ -39,12 +41,30 @@ bool create_zip_file_implementation(invocation_t *invocation, error_message_t *e
         return false;
     }
 
-    za = zip_open(archive_name, ZIP_RDONLY, &err);
-    if (za == NULL) {
-        zip_error_init_with_code(&zip_error, err);
-        error_message_set_format(error_message, "can't open archive '%s': %s", archive_name, zip_error_strerror(&zip_error));
+    if (from_source) {
+        zip_source_t *archive_source = find_opened_source(archive_name, error_message);
+        if (archive_source == NULL) {
+            return false;
+        }
+        zip_source_keep(archive_source);
+        zip_error_init(&zip_error);
+        za = zip_open_from_source(archive_source, ZIP_RDONLY, &zip_error);
+        if (za == NULL) {
+            error_message_set_format(error_message, "can't open archive from source '%s': %s", archive_name, zip_error_strerror(&zip_error));
+            zip_error_fini(&zip_error);
+            zip_source_free(archive_source);
+            return false;
+        }
         zip_error_fini(&zip_error);
-        return false;
+    }
+    else {
+        za = zip_open(archive_name, ZIP_RDONLY, &err);
+        if (za == NULL) {
+            zip_error_init_with_code(&zip_error, err);
+            error_message_set_format(error_message, "can't open archive '%s': %s", archive_name, zip_error_strerror(&zip_error));
+            zip_error_fini(&zip_error);
+            return false;
+        }
     }
 
     index = zip_name_locate(za, filename, 0);

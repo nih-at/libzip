@@ -1,0 +1,58 @@
+# test write-state transitions, rollback on free, remove while multi-open, and get_dos_time after remove
+program sourcesh
+return 1
+stderr-replace "Read error: .*" "Read error: ENOENT"
+stdin
+create_buffer buf 61626364
+create_fail src buf commit_write
+begin_write src
+write src 31323334
+commit_write src
+rollback_write buf
+begin_write src
+rollback_write src
+begin_write src
+rollback_write src
+create_buffer buf_clone 61626364
+create_fail src_clone buf_clone commit_write
+begin_write src_clone
+write src_clone 31323334
+commit_write src_clone
+rollback_write buf_clone
+begin_write_cloning src_clone 0
+rollback_write src_clone
+create_buffer buf2 61626364
+create_fail src2 buf2 commit_write
+begin_write src2
+write src2 31323334
+commit_write src2
+free src2
+begin_write buf2
+rollback_write buf2
+create_buffer buf3 61626364
+open buf3
+open buf3
+remove buf3
+is_deleted buf3
+close buf3
+remove buf3
+is_deleted buf3
+begin_write_cloning buf3 0
+get_dos_time buf3
+begin_write buf3
+rollback_write buf3
+end-of-inline-data
+stdout
+false
+true
+end-of-inline-data
+stderr
+*stdin*:5: commit_write: can't commit written data to source: Operation cancelled
+*stdin*:7: begin_write: can't begin writing to source: Invalid argument
+*stdin*:15: commit_write: can't commit written data to source: Operation cancelled
+*stdin*:17: begin_write_cloning: can't begin writing cloning to source: Invalid argument
+*stdin*:23: commit_write: can't commit written data to source: Operation cancelled
+*stdin*:30: remove: can't remove source: Resource still in use
+*stdin*:35: begin_write_cloning: can't begin writing cloning to source: Entry has been deleted
+*stdin*:36: get_dos_time: can't get DOS time from source: Read error: ENOENT
+end-of-inline-data

@@ -1,0 +1,74 @@
+# test invalidating multi-open and layered sources when archive is discarded
+program sourcesh
+return 1
+file test.zip test.zip
+file testdeflated.zip testdeflated.zip
+stdin
+create_file arch test.zip
+create_zip_file -s win arch test 0 2
+open win
+open win
+create_window upper win 0 2
+open upper
+discard_archive win
+tell arch
+at_eof win
+read win 1
+seek win 0
+tell win
+stat win
+get_dos_time win
+open win
+close win
+read win 1
+read upper 1
+stat upper
+close upper
+create_zip_file single test.zip test 0 2
+create_window single_upper single 0 2
+open single_upper
+discard_archive single
+close single
+read single 1
+close single_upper
+create_zip_file full test.zip test
+open full
+discard_archive full
+at_eof full
+get_dos_time full
+read full 1
+seek full 0
+stat full
+close full
+create_zip_file deflated testdeflated.zip abac-repeat.txt
+open deflated
+discard_archive deflated
+read deflated 1
+close deflated
+end-of-inline-data
+stderr
+*stdin*:8: tell: can't tell position: Invalid argument
+*stdin*:9: at_eof: can't check EOF in source: Containing zip archive was closed
+*stdin*:10: read: can't read from source: Containing zip archive was closed
+*stdin*:11: seek: can't seek: Containing zip archive was closed
+*stdin*:12: tell: can't tell position: Containing zip archive was closed
+*stdin*:13: stat: can't stat source: Containing zip archive was closed
+*stdin*:14: get_dos_time: can't get DOS time from source: Containing zip archive was closed
+*stdin*:15: open: can't open source: Containing zip archive was closed
+*stdin*:16: close: can't close source: Containing zip archive was closed
+*stdin*:17: read: can't read from source: Containing zip archive was closed
+*stdin*:18: read: can't read from source: Containing zip archive was closed
+*stdin*:19: stat: can't stat source: Containing zip archive was closed
+*stdin*:20: close: can't close source: Containing zip archive was closed
+*stdin*:25: close: can't close source: Containing zip archive was closed
+*stdin*:26: read: can't read from source: Containing zip archive was closed
+*stdin*:27: close: can't close source: Containing zip archive was closed
+*stdin*:31: at_eof: can't check EOF in source: Containing zip archive was closed
+*stdin*:32: get_dos_time: can't get DOS time from source: Containing zip archive was closed
+*stdin*:33: read: can't read from source: Containing zip archive was closed
+*stdin*:34: seek: can't seek: Containing zip archive was closed
+*stdin*:35: stat: can't stat source: Containing zip archive was closed
+*stdin*:36: close: can't close source: Containing zip archive was closed
+*stdin*:40: read: can't read from source: Containing zip archive was closed
+*stdin*:41: close: can't close source: Containing zip archive was closed
+end-of-inline-data

@@ -46,13 +46,26 @@ zip_int64_t zip_source_pass_to_lower_layer(zip_source_t *src, void *data, zip_ui
         return sizeof(zip_stat_t);
 
     case ZIP_SOURCE_ACCEPT_EMPTY:
-    case ZIP_SOURCE_AT_EOF:
+        return _zip_source_call(src, data, length, command);
+
     case ZIP_SOURCE_ERROR:
+        if (src->source_closed) {
+            if (data == NULL) {
+                return -1;
+            }
+            return zip_error_to_data(&src->error, data, length);
+        }
+        return _zip_source_call(src, data, length, command);
+
+    case ZIP_SOURCE_AT_EOF:
     case ZIP_SOURCE_GET_DOS_TIME:
     case ZIP_SOURCE_REACHED_EOF:
     case ZIP_SOURCE_READ:
     case ZIP_SOURCE_SEEK:
     case ZIP_SOURCE_TELL:
+        if (src->source_closed) {
+            return -1;
+        }
         return _zip_source_call(src, data, length, command);
 
     case ZIP_SOURCE_BEGIN_WRITE:
@@ -67,7 +80,7 @@ zip_int64_t zip_source_pass_to_lower_layer(zip_source_t *src, void *data, zip_ui
         return -1;
 
     case ZIP_SOURCE_SUPPORTS:
-        if (length < sizeof(zip_int64_t)) {
+        if (data == NULL || length < sizeof(zip_int64_t)) {
             zip_error_set(&src->error, ZIP_ER_INTERNAL, 0);
             return -1;
         }

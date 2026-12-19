@@ -216,7 +216,10 @@ static zip_int64_t winzip_aes_encrypt(zip_source_t *src, void *ud, void *data, z
         return 0;
 
     default:
-        return zip_source_pass_to_lower_layer(src, data, length, cmd);
+        if ((ret = zip_source_pass_to_lower_layer(src, data, length, cmd)) < 0) {
+            zip_error_set_from_source(&ctx->error, src);
+        }
+        return ret;
     }
 }
 
