@@ -1,0 +1,6 @@
+lib/siphash.c
+lib/siphash.h
+src/compat/fnmatch.c
+src/compat/fnmatch.h
+src/compat/getline.c
+src/compat/getopt.c
