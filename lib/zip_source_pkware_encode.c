@@ -170,6 +170,11 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
         _zip_pkware_encrypt(&ctx->keys, (zip_uint8_t *)data, (zip_uint8_t *)data, (zip_uint64_t)n);
 
         if ((zip_uint64_t)n < length) {
+            /* A short read is the end of the data or an error that the next read reports. */
+            if (zip_source_at_eof(src) != 1) {
+                zip_error_set_from_source(&ctx->error, src);
+                return -1;
+            }
             ctx->eof = true;
         }
 
