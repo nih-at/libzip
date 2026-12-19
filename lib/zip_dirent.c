@@ -81,15 +81,17 @@ zip_cdir_t *_zip_cdir_new(zip_error_t *error) {
 
 
 bool _zip_cdir_grow(zip_cdir_t *cd, zip_uint64_t additional_entries, zip_error_t *error) {
+    zip_entry_t *entries;
     zip_uint64_t i;
 
     if (additional_entries == 0) {
         return true;
     }
 
-    if (!ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) {
+    if ((entries = ZIP_REALLOC_ARRAY(cd->entry, cd->nentry_alloc, additional_entries, error)) == NULL) {
         return false;
     }
+    cd->entry = entries;
 
     for (i = cd->nentry; i < cd->nentry_alloc; i++) {
         _zip_entry_init(cd->entry + i);

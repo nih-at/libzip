@@ -444,8 +444,11 @@ static void buffer_free(buffer_t *buffer, bool success) {
 
 
 static bool buffer_grow_fragments(buffer_t *buffer, zip_uint64_t capacity, zip_error_t *error) {
+    buffer_fragment_t *fragments;
+    zip_uint64_t *offsets;
     zip_uint64_t additional_fragments;
-    zip_uint64_t offset_capacity = buffer->fragments_capacity + 1;
+    zip_uint64_t fragment_capacity = buffer->fragments_capacity;
+    zip_uint64_t offset_capacity = fragment_capacity + 1;
 
     if (capacity <= buffer->fragments_capacity) {
         return true;
@@ -453,14 +456,17 @@ static bool buffer_grow_fragments(buffer_t *buffer, zip_uint64_t capacity, zip_e
 
     additional_fragments = capacity - buffer->fragments_capacity;
 
-    if (!ZIP_REALLOC(buffer->fragments, buffer->fragments_capacity, additional_fragments, error)) {
+    if ((fragments = ZIP_REALLOC_ARRAY(buffer->fragments, fragment_capacity, additional_fragments, error)) == NULL) {
         return false;
     }
-    /* The size of both buffer->fragments and buffer->fragment_offsets is stored in buffer->fragments_capacity, so use a temporary capacity variable here for reallocating buffer->fragment_offsets. */
-    if (!ZIP_REALLOC(buffer->fragment_offsets, offset_capacity, additional_fragments, error)) {
-        buffer->fragments_capacity -= additional_fragments;
+    buffer->fragments = fragments;
+
+    /* Both arrays share a capacity. Publish it only after both allocations succeed. */
+    if ((offsets = ZIP_REALLOC_ARRAY(buffer->fragment_offsets, offset_capacity, additional_fragments, error)) == NULL) {
         return false;
     }
+    buffer->fragment_offsets = offsets;
+    buffer->fragments_capacity = fragment_capacity;
 
     return true;
 }
