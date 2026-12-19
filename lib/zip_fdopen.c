@@ -96,8 +96,7 @@ ZIP_EXTERN zip_t *zip_fdopen(int fd_orig, int _flags, int *zep) {
        The copy is close-on-exec so that a child process does not inherit
        a descriptor to the archive while it is open. */
 
-    fd = _zip_dup_close_on_exec(fd_orig);
-    if (fd < 0) {
+    if ((fd = _zip_dup_close_on_exec(fd_orig)) < 0) {
         _zip_set_open_error(zep, NULL, ZIP_ER_OPEN);
         return NULL;
     }
