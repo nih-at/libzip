@@ -4,6 +4,7 @@
 * Include website in repository and source distribution.
 * Reject archives with overlapping entries; with `ZIP_CHECKCONS`also reject archives with gaps between entries.
 * Add defensive security hardening. Currently, the command line tools drop unnecessary rights on Linux.
+* Support opening zip archives with data prepended (e.g. self-extractor stubs); add `zip_get_archive_prefix_length()` to retrieve the prefix length.
 
 # 1.12.1 [2026-10-14]
 
