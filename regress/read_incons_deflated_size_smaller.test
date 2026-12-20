@@ -1,0 +1,11 @@
+# Deflated entry decompresses to more data than the uncompressed size in its header
+program ziptool_regress
+arguments test.zip cat 0
+return 1
+file test.zip incons-deflated-size-smaller.zip
+stdout
+hello world hello world
+end-of-inline-data
+stderr
+can't read file at index '0': Zip archive inconsistent: file length in header doesn't match actual file length
+end-of-inline-data
