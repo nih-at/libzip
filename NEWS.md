@@ -4,6 +4,7 @@
 * Include website in repository and source distribution.
 * Reject archives with overlapping entries; with `ZIP_CHECKCONS`also reject archives with gaps between entries.
 * Add defensive security hardening. Currently, the command line tools drop unnecessary rights on Linux.
+* Support `zip_fseek()`/`zip_file_is_seekable()` for stored (uncompressed) entries encrypted with WinZip AES. As with the CRC, the authentication code is only verified if the whole entry is read from start to end.
 
 # 1.12.1 [2026-10-14]
 
