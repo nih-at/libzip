@@ -367,7 +367,11 @@ static zip_int64_t compress_callback(zip_source_t *src, void *ud, void *data, zi
             st->comp_method = ZIP_CM_STORE;
             st->valid |= ZIP_STAT_COMP_METHOD;
             st->valid &= ~ZIP_STAT_COMP_SIZE;
-            if (ctx->end_of_stream) {
+            if (ctx->end_of_stream && !(st->valid & ZIP_STAT_SIZE)) {
+                /* Only fill in the size if the lower layer did not provide
+                   one.  Overwriting a size from the archive header with the
+                   actual decompressed size would hide a mismatch between
+                   the two from the CRC layer's length validation. */
                 st->size = ctx->size;
                 st->valid |= ZIP_STAT_SIZE;
             }
