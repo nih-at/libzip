@@ -54,6 +54,10 @@ void my_struct_fini(my_struct_t *s);
 
 If the same logic is needed in multiple places, consider creating a helper function instead of duplicating code. This promotes code reuse and maintainability.
 
+### Fix Underlying Issues, not Local Symptoms
+
+When encountering a bug or unexpected behavior, focus on identifying and fixing the root cause rather than applying fixes that only address the one occurrence of the problem.
+
 ## Public API
 
 ### Naming Conventions

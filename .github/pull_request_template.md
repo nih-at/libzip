@@ -4,6 +4,10 @@ Please read the [contribution guidelines](https://github.com/nih-at/libzip/blob/
 
 If you plan on a significant change, please open a [discussion](https://github.com/nih-at/libzip/discussions) to clarify the approach and details before implementing it.
 
+## Avoid Duplicates
+
+Check if there already exists a pull request or issue that addresses the same change. Duplicate submissions will be closed, since we don't have the resources to deal with them.
+
 ## Description
 Describe the change and the motivation behind it.
 
