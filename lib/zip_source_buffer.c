@@ -80,6 +80,7 @@ static void read_data_free(read_data_t *ctx, bool success);
     buffer_write
 */
 
+#define buffer_capacity(buffer) ((buffer)->fragment_offsets[(buffer)->nfragments])
 #define buffer_size(buffer) ((buffer)->size)
 
 static zip_int64_t buffer_at_eof(const buffer_t *buffer);
@@ -354,11 +355,6 @@ static zip_uint64_t buffer_fragment_offset(const buffer_t *buffer, zip_uint64_t 
 }
 
 
-static zip_uint64_t buffer_capacity(const buffer_t *buffer) {
-    return buffer_fragment_offset(buffer, buffer->nfragments);
-}
-
-
 /* Return a pointer to LENGTH bytes at OFFSET within fragment INDEX, or NULL if that range is not inside the fragment. */
 static zip_uint8_t *buffer_fragment_data(const buffer_t *buffer, zip_uint64_t index, zip_uint64_t offset, zip_uint64_t length) {
     const buffer_fragment_t *fragment = buffer_fragment(buffer, index);
@@ -427,7 +423,7 @@ static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t
             return NULL;
         }
         fragment--;
-        fragment_offset = offset - buffer_fragment_offset(buffer, fragment);
+        fragment_offset = buffer->fragments[fragment].length;
     }
 
     if ((source = buffer_fragment(buffer, fragment)) == NULL || fragment_offset > source->length) {
@@ -468,7 +464,6 @@ static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t
 }
 
 
-/* Return the index of the fragment containing OFFSET: the last fragment whose start is <= OFFSET. Returns 0 for a buffer without fragments. */
 static zip_uint64_t buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset) {
     zip_uint64_t low, high, mid;
 
@@ -476,17 +471,19 @@ static zip_uint64_t buffer_find_fragment(const buffer_t *buffer, zip_uint64_t of
         return 0;
     }
 
-    /* Invariant: buffer_fragment_offset(low) <= offset, and the result is in [low, high). Fragment 0 starts at 0. */
     low = 0;
-    high = buffer->nfragments;
+    high = buffer->nfragments - 1;
 
-    while (high - low > 1) {
-        mid = low + (high - low) / 2;
-        if (buffer_fragment_offset(buffer, mid) <= offset) {
-            low = mid;
+    while (low < high) {
+        mid = (high - low) / 2 + low;
+        if (buffer->fragment_offsets[mid] > offset) {
+            high = mid - 1;
+        }
+        else if (mid == buffer->nfragments || buffer->fragment_offsets[mid + 1] > offset) {
+            return mid;
         }
         else {
-            high = mid;
+            low = mid + 1;
         }
     }
 
