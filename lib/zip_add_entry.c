@@ -44,6 +44,7 @@ zip_int64_t _zip_add_entry(zip_t *za) {
 
     if (za->nentry + 1 >= za->nentry_alloc) {
         zip_uint64_t additional_entries = 2 * za->nentry_alloc;
+        zip_entry_t *entries;
 
         if (additional_entries < 16) {
             additional_entries = 16;
@@ -52,9 +53,10 @@ zip_int64_t _zip_add_entry(zip_t *za) {
             additional_entries = 1024;
         }
 
-        if (!ZIP_REALLOC(za->entry, za->nentry_alloc, additional_entries, &za->error)) {
+        if ((entries = ZIP_REALLOC(za->entry, za->nentry_alloc, additional_entries, &za->error)) == NULL) {
             return -1;
         }
+        za->entry = entries;
     }
 
     idx = za->nentry++;
