@@ -1,0 +1,30 @@
+# Commit an empty buffer, then grow it and seek to the logical end.
+program sourcesh
+return 0
+stdin
+create_buffer buffer 6162
+begin_write buffer
+commit_write buffer
+open buffer
+seek buffer 0
+at_eof buffer
+close buffer
+begin_write buffer
+seek_write buffer 0
+write buffer 010203
+seek_write buffer 0 end
+write buffer 04
+commit_write buffer
+open buffer
+read buffer 8
+at_eof buffer
+seek buffer -1 end
+read buffer 1
+close buffer
+end-of-inline-data
+stdout
+true
+01020304
+true
+04
+end-of-inline-data
