@@ -43,7 +43,7 @@
 
 struct buffer_fragment {
     zip_uint8_t *data;
-    zip_uint64_t end; /* exclusive end offset in the buffer */
+    zip_uint64_t end; /* offset one past the last byte in the fragment */
     bool free_data;   /* whether to free data when freeing fragment */
 };
 typedef struct buffer_fragment buffer_fragment_t;
@@ -57,7 +57,7 @@ struct buffer {
 
     zip_uint64_t size;             /* size of buffer */
     zip_uint64_t offset;           /* current offset in buffer */
-    zip_uint64_t current_fragment; /* fragment containing offset, or nfragments at capacity */
+    zip_uint64_t current_fragment; /* fragment containing offset, or nfragments if offset is past the last fragment */
 };
 
 typedef struct buffer buffer_t;
@@ -75,17 +75,26 @@ typedef struct read_data read_data_t;
 static read_data_t *read_data_new(void);
 static void read_data_free(read_data_t *ctx, bool success);
 
-/* TODO:
-    buffer_write
-*/
-
 #define buffer_capacity(buffer) ((buffer)->nfragments == 0 ? 0 : (buffer)->fragments[(buffer)->nfragments - 1].end)
+
+#define buffer_fragment_data(buffer, index) (buffer->fragments[(index)].data)
 #define buffer_fragment_start(buffer, index) ((index) == 0 ? 0 : (buffer)->fragments[(index) - 1].end)
+#define buffer_fragment_end(buffer, index) (buffer->fragments[(index)].end)
+#define buffer_fragment_length(buffer, index) (buffer_fragment_end(buffer, index) - buffer_fragment_start(buffer, index))
 #define buffer_size(buffer) ((buffer)->size)
 
 static zip_int64_t buffer_at_eof(const buffer_t *buffer);
 static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t length, zip_error_t *error);
-static bool buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset, zip_uint64_t *fragment);
+
+/**
+ * Find the fragment containing the byte at the given offset.
+ *
+ * @param buffer The buffer to search.
+ * @param offset The offset of the byte to find.
+ * @return The index of the fragment containing the byte, or buffer->nfragments if no such fragment exists.
+ */
+static zip_uint64_t buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset);
+
 static void buffer_free(buffer_t *buffer, bool success);
 static bool buffer_grow_fragments(buffer_t *buffer, zip_uint64_t capacity, zip_error_t *error);
 static bool buffer_is_fragment_shared(const buffer_t *buffer, zip_uint64_t fragment_index);
@@ -342,7 +351,7 @@ static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t
     }
 
     /* Find the last byte of the prefix, even when it ends on a boundary. */
-    if (offset > buffer->size || !buffer_find_fragment(buffer, offset - 1, &fragment)) {
+    if (offset > buffer->size || (fragment = buffer_find_fragment(buffer, offset - 1)) == buffer->nfragments) {
         zip_error_set(error, ZIP_ER_INVAL, 0);
         return NULL;
     }
@@ -351,7 +360,7 @@ static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t
         return NULL;
     }
 
-    waste = buffer->fragments[fragment].end - offset;
+    waste = buffer_fragment_end(buffer, fragment) - offset;
     if (waste > offset) {
         zip_error_set(error, ZIP_ER_OPNOTSUPP, 0);
         return NULL;
@@ -383,12 +392,11 @@ static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t
 }
 
 
-/* Set *fragment only if a fragment contains the byte at offset. */
-static bool buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset, zip_uint64_t *fragment) {
+static zip_uint64_t buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset) {
     zip_uint64_t low, high, mid;
 
     if (offset >= buffer_capacity(buffer)) {
-        return false;
+        return buffer->nfragments;
     }
 
     low = 0;
@@ -399,17 +407,15 @@ static bool buffer_find_fragment(const buffer_t *buffer, zip_uint64_t offset, zi
         if (buffer_fragment_start(buffer, mid) > offset) {
             high = mid - 1;
         }
-        else if (buffer->fragments[mid].end > offset) {
-            *fragment = mid;
-            return true;
+        else if (buffer_fragment_end(buffer, mid) > offset) {
+            return mid;
         }
         else {
             low = mid + 1;
         }
     }
 
-    *fragment = low;
-    return true;
+    return low;
 }
 
 
@@ -510,7 +516,7 @@ static zip_int64_t buffer_read(buffer_t *buffer, zip_uint8_t *data, zip_uint64_t
 
     length = ZIP_MIN(length, buffer->size - buffer->offset);
 
-    if (length == 0) {
+    if (length == 0 || buffer->current_fragment == buffer->nfragments) {
         return 0;
     }
     if (length > ZIP_INT64_MAX) {
@@ -522,13 +528,13 @@ static zip_int64_t buffer_read(buffer_t *buffer, zip_uint8_t *data, zip_uint64_t
     while (n < length) {
         zip_uint64_t position = buffer->offset + n;
         zip_uint64_t fragment_offset = position - buffer_fragment_start(buffer, i);
-        zip_uint64_t available = buffer->fragments[i].end - position;
+        zip_uint64_t available = buffer_fragment_end(buffer, i) - position;
         zip_uint64_t left = ZIP_MIN(length - n, available);
 #if ZIP_UINT64_MAX > SIZE_MAX
         left = ZIP_MIN(left, SIZE_MAX);
 #endif
 
-        (void)memcpy_s(data + n, (size_t)left, buffer->fragments[i].data + fragment_offset, (size_t)left);
+        (void)memcpy_s(data + n, (size_t)left, buffer_fragment_data(buffer, i) + fragment_offset, (size_t)left);
 
         if (left == available) {
             i++;
@@ -550,10 +556,7 @@ static int buffer_seek(buffer_t *buffer, void *data, zip_uint64_t len, zip_error
     }
 
     buffer->offset = (zip_uint64_t)new_offset;
-    if (!buffer_find_fragment(buffer, buffer->offset, &buffer->current_fragment)) {
-        /* At capacity, the next write will allocate a new fragment. */
-        buffer->current_fragment = buffer->nfragments;
-    }
+    buffer->current_fragment = buffer_find_fragment(buffer, buffer->offset);
     return 0;
 }
 
@@ -604,7 +607,7 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
     while (copied < length) {
         zip_uint64_t position = buffer->offset + copied;
         zip_uint64_t fragment_offset = position - buffer_fragment_start(buffer, i);
-        zip_uint64_t available = buffer->fragments[i].end - position;
+        zip_uint64_t available = buffer_fragment_end(buffer, i) - position;
         zip_uint64_t n = ZIP_MIN(length - copied, available);
 #if ZIP_UINT64_MAX > SIZE_MAX
         n = ZIP_MIN(n, SIZE_MAX);
@@ -613,7 +616,7 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
         if (!buffer_make_fragment_writable(buffer, i, error)) {
             return -1;
         }
-        (void)memcpy_s(buffer->fragments[i].data + fragment_offset, (size_t)n, data + copied, (size_t)n);
+        (void)memcpy_s(buffer_fragment_data(buffer, i) + fragment_offset, (size_t)n, data + copied, (size_t)n);
 
         if (n == available) {
             i++;
@@ -640,7 +643,7 @@ static bool buffer_is_fragment_shared(const buffer_t *buffer, zip_uint64_t fragm
         return false;
     }
 
-    return buffer->fragments[fragment_index].data == buffer->shared_buffer->fragments[fragment_index].data;
+    return buffer_fragment_data(buffer, fragment_index) == buffer_fragment_data(buffer->shared_buffer, fragment_index);
 }
 
 
@@ -652,7 +655,7 @@ static bool buffer_make_fragment_writable(buffer_t *buffer, zip_uint64_t fragmen
         return true;
     }
 
-    length = buffer->fragments[fragment_index].end - buffer_fragment_start(buffer, fragment_index);
+    length = buffer_fragment_length(buffer, fragment_index);
 #if ZIP_UINT64_MAX > SIZE_MAX
     if (length > SIZE_MAX) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
@@ -664,7 +667,7 @@ static bool buffer_make_fragment_writable(buffer_t *buffer, zip_uint64_t fragmen
         return false;
     }
 
-    (void)memcpy_s(new_data, (size_t)length, buffer->fragments[fragment_index].data, (size_t)length);
+    (void)memcpy_s(new_data, (size_t)length, buffer_fragment_data(buffer, fragment_index), (size_t)length);
 
     /* Since the fragment was shared, we don't need to free the old data. */
     buffer->fragments[fragment_index].data = new_data;
