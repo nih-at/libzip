@@ -602,6 +602,18 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
         }
     }
 
+    /* Allocate copies of all affected shared fragments before changing data. */
+    if (buffer->shared_buffer != NULL && length > 0) {
+        zip_uint64_t end = buffer->offset + length;
+        zip_uint64_t shared_fragments = ZIP_MIN(buffer->nfragments, buffer->shared_buffer->nfragments);
+
+        for (i = buffer->current_fragment; i < shared_fragments && buffer_fragment_start(buffer, i) < end; i++) {
+            if (buffer_fragment_end(buffer, i) > buffer->offset && !buffer_make_fragment_writable(buffer, i, error)) {
+                return -1;
+            }
+        }
+    }
+
     i = buffer->current_fragment;
     copied = 0;
     while (copied < length) {
@@ -613,9 +625,6 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
         n = ZIP_MIN(n, SIZE_MAX);
 #endif
 
-        if (!buffer_make_fragment_writable(buffer, i, error)) {
-            return -1;
-        }
         (void)memcpy_s(buffer_fragment_data(buffer, i) + fragment_offset, (size_t)n, data + copied, (size_t)n);
 
         if (n == available) {
