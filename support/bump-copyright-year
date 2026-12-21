@@ -1,0 +1,11 @@
+#!/bin/sh
+for i in "$@"
+do
+	end=$(git log "$i" | sed -En  "s/Date:.* (20[0-9][0-9]) .*/\1/p" | head -1)
+	start=$(sed -nE "s,.*Copyright .C. ([12][0-9][0-9][0-9])[ ,-].*Dieter Baron and Thomas Klausner,\1,p" "$i" | head -1)
+#	echo $i $start $end
+	if [ "X$start" != "X" ] && [ "X$end" != "X" ] && [ "X$start" != "X$end" ]
+	then
+		sed -E "s,(Copyright \(C\) )([12][0-9][0-9][0-9])[ ,-].*(Dieter Baron and Thomas Klausner),\1$start-$end \3," "$i" > "$i".new && mv "$i".new "$i"
+	fi
+done
