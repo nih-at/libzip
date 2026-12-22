@@ -51,41 +51,15 @@ argument_definition_t add_arguments[] = {
 
 option_definition_t add_options[] = {
     ENCODING_FLAGS_OPTIONS,
-    {'d', "data", NULL, ""}
 };
 /* clang-format on */
 
 bool add_implementation(invocation_t *invocation, error_message_t *error_message) {
     zip_source_t *source;
-    bool is_data = invocation_get_option(invocation, 'd');
     zip_uint64_t start = invocation->arguments[ARGUMENT_START].u64;
     zip_int64_t len = invocation->arguments[ARGUMENT_LENGTH].i64;
 
-
-    if (is_data) {
-        const char *data = invocation->arguments[ARGUMENT_FILE].string;
-        size_t data_length = strlen(data);
-        if (start > data_length) {
-            if (error_message) {
-                error_message_set_format(error_message, "start offset out of range: '%" PRIu64 "'", start);
-            }
-            return false;
-        }
-        if (len < 0) {
-            len = data_length - start;
-        }
-        else if (start + len > data_length) {
-            if (error_message) {
-                error_message_set_format(error_message, "length out of range: '%" PRId64 "'", len);
-            }
-            return false;
-        }
-        source = zip_source_buffer(archive, data + start, len, 0);
-    }
-    else {
-        source = zip_source_file(archive, invocation->arguments[ARGUMENT_FILE].string, start, len);
-    }
-    if (source == NULL) {
+    if ((source = zip_source_file(archive, invocation->arguments[ARGUMENT_FILE].string, start, len)) == NULL) {
         if (error_message) {
             error_message_set_format(error_message, "can't create zip source: '%s'", zip_strerror(archive));
         }
