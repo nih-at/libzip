@@ -63,6 +63,10 @@ release_date = "October 14, 2026"
 url_prefix = "https://libzip.org/download/"
 [project.markdown_extensions.nih.man_pages]
 path = ["man"]
+[project.markdown_extensions.nih.rewrite_links]
+rules = {
+  "blob/main/docs/" = "/"
+}
 [project.markdown_extensions.pymdownx.details]
 [project.markdown_extensions.pymdownx.emoji]
 emoji_index = "zensical.extensions.emoji.twemoji"
