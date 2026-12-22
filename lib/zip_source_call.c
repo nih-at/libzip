@@ -55,6 +55,12 @@ zip_int64_t _zip_source_call(zip_source_t *src, void *data, zip_uint64_t length,
             _zip_source_get_error(src);
         }
     }
+    else if ((command == ZIP_SOURCE_READ || command == ZIP_SOURCE_WRITE) && (zip_uint64_t)ret > length) {
+        /* A callback must not claim to have transferred more data than the buffer holds;
+           callers use the return value as a byte count for that buffer. */
+        zip_error_set(&src->error, ZIP_ER_INVAL, 0);
+        return -1;
+    }
 
     return ret;
 }
