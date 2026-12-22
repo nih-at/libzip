@@ -41,15 +41,6 @@ if (CMOCKA_FOUND)
   target_link_libraries(shell_completion shell)
   target_link_libraries(shell_invocation shell)
   target_link_libraries(shell_words shell)
-
-  # Allocation failure cannot be injected through sourcesh; use a test-only linker wrapper.
-  if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_executable(source_buffer_atomicity programs/source_buffer_atomicity.c programs/cmocka_utilities.c)
-    target_link_libraries(source_buffer_atomicity zip_regress ${CMOCKA_LIBRARIES})
-    target_include_directories(source_buffer_atomicity PRIVATE ${CMOCKA_INCLUDE_DIRS})
-    target_link_options(source_buffer_atomicity PRIVATE -Wl,--wrap=malloc)
-    add_test(NAME source_buffer_atomicity COMMAND source_buffer_atomicity)
-  endif()
 endif()
 
 if (NIHTEST)

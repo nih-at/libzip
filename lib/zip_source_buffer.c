@@ -608,7 +608,7 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
         zip_uint64_t shared_fragments = ZIP_MIN(buffer->nfragments, buffer->shared_buffer->nfragments);
 
         for (i = buffer->current_fragment; i < shared_fragments && buffer_fragment_start(buffer, i) < end; i++) {
-            if (buffer_fragment_end(buffer, i) > buffer->offset && !buffer_make_fragment_writable(buffer, i, error)) {
+            if (!buffer_make_fragment_writable(buffer, i, error)) {
                 return -1;
             }
         }
