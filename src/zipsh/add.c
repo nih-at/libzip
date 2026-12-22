@@ -31,6 +31,7 @@
 */
 
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "zip.h"
@@ -65,6 +66,8 @@ bool add_implementation(invocation_t *invocation, error_message_t *error_message
     if (is_data) {
         const char *data = invocation->arguments[ARGUMENT_FILE].string;
         size_t data_length = strlen(data);
+        char *copy = NULL;
+
         if (start > data_length) {
             if (error_message) {
                 error_message_set_format(error_message, "start offset out of range: '%" PRIu64 "'", start);
@@ -80,7 +83,19 @@ bool add_implementation(invocation_t *invocation, error_message_t *error_message
             }
             return false;
         }
-        source = zip_source_buffer(archive, data + start, len, 0);
+        if (len > 0) {
+            if ((copy = (char *)malloc((size_t)len)) == NULL) {
+                if (error_message) {
+                    error_message_set(error_message, "can't allocate memory");
+                }
+                return false;
+            }
+            (void)memcpy(copy, data + start, (size_t)len);
+        }
+        source = zip_source_buffer(archive, copy, (zip_uint64_t)len, copy != NULL);
+        if (source == NULL) {
+            free(copy);
+        }
     }
     else {
         source = zip_source_file(archive, invocation->arguments[ARGUMENT_FILE].string, start, len);

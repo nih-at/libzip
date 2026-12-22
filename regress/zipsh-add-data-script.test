@@ -1,0 +1,12 @@
+# add -d in script mode must copy data out of the transient words buffer
+return 0
+arguments testadddata.zip
+file testadddata.zip {} testadddata.zip
+stdout
+hello
+end-of-inline-data
+stdin
+add -d testfile.txt "hello\n"
+list "AAAAAAAAAAAAAAAAAAAA\n"
+cat testfile.txt
+end-of-inline-data
