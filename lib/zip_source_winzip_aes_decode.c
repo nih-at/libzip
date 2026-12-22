@@ -123,7 +123,7 @@ static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), header, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
         return -1;
     }
-    password_ok = memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) == 0;
+    password_ok = _zip_crypto_memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) == 0;
     _zip_crypto_clear(password_verification, sizeof(password_verification));
 
     if (!password_ok) {
@@ -164,7 +164,7 @@ static void verify_hmac(zip_source_t *src, struct winzip_aes *ctx) {
         return;
     }
 
-    hmac_ok = memcmp(from_file, computed, HMAC_LENGTH) == 0;
+    hmac_ok = _zip_crypto_memcmp(from_file, computed, HMAC_LENGTH) == 0;
     _zip_crypto_clear(computed, sizeof(computed));
 
     if (!hmac_ok) {

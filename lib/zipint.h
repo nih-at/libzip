@@ -539,6 +539,7 @@ void _zip_crypto_clear(void *b, size_t l);
 #endif
 #endif
 void _zip_crypto_free_string(char *password);
+int _zip_crypto_memcmp(const void *a, const void *b, size_t len);
 
 
 zip_int64_t _zip_add_entry(zip_t *);

@@ -88,6 +88,10 @@ bool _zip_crypto_pbkdf2(const zip_uint8_t *key, zip_uint64_t key_length, const z
     BCRYPT_ALG_HANDLE hAlgorithm = NULL;
     bool result;
 
+    if (key_length > ULONG_MAX) {
+        return false;
+    }
+
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&hAlgorithm, BCRYPT_SHA1_ALGORITHM, NULL, BCRYPT_ALG_HANDLE_HMAC_FLAG))) {
         return false;
     }
@@ -118,20 +122,33 @@ typedef struct {
 static void hmacFree(PRF_CTX *pContext) {
     if (pContext->hOuterHash) {
         BCryptDestroyHash(pContext->hOuterHash);
+        pContext->hOuterHash = NULL;
     }
     if (pContext->hInnerHash) {
         BCryptDestroyHash(pContext->hInnerHash);
+        pContext->hInnerHash = NULL;
     }
-    free(pContext->pbOuterHash);
-    free(pContext->pbInnerHash);
+    if (pContext->pbOuterHash) {
+        _zip_crypto_clear(pContext->pbOuterHash, pContext->cbHashObject);
+        free(pContext->pbOuterHash);
+        pContext->pbOuterHash = NULL;
+    }
+    if (pContext->pbInnerHash) {
+        _zip_crypto_clear(pContext->pbInnerHash, pContext->cbHashObject);
+        free(pContext->pbInnerHash);
+        pContext->pbInnerHash = NULL;
+    }
     if (pContext->hAlgorithm) {
         BCryptCloseAlgorithmProvider(pContext->hAlgorithm, 0);
+        pContext->hAlgorithm = NULL;
     }
+    pContext->cbHashObject = 0;
 }
 
 static BOOL hmacPrecomputeDigest(BCRYPT_HASH_HANDLE hHash, PUCHAR pbPassword, DWORD cbPassword, BYTE mask) {
     BYTE buffer[BLOCK_SIZE];
     DWORD i;
+    BOOL ok;
 
     if (cbPassword > BLOCK_SIZE) {
         return FALSE;
@@ -140,10 +157,12 @@ static BOOL hmacPrecomputeDigest(BCRYPT_HASH_HANDLE hHash, PUCHAR pbPassword, DW
     memset(buffer, mask, sizeof(buffer));
 
     for (i = 0; i < cbPassword; ++i) {
-        buffer[i] = (char)(pbPassword[i] ^ mask);
+        buffer[i] = (BYTE)(pbPassword[i] ^ mask);
     }
 
-    return BCRYPT_SUCCESS(BCryptHashData(hHash, buffer, sizeof(buffer), 0));
+    ok = BCRYPT_SUCCESS(BCryptHashData(hHash, buffer, sizeof(buffer), 0));
+    _zip_crypto_clear(buffer, sizeof(buffer));
+    return ok;
 }
 
 static BOOL hmacInit(PRF_CTX *pContext, PUCHAR pbPassword, DWORD cbPassword) {
@@ -157,16 +176,18 @@ static BOOL hmacInit(PRF_CTX *pContext, PUCHAR pbPassword, DWORD cbPassword) {
 
     if (cbPassword > BLOCK_SIZE) {
         BCRYPT_HASH_HANDLE hHash = NULL;
+        DWORD cbHashLength = 0;
         PUCHAR pbHashObject = malloc(pContext->cbHashObject);
         if (pbHashObject == NULL) {
             goto hmacInit_end;
         }
 
-        bStatus = BCRYPT_SUCCESS(BCryptCreateHash(pContext->hAlgorithm, &hHash, pbHashObject, pContext->cbHashObject, NULL, 0, 0)) && BCRYPT_SUCCESS(BCryptHashData(hHash, pbPassword, cbPassword, 0)) && BCRYPT_SUCCESS(BCryptGetProperty(hHash, BCRYPT_HASH_LENGTH, (PUCHAR)&cbPassword, sizeof(cbPassword), &cbResult, 0)) && BCRYPT_SUCCESS(BCryptFinishHash(hHash, key, cbPassword, 0));
+        bStatus = BCRYPT_SUCCESS(BCryptCreateHash(pContext->hAlgorithm, &hHash, pbHashObject, pContext->cbHashObject, NULL, 0, 0)) && BCRYPT_SUCCESS(BCryptHashData(hHash, pbPassword, cbPassword, 0)) && BCRYPT_SUCCESS(BCryptGetProperty(hHash, BCRYPT_HASH_LENGTH, (PUCHAR)&cbHashLength, sizeof(cbHashLength), &cbResult, 0)) && cbHashLength == DIGEST_SIZE && BCRYPT_SUCCESS(BCryptFinishHash(hHash, key, cbHashLength, 0));
 
         if (hHash) {
             BCryptDestroyHash(hHash);
         }
+        _zip_crypto_clear(pbHashObject, pContext->cbHashObject);
         free(pbHashObject);
 
         if (!bStatus) {
@@ -174,11 +195,13 @@ static BOOL hmacInit(PRF_CTX *pContext, PUCHAR pbPassword, DWORD cbPassword) {
         }
 
         pbPassword = key;
+        cbPassword = cbHashLength;
     }
 
     bStatus = hmacPrecomputeDigest(pContext->hInnerHash, pbPassword, cbPassword, 0x36) && hmacPrecomputeDigest(pContext->hOuterHash, pbPassword, cbPassword, 0x5C);
 
 hmacInit_end:
+    _zip_crypto_clear(key, sizeof(key));
 
     if (bStatus == FALSE) {
         hmacFree(pContext);
@@ -202,6 +225,7 @@ static BOOL hmacCalculateInternal(BCRYPT_HASH_HANDLE hHashTemplate, PUCHAR pbDat
         BCryptDestroyHash(hHash);
     }
 
+    _zip_crypto_clear(pbHashObject, cbHashObject);
     free(pbHashObject);
 
     return success;
@@ -220,20 +244,22 @@ static void myxor(LPBYTE ptr1, LPBYTE ptr2, DWORD dwLen) {
     }
 }
 
-BOOL pbkdf2(PUCHAR pbPassword, ULONG cbPassword, PUCHAR pbSalt, ULONG cbSalt, DWORD cIterations, PUCHAR pbDerivedKey, ULONG cbDerivedKey) {
+static BOOL pbkdf2(PUCHAR pbPassword, ULONG cbPassword, PUCHAR pbSalt, ULONG cbSalt, DWORD cIterations, PUCHAR pbDerivedKey, ULONG cbDerivedKey) {
     BOOL bStatus = FALSE;
     DWORD l, r, dwULen, i, j;
     BYTE Ti[DIGEST_SIZE];
     BYTE V[DIGEST_SIZE];
-    LPBYTE U = malloc(max((cbSalt + 4), DIGEST_SIZE));
+    ULONG uAllocSize;
+    LPBYTE U;
     PRF_CTX prfCtx = {0};
 
-    if (U == NULL) {
+    if (pbPassword == NULL || cbPassword == 0 || pbSalt == NULL || cbSalt == 0 || cbSalt > ULONG_MAX - 4 || cIterations == 0 || pbDerivedKey == NULL || cbDerivedKey == 0) {
         return FALSE;
     }
 
-    if (pbPassword == NULL || cbPassword == 0 || pbSalt == NULL || cbSalt == 0 || cIterations == 0 || pbDerivedKey == NULL || cbDerivedKey == 0) {
-        free(U);
+    uAllocSize = max((cbSalt + 4), DIGEST_SIZE);
+    U = malloc(uAllocSize);
+    if (U == NULL) {
         return FALSE;
     }
 
@@ -282,6 +308,9 @@ BOOL pbkdf2(PUCHAR pbPassword, ULONG cbPassword, PUCHAR pbSalt, ULONG cbSalt, DW
 PBKDF2_end:
 
     hmacFree(&prfCtx);
+    _zip_crypto_clear(Ti, sizeof(Ti));
+    _zip_crypto_clear(V, sizeof(V));
+    _zip_crypto_clear(U, uAllocSize);
     free(U);
     return bStatus;
 }
@@ -313,16 +342,19 @@ _zip_crypto_aes_t *_zip_crypto_aes_new(const zip_uint8_t *key, zip_uint16_t key_
 
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&aes->hAlgorithm, BCRYPT_AES_ALGORITHM, NULL, 0))) {
         _zip_crypto_aes_free(aes);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
     if (!BCRYPT_SUCCESS(BCryptSetProperty(aes->hAlgorithm, BCRYPT_CHAINING_MODE, (PUCHAR)BCRYPT_CHAIN_MODE_ECB, sizeof(BCRYPT_CHAIN_MODE_ECB), 0))) {
         _zip_crypto_aes_free(aes);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
     if (!BCRYPT_SUCCESS(BCryptGetProperty(aes->hAlgorithm, BCRYPT_OBJECT_LENGTH, (PUCHAR)&aes->cbKeyObject, sizeof(aes->cbKeyObject), &cbResult, 0))) {
         _zip_crypto_aes_free(aes);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
@@ -335,6 +367,7 @@ _zip_crypto_aes_t *_zip_crypto_aes_new(const zip_uint8_t *key, zip_uint16_t key_
 
     if (!BCRYPT_SUCCESS(BCryptGenerateSymmetricKey(aes->hAlgorithm, &aes->hKey, aes->pbKeyObject, aes->cbKeyObject, (PUCHAR)key, key_length, 0))) {
         _zip_crypto_aes_free(aes);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
@@ -351,6 +384,7 @@ void _zip_crypto_aes_free(_zip_crypto_aes_t *aes) {
     }
 
     if (aes->pbKeyObject != NULL) {
+        _zip_crypto_clear(aes->pbKeyObject, aes->cbKeyObject);
         free(aes->pbKeyObject);
     }
 
@@ -362,9 +396,9 @@ void _zip_crypto_aes_free(_zip_crypto_aes_t *aes) {
 }
 
 bool _zip_crypto_aes_encrypt_block(_zip_crypto_aes_t *aes, const zip_uint8_t *in, zip_uint8_t *out) {
-    ULONG cbResult;
+    ULONG cbResult = 0;
     NTSTATUS status = BCryptEncrypt(aes->hKey, (PUCHAR)in, ZIP_CRYPTO_AES_BLOCK_LENGTH, NULL, NULL, 0, (PUCHAR)out, ZIP_CRYPTO_AES_BLOCK_LENGTH, &cbResult, 0);
-    return BCRYPT_SUCCESS(status);
+    return BCRYPT_SUCCESS(status) && cbResult == ZIP_CRYPTO_AES_BLOCK_LENGTH;
 }
 
 struct _zip_crypto_hmac_s {
@@ -373,7 +407,6 @@ struct _zip_crypto_hmac_s {
     DWORD cbHashObject;
     PUCHAR pbHashObject;
     DWORD cbHash;
-    PUCHAR pbHash;
 };
 
 /* https://code.msdn.microsoft.com/windowsdesktop/Hmac-Computation-Sample-11fe8ec1/sourcecode?fileId=42820&pathId=283874677 */
@@ -398,12 +431,14 @@ _zip_crypto_hmac_t *_zip_crypto_hmac_new(const zip_uint8_t *secret, zip_uint64_t
     status = BCryptOpenAlgorithmProvider(&hmac->hAlgorithm, BCRYPT_SHA1_ALGORITHM, NULL, BCRYPT_ALG_HANDLE_HMAC_FLAG);
     if (!BCRYPT_SUCCESS(status)) {
         _zip_crypto_hmac_free(hmac);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
     status = BCryptGetProperty(hmac->hAlgorithm, BCRYPT_OBJECT_LENGTH, (PUCHAR)&hmac->cbHashObject, sizeof(hmac->cbHashObject), &cbResult, 0);
     if (!BCRYPT_SUCCESS(status)) {
         _zip_crypto_hmac_free(hmac);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
@@ -415,21 +450,16 @@ _zip_crypto_hmac_t *_zip_crypto_hmac_new(const zip_uint8_t *secret, zip_uint64_t
     }
 
     status = BCryptGetProperty(hmac->hAlgorithm, BCRYPT_HASH_LENGTH, (PUCHAR)&hmac->cbHash, sizeof(hmac->cbHash), &cbResult, 0);
-    if (!BCRYPT_SUCCESS(status)) {
+    if (!BCRYPT_SUCCESS(status) || hmac->cbHash != ZIP_CRYPTO_SHA1_LENGTH) {
         _zip_crypto_hmac_free(hmac);
-        return NULL;
-    }
-
-    hmac->pbHash = malloc(hmac->cbHash);
-    if (hmac->pbHash == NULL) {
-        _zip_crypto_hmac_free(hmac);
-        zip_error_set(error, ZIP_ER_MEMORY, 0);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
     status = BCryptCreateHash(hmac->hAlgorithm, &hmac->hHash, hmac->pbHashObject, hmac->cbHashObject, (PUCHAR)secret, (ULONG)secret_length, 0);
     if (!BCRYPT_SUCCESS(status)) {
         _zip_crypto_hmac_free(hmac);
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
         return NULL;
     }
 
@@ -445,11 +475,8 @@ void _zip_crypto_hmac_free(_zip_crypto_hmac_t *hmac) {
         BCryptDestroyHash(hmac->hHash);
     }
 
-    if (hmac->pbHash != NULL) {
-        free(hmac->pbHash);
-    }
-
     if (hmac->pbHashObject != NULL) {
+        _zip_crypto_clear(hmac->pbHashObject, hmac->cbHashObject);
         free(hmac->pbHashObject);
     }
 
