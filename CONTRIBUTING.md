@@ -6,7 +6,7 @@ libzip is our hobby project and we work on it in our free time. With the rise of
 
 libzip is developed in the open on GitHub. We use GitHub issues to track bugs and feature requests, and pull requests for code contributions. Before starting a contribution, please check the existing issues and discussions to avoid duplication. Also, please follow the [coding guidelines](https://libzip.org/explanations/coding/).
 
-Avoid submissions that are covered by the list of [rejected proposals](blob/main/docs/development/explanations/rejected.md).
+Avoid submissions that are covered by the list of [rejected proposals](docs/development/explanations/rejected.md).
 
 
 ## Ways to Get in Touch
