@@ -1,0 +1,81 @@
+# Reject truncated, empty, and malformed-header LZMA/XZ streams and reset state on reopen.
+program sourcesh
+features HAVE_LIBLZMA
+return 1
+file compress-lzma.zip compress-lzma.zip
+file testfile-lzma.zip testfile-lzma.zip
+file testfile-xz.zip testfile-xz.zip
+stdin
+create_zip_file l_trunc compress-lzma.zip truncated-lzma
+open l_trunc
+read l_trunc 100
+read l_trunc 100
+close l_trunc
+create_zip_file l_empty compress-lzma.zip empty-lzma
+open l_empty
+read l_empty 100
+close l_empty
+create_zip_file l_bad compress-lzma.zip bad-lzma-header
+open l_bad
+read l_bad 100
+close l_bad
+create_zip_file x_trunc compress-lzma.zip truncated-xz
+open x_trunc
+read x_trunc 100
+read x_trunc 100
+close x_trunc
+create_zip_file x_empty compress-lzma.zip empty-xz
+open x_empty
+read x_empty 100
+close x_empty
+create_zip_file l_valid testfile-lzma.zip abac-repeat.txt
+open l_valid
+read l_valid 100
+read l_valid 100
+at_eof l_valid
+close l_valid
+open l_valid
+read l_valid 100
+read l_valid 100
+at_eof l_valid
+close l_valid
+create_zip_file x_valid testfile-xz.zip abac-repeat.txt
+open x_valid
+read x_valid 100
+read x_valid 100
+at_eof x_valid
+close x_valid
+open x_valid
+read x_valid 100
+read x_valid 100
+at_eof x_valid
+close x_valid
+end-of-inline-data
+stdout
+68656c6c6f20776f726c640a
+68656c6c6f20776f726c640a
+61616161616161616161616161610d0a62626262626262626262626262620d0a61616161616161616161616161610d0a63636363636363636363636363630d0a
+
+true
+61616161616161616161616161610d0a62626262626262626262626262620d0a61616161616161616161616161610d0a63636363636363636363636363630d0a
+
+true
+61616161616161616161616161610d0a62626262626262626262626262620d0a61616161616161616161616161610d0a63636363636363636363636363630d0a
+
+true
+61616161616161616161616161610d0a62626262626262626262626262620d0a61616161616161616161616161610d0a63636363636363636363636363630d0a
+
+true
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Compressed data invalid
+*stdin*:5: close: can't close source: Compressed data invalid
+*stdin*:8: read: can't read from source: Compressed data invalid
+*stdin*:9: close: can't close source: Compressed data invalid
+*stdin*:12: read: can't read from source: Compressed data invalid
+*stdin*:13: close: can't close source: Compressed data invalid
+*stdin*:17: read: can't read from source: Compressed data invalid
+*stdin*:18: close: can't close source: Compressed data invalid
+*stdin*:21: read: can't read from source: Compressed data invalid
+*stdin*:22: close: can't close source: Compressed data invalid
+end-of-inline-data
