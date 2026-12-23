@@ -1,0 +1,17 @@
+# filep source with start 0 rewinds on re-open
+program sourcesh
+return 0
+file test.zip test.zip
+stdin
+create_filep file test.zip
+open file
+read file 4
+close file
+open file
+read file 4
+close file
+end-of-inline-data
+stdout
+504b0304
+504b0304
+end-of-inline-data

@@ -58,6 +58,7 @@ struct zip_source_file_context {
     zip_error_t stat_error;           /* error returned for stat */
     zip_uint64_t start;               /* start offset of data to read */
     zip_uint64_t len;                 /* length of the file, 0 for up to EOF */
+    bool len_known;                   /* whether len is the exact length (which may be 0) */
     zip_uint64_t offset;              /* current offset relative to start (0 is beginning of part we read) */
 
     /* writing */

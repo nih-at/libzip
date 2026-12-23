@@ -106,6 +106,7 @@ if (NIHTEST)
     programs/sourcesh/commit_write.c
     programs/sourcesh/create_buffer.c
     programs/sourcesh/create_file.c
+    programs/sourcesh/create_filep.c
     programs/sourcesh/create_hole.c
     programs/sourcesh/create_nul.c
     programs/sourcesh/create_window.c

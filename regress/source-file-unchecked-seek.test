@@ -1,0 +1,19 @@
+# ZIP_LENGTH_UNCHECKED file source is seekable within the current file size
+program sourcesh
+return 0
+file test.zip test.zip
+stdin
+create_file file test.zip 0 -2
+open file
+seek file 2
+tell file
+read file 4
+seek file -2 end
+tell file
+close file
+end-of-inline-data
+stdout
+2
+03040a00
+410
+end-of-inline-data

@@ -111,6 +111,7 @@ zip_source_t *zip_source_file_common_new(const char *fname, void *file, zip_uint
     ctx->close_file = false; /* Avoid closing the file on error returns. */
     ctx->start = start;
     ctx->len = length;
+    ctx->len_known = len > 0;
     if (st) {
         (void)memcpy_s(&ctx->st, sizeof(ctx->st), st, sizeof(*st));
         ctx->st.name = NULL;
@@ -160,6 +161,7 @@ zip_source_t *zip_source_file_common_new(const char *fname, void *file, zip_uint
             if (ctx->len == 0) {
                 if (len != ZIP_LENGTH_UNCHECKED) {
                     ctx->len = sb.size - ctx->start;
+                    ctx->len_known = true;
                     ctx->st.size = ctx->len;
                     ctx->st.valid |= ZIP_STAT_SIZE;
                 }
@@ -171,7 +173,7 @@ zip_source_t *zip_source_file_common_new(const char *fname, void *file, zip_uint
             }
         }
 
-        if (ctx->st.valid & ZIP_STAT_SIZE) {
+        if (ctx->len_known) {
             ctx->supports |= ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_AT_EOF);
         }
 
@@ -208,7 +210,7 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
 
     case ZIP_SOURCE_AT_EOF:
         /* We only advertise support for ZIP_SOURCE_AT_EOF if ctx->len is valid. */
-        return ctx->offset == ctx->len;
+        return ctx->offset >= ctx->len;
 
     case ZIP_SOURCE_BEGIN_WRITE: {
         zip_int64_t ret;
@@ -272,9 +274,16 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
             }
         }
 
-        if (ctx->start > 0) { /* TODO: rewind on re-open */
+        if (ctx->start > 0 || (ctx->fname == NULL && (ctx->supports & ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_SEEK)) != 0)) {
+            /* Seek to the start of the window. For a named file this is only
+               needed for a non-zero start, since it was just opened; for a
+               file passed in by the caller, it also rewinds on re-open. */
             if (ctx->ops->seek(ctx, ctx->f, (zip_int64_t)ctx->start, SEEK_SET) == false) {
-                /* TODO: skip by reading */
+                if (ctx->fname) {
+                    ctx->ops->close(ctx);
+                    ctx->f = NULL;
+                }
+                ctx->offset = 0;
                 return -1;
             }
         }
@@ -285,8 +294,8 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
         zip_int64_t i;
         zip_uint64_t n;
 
-        if (ctx->len > 0) {
-            n = ZIP_MIN(ctx->len - ctx->offset, len);
+        if (ctx->len_known) {
+            n = ctx->offset >= ctx->len ? 0 : ZIP_MIN(ctx->len - ctx->offset, len);
         }
         else {
             n = len;
@@ -312,7 +321,23 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
         return 0;
 
     case ZIP_SOURCE_SEEK: {
-        zip_int64_t new_offset = zip_source_seek_compute_offset(ctx->offset, ctx->len, data, len, &ctx->error);
+        zip_uint64_t length = ctx->len;
+        zip_int64_t new_offset;
+
+        if (!ctx->len_known) {
+            /* The length was not known when the source was created
+               (ZIP_LENGTH_UNCHECKED), so determine the current length. */
+            zip_source_file_stat_t sb;
+
+            zip_source_file_stat_init(&sb);
+            if (!ctx->ops->stat(ctx, &sb) || !sb.exists || !sb.regular_file || sb.size < ctx->start) {
+                zip_error_set(&ctx->error, ZIP_ER_SEEK, EINVAL);
+                return -1;
+            }
+            length = sb.size - ctx->start;
+        }
+
+        new_offset = zip_source_seek_compute_offset(ctx->offset, length, data, len, &ctx->error);
 
         if (new_offset < 0) {
             return -1;
@@ -324,11 +349,10 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
             return -1;
         }
 
-        ctx->offset = (zip_uint64_t)new_offset;
-
-        if (ctx->ops->seek(ctx, ctx->f, (zip_int64_t)(ctx->offset + ctx->start), SEEK_SET) == false) {
+        if (ctx->ops->seek(ctx, ctx->f, (zip_int64_t)((zip_uint64_t)new_offset + ctx->start), SEEK_SET) == false) {
             return -1;
         }
+        ctx->offset = (zip_uint64_t)new_offset;
         return 0;
     }
 
@@ -395,6 +419,7 @@ zip_source_file_context_t *zip_source_file_context_new(zip_source_file_operation
     zip_error_init(&ctx->stat_error);
     ctx->start = 0;
     ctx->len = 0;
+    ctx->len_known = false;
     ctx->offset = 0;
     ctx->tmpname = NULL;
     ctx->fout = NULL;
