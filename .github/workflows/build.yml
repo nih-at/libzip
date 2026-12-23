@@ -25,6 +25,9 @@ jobs:
               -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
               -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
             name_extra: " sanitizers"
+          - os: ubuntu-latest
+            cmake_extra: "-DENABLE_OPENSSL=OFF -DENABLE_COMMONCRYPTO=OFF -DENABLE_WINDOWS_CRYPTO=OFF -DENABLE_GNUTLS=ON"
+            name_extra: " GnuTLS"
     steps:
       - name: checkout
         uses: actions/checkout@v6
@@ -38,7 +41,11 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y bzip2 libbz2-dev libzstd-dev liblzma-dev libreadline-dev libcmocka-dev
+          sudo apt-get install -y bzip2 libbz2-dev libzstd-dev liblzma-dev libreadline-dev libcmocka-dev libssl-dev
+
+      - name: install GnuTLS and Nettle
+        if: ${{ matrix.name_extra == ' GnuTLS' }}
+        run: sudo apt-get install -y libgnutls28-dev nettle-dev
 
       - name: install dependencies (macOS)
         if: ${{ runner.os == 'macOS' }}
@@ -64,13 +71,13 @@ jobs:
         if: ${{ runner.os != 'Windows' }}
         working-directory: ${{runner.workspace}}/build
         run: |
-          cmake ${{ matrix.cmake_extra }} -DREQUIRE_ALL_TESTS=ON ${{github.workspace}}
+          cmake ${{ matrix.cmake_extra }} -DREQUIRE_ALL_TESTS=ON -DREQUIRE_CRYPTO=ON ${{github.workspace}}
 
       - name: configure (Windows)
         if: ${{ runner.os == 'Windows' }}
         working-directory: ${{runner.workspace}}/build
         run: |
-          cmake ${{ matrix.cmake_extra }} -DREQUIRE_ALL_TESTS=ON -DCMAKE_TOOLCHAIN_FILE=${{env.VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake ${{github.workspace}}
+          cmake ${{ matrix.cmake_extra }} -DREQUIRE_ALL_TESTS=ON -DREQUIRE_CRYPTO=ON -DCMAKE_TOOLCHAIN_FILE=${{env.VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake ${{github.workspace}}
 
       - name: build
         working-directory: ${{runner.workspace}}/build

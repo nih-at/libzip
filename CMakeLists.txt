@@ -31,6 +31,7 @@ option(ENABLE_COVERAGE "Enable code coverage reporting of test suite" OFF)
 option(LIMIT_LZMA_WINDOW "Set limit for LZMA window size. Without a limit, LZMA compression can use up to 4GiB of memory" OFF)
 
 option(REQUIRE_ALL_TESTS "Require all test dependencies to be available" OFF)
+option(REQUIRE_CRYPTO "Require a cryptographic backend for encryption support" OFF)
 
 option(BUILD_TOOLS "Build tools in the src directory (zipcmp, zipmerge, ziptool)" ON)
 option(BUILD_REGRESS "Build regression tests" ON)
@@ -356,21 +357,25 @@ if (BUILD_TOOLS)
 endif()
 
 
-if (COMMONCRYPTO_FOUND)
+# Detection results can survive reconfiguration in the CMake cache.
+# Honor the current ENABLE_* options when selecting the backend.
+if (ENABLE_COMMONCRYPTO AND COMMONCRYPTO_FOUND)
   set(HAVE_CRYPTO 1)
   set(HAVE_COMMONCRYPTO 1)
-elseif (WINDOWS_CRYPTO_FOUND)
+elseif (ENABLE_WINDOWS_CRYPTO AND WINDOWS_CRYPTO_FOUND)
   set(HAVE_CRYPTO 1)
   set(HAVE_WINDOWS_CRYPTO 1)
-elseif (OPENSSL_FOUND)
+elseif (ENABLE_OPENSSL AND OPENSSL_FOUND)
   set(HAVE_CRYPTO 1)
   set(HAVE_OPENSSL 1)
-elseif (GNUTLS_FOUND AND NETTLE_FOUND)
+elseif (ENABLE_GNUTLS AND GNUTLS_FOUND AND NETTLE_FOUND)
   set(HAVE_CRYPTO 1)
   set(HAVE_GNUTLS 1)
 endif()
 
-if ((ENABLE_COMMONCRYPTO OR ENABLE_GNUTLS OR ENABLE_OPENSSL OR ENABLE_WINDOWS_CRYPTO) AND NOT HAVE_CRYPTO)
+if (REQUIRE_CRYPTO AND NOT HAVE_CRYPTO)
+  message(FATAL_ERROR "-- REQUIRE_CRYPTO is ON, but no cryptographic backend is available")
+elseif ((ENABLE_COMMONCRYPTO OR ENABLE_GNUTLS OR ENABLE_OPENSSL OR ENABLE_WINDOWS_CRYPTO) AND NOT HAVE_CRYPTO)
   message(WARNING "-- neither Common Crypto, GnuTLS, OpenSSL, nor Windows Cryptography found; AES support disabled")
 endif()
 
