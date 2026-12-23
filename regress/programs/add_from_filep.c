@@ -31,6 +31,11 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+/*
+ This test should be converted to use zipsh_regress.
+
+ DO NOT ADD NEW TESTS TO IT.
+*/
 
 #include <errno.h>
 #include <stdio.h>

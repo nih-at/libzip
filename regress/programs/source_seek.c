@@ -31,12 +31,17 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+/*
+ This test should be converted to use sourcesh.
+
+ DO NOT ADD NEW TESTS TO IT.
+*/
+
 #include <stdio.h>
 
 #include "zip.h"
 
-static int
-test_unknown_length_window(void) {
+static int test_unknown_length_window(void) {
     zip_error_t error;
     zip_source_t *base, *window;
     char data[] = "0123456789";
@@ -114,8 +119,7 @@ test_unknown_length_window(void) {
 }
 
 
-static int
-test_large_fragment_source(void) {
+static int test_large_fragment_source(void) {
     zip_error_t error;
     zip_source_t *source;
     zip_buffer_fragment_t fragments[2];
@@ -160,8 +164,7 @@ test_large_fragment_source(void) {
 }
 
 
-int
-main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
     if (argc > 2) {
         fprintf(stderr, "usage: %s [ignored]\n", argv[0]);
         return 1;
