@@ -89,18 +89,21 @@ zip_uint64_t _zip_file_get_end(const zip_t *za, zip_uint64_t index, zip_error_t 
     }
 
     if (entry->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) {
-        zip_uint8_t buf[4];
+        zip_uint8_t b[MAGIC_LEN];
+        zip_buffer_t *buffer;
+
         if (zip_source_seek(za->src, (zip_int64_t)offset, SEEK_SET) < 0) {
             zip_error_set_from_source(error, za->src);
             return 0;
         }
-        if (zip_source_read(za->src, buf, 4) != 4) {
-            zip_error_set_from_source(error, za->src);
+        if ((buffer = _zip_buffer_new_from_source(za->src, sizeof(b), b, error)) == NULL) {
             return 0;
         }
-        if (memcmp(buf, DATADES_MAGIC, 4) == 0) {
-            offset += 4;
+        /* the signature is optional */
+        if (memcmp(_zip_buffer_get(buffer, MAGIC_LEN), DATADES_MAGIC, MAGIC_LEN) == 0) {
+            offset += MAGIC_LEN;
         }
+        _zip_buffer_free(buffer);
         offset += 12;
         if (_zip_dirent_needs_zip64(entry, 0)) {
             offset += 8;
