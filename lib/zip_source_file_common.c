@@ -348,6 +348,7 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
 
     case ZIP_SOURCE_STAT: {
         if (len < sizeof(ctx->st)) {
+            zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
 

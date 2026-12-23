@@ -10,6 +10,7 @@ if (CMOCKA_FOUND)
     shell_invocation
     shell_words
     source_seek_compute_offset
+    source_stat_length
   )
 
   # When zip is built as a shared library, its directory is not on PATH when
@@ -24,7 +25,7 @@ if (CMOCKA_FOUND)
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
-    if (PROGRAM STREQUAL "buffer")
+    if (PROGRAM STREQUAL "buffer" OR PROGRAM STREQUAL "source_stat_length")
       target_link_libraries(${PROGRAM} zip_regress ${CMOCKA_LIBRARIES})
     else()
       target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})
