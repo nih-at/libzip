@@ -89,21 +89,21 @@ zip_source_t *zip_source_pkware_decode(zip_t *za, zip_source_t *src, zip_uint16_
 
 static int decrypt_header(zip_source_t *src, struct trad_pkware *ctx) {
     zip_uint8_t header[ZIP_CRYPTO_PKWARE_HEADERLEN];
+    zip_uint8_t check;
+    zip_buffer_t *buffer;
     zip_stat_t st;
     zip_dostime_t dostime;
-    zip_int64_t n;
 
-    if ((n = zip_source_read(src, header, ZIP_CRYPTO_PKWARE_HEADERLEN)) < 0) {
-        zip_error_set_from_source(&ctx->error, src);
-        return -1;
-    }
-
-    if (n != ZIP_CRYPTO_PKWARE_HEADERLEN) {
-        zip_error_set(&ctx->error, ZIP_ER_EOF, 0);
+    if ((buffer = _zip_buffer_new_from_source(src, ZIP_CRYPTO_PKWARE_HEADERLEN, header, &ctx->error)) == NULL) {
         return -1;
     }
 
     _zip_pkware_decrypt(&ctx->keys, header, header, ZIP_CRYPTO_PKWARE_HEADERLEN);
+
+    /* only the last byte is used for password verification, the others are random */
+    _zip_buffer_skip(buffer, ZIP_CRYPTO_PKWARE_HEADERLEN - 1);
+    check = _zip_buffer_get_8(buffer);
+    _zip_buffer_free(buffer);
 
     if (zip_source_stat(src, &st) < 0 || (st.valid & ZIP_STAT_CRC) == 0) {
         /* skip password validation */
@@ -126,7 +126,7 @@ static int decrypt_header(zip_source_t *src, struct trad_pkware *ctx) {
        - mtime - InfoZIP way, to avoid computing complete CRC before encrypting data
        - CRC - old PKWare way
     */
-    if (header[ZIP_CRYPTO_PKWARE_HEADERLEN - 1] == dostime.time >> 8 || header[ZIP_CRYPTO_PKWARE_HEADERLEN - 1] == st.crc >> 24) {
+    if (check == dostime.time >> 8 || check == st.crc >> 24) {
         return 0;
     }
     else {
