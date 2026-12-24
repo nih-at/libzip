@@ -30,6 +30,7 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,9 +49,10 @@ argument_type_enum_entry_t bool_entries[] = {
 
 bool convert_int(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message) {
     char *endptr;
+    errno = 0;
     zip_int64_t value = strtoll(str, &endptr, 0);
 
-    if (*endptr != '\0') {
+    if (endptr == str || errno == ERANGE || *endptr != '\0') {
         if (error_message) {
             error_message_set_format(error_message, "invalid integer value '%s'", str);
         }
@@ -104,9 +106,16 @@ bool convert_int(const argument_type_t *type, argument_t *out, const char *str, 
 
 bool convert_uint(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message) {
     char *endptr;
+    if (str[0] == '-') {
+        if (error_message) {
+            error_message_set_format(error_message, "invalid integer value '%s'", str);
+        }
+        return false;
+    }
+    errno = 0;
     zip_uint64_t value = strtoull(str, &endptr, 0);
 
-    if (*endptr != '\0') {
+    if (endptr == str || errno == ERANGE || *endptr != '\0') {
         if (error_message) {
             error_message_set_format(error_message, "invalid unsigned integer value '%s'", str);
         }
@@ -210,6 +219,8 @@ const argument_type_t argument_type_filename_instance = {
 
 
 bool convert_argument(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message) {
+    *out = (argument_t){0};
+
     if (type->convert == NULL) {
         out->string = (char *)str;
         return true;
