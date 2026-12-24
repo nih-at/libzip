@@ -39,25 +39,27 @@ struct test_data {
     const char *name;
     const argument_type_t *type;
     const char *input;
-    bool expect_ok;
-    zip_uint64_t expect_value;
+    argument_t expected_value;
+    char *error; /* NULL if no error */
 };
 
 typedef struct test_data test_data_t;
 
 /* clang-format off */
 static test_data_t tests[] = {
-    {"int64_empty", &argument_type_int64_instance, "", false, 0},
-    {"uint64_empty", &argument_type_uint64_instance, "", false, 0},
-    {"int64_overflow", &argument_type_int64_instance, "99999999999999999999999", false, 0},
-    {"int64_underflow", &argument_type_int64_instance, "-99999999999999999999999", false, 0},
-    {"uint64_overflow", &argument_type_uint64_instance, "99999999999999999999999", false, 0},
-    {"uint64_negative", &argument_type_uint64_instance, "-1", false, 0},
-    {"int64_min", &argument_type_int64_instance, "-9223372036854775808", true, (zip_uint64_t)INT64_MIN},
-    {"uint64_max", &argument_type_uint64_instance, "18446744073709551615", true, UINT64_MAX},
-    {"uint8_max", &argument_type_uint8_instance, "255", true, 255},
-    {"uint8_overflow", &argument_type_uint8_instance, "256", false, 0},
-    {"int64_hex", &argument_type_int64_instance, "0x10", true, 16},
+    {"int64_empty", &argument_type_int64_instance, "", {0}, "invalid integer value ''"},
+    {"uint64_empty", &argument_type_uint64_instance, "", {0}, "invalid unsigned integer value ''"},
+    {"int64_overflow", &argument_type_int64_instance, "99999999999999999999999", {0}, "invalid integer value '99999999999999999999999'"},
+    {"int64_underflow", &argument_type_int64_instance, "-99999999999999999999999", {0}, "invalid integer value '-99999999999999999999999'"},
+    {"uint64_overflow", &argument_type_uint64_instance, "99999999999999999999999", {0}, "invalid unsigned integer value '99999999999999999999999'"},
+    {"uint64_negative", &argument_type_uint64_instance, "-1", {0}, "invalid unsigned integer value '-1'"},
+    {"int64_min", &argument_type_int64_instance, "-9223372036854775808", {.i64 = INT64_MIN}, NULL},
+    {"uint64_max", &argument_type_uint64_instance, "18446744073709551615", {.u64 = UINT64_MAX}, NULL},
+    {"uint8_max", &argument_type_uint8_instance, "255", {.u8 = 255}, NULL},
+    {"uint8_overflow", &argument_type_uint8_instance, "256", {0}, "value out of range for uint8: '256'"},
+    {"int64_hex", &argument_type_int64_instance, "0x10", {.i64 = 16}, NULL},
+    {"bool_true", &argument_type_bool_instance, "true", {.boolean = true}, NULL},
+    {"bool_invalid", &argument_type_bool_instance, "maybe", {0}, "invalid bool 'maybe'"},
 };
 /* clang-format on */
 
@@ -73,9 +75,13 @@ static void run_test(void **state) {
 
     memset(&out, 0, sizeof(out));
     ok = convert_argument(test->type, &out, test->input, &error_message);
-    assert_int_equal(ok, test->expect_ok);
-    if (test->expect_ok) {
-        assert_int_equal(out.u64, test->expect_value);
+    if (test->error != NULL) {
+        assert_false(ok);
+        assert_string_equal(test->error, error_message_get(&error_message));
+    }
+    else {
+        assert_true(ok);
+        assert_memory_equal(&out, &test->expected_value, sizeof(out));
     }
     error_message_fini(&error_message);
 }

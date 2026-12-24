@@ -54,7 +54,7 @@ bool convert_int(const argument_type_t *type, argument_t *out, const char *str, 
 
     errno = 0;
     value = strtoll(str, &endptr, 0);
-    if (endptr == str || *endptr != '\0' || errno == ERANGE) {
+    if (endptr == str || *endptr != '\0' || errno != 0) {
         if (error_message) {
             error_message_set_format(error_message, "invalid integer value '%s'", str);
         }
@@ -117,7 +117,7 @@ bool convert_uint(const argument_type_t *type, argument_t *out, const char *str,
     errno = 0;
     value = strtoull(str, &endptr, 0);
     /* strtoull() negates a leading '-', wrapping e.g. -1 to UINT64_MAX. */
-    if (endptr == str || *endptr != '\0' || errno == ERANGE || *p == '-') {
+    if (endptr == str || *endptr != '\0' || errno != 0 || *p == '-') {
         if (error_message) {
             error_message_set_format(error_message, "invalid unsigned integer value '%s'", str);
         }
