@@ -1,0 +1,8 @@
+# an extra field id above 65535 must not truncate to a valid id
+program ziptool_regress
+return 1
+arguments encrypt.zip count_extra_by_id 0 65536 l
+file encrypt.zip encrypt.zip
+stderr
+numeric argument out of range '65536'
+end-of-inline-data

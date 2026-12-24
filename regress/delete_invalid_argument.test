@@ -1,0 +1,7 @@
+# a non-numeric index must not silently delete entry 0
+return 1
+arguments -c testfile.zzip delete garbage
+file testfile.zzip testfile.zip
+stderr
+invalid numeric argument 'garbage'
+end-of-inline-data
