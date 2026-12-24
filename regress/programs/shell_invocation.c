@@ -88,6 +88,30 @@ test_data_t tests[] = {
         {{0}}
     },
     {
+        "long_option_empty_value",
+        "test --value=",
+        "invalid value for option '': invalid unsigned integer value ''",
+        {{0}},
+        0,
+        {{0}}
+    },
+    {
+        "long_option_negative_value",
+        "test --value=-1",
+        "invalid value for option '-1': invalid unsigned integer value '-1'",
+        {{0}},
+        0,
+        {{0}}
+    },
+    {
+        "long_option_overflow_value",
+        "test --value=18446744073709551616",
+        "invalid value for option '18446744073709551616': invalid unsigned integer value '18446744073709551616'",
+        {{0}},
+        0,
+        {{0}}
+    },
+    {
         "long_option_missing",
         "test --=42",
         "missing option name in '--=42'",
