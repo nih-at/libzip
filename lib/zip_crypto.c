@@ -54,3 +54,16 @@ void _zip_crypto_free_string(char *password) {
         free(password);
     }
 }
+
+int _zip_crypto_memcmp(const void *a, const void *b, size_t len) {
+    const volatile unsigned char *pa = (const volatile unsigned char *)a;
+    const volatile unsigned char *pb = (const volatile unsigned char *)b;
+    unsigned char diff = 0;
+    size_t i;
+
+    for (i = 0; i < len; i++) {
+        diff |= (unsigned char)(pa[i] ^ pb[i]);
+    }
+
+    return diff != 0;
+}

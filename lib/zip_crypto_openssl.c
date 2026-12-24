@@ -216,6 +216,15 @@ bool _zip_crypto_hmac_output(_zip_crypto_hmac_t *hmac, zip_uint8_t *data) {
 }
 
 
+bool _zip_crypto_pbkdf2(const zip_uint8_t *key, zip_uint64_t key_length, const zip_uint8_t *salt, zip_uint16_t salt_length, zip_uint16_t iterations, zip_uint8_t *output, zip_uint16_t output_length) {
+    if (key_length > INT_MAX) {
+        return false;
+    }
+
+    return PKCS5_PBKDF2_HMAC_SHA1((const char *)key, (int)key_length, salt, salt_length, iterations, output_length, output) == 1;
+}
+
+
 bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length) {
     return RAND_bytes(buffer, length) == 1;
 }
