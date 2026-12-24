@@ -81,6 +81,86 @@ size_t z_in_count, z_in_capacity = 0;
 zip_flags_t stat_flags;
 int hex_encoded_filenames = 0; // Can only be set in ziptool_regress.
 
+static bool parse_int64(const char *arg, zip_int64_t *value) {
+    char *end;
+    long long parsed;
+
+    errno = 0;
+    parsed = strtoll(arg, &end, 10);
+    if (errno == ERANGE || end == arg || *end != '\0') {
+        fprintf(stderr, "invalid numeric argument '%s'\n", arg);
+        return false;
+    }
+    *value = (zip_int64_t)parsed;
+    return true;
+}
+
+
+static bool parse_uint64(const char *arg, zip_uint64_t *value) {
+    char *end;
+    const char *p = arg;
+    unsigned long long parsed;
+
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\v' || *p == '\f' || *p == '\r') {
+        p++;
+    }
+    errno = 0;
+    parsed = strtoull(arg, &end, 10);
+    /* strtoull() negates a leading '-', wrapping e.g. -1 to UINT64_MAX. */
+    if (errno == ERANGE || end == arg || *end != '\0' || *p == '-') {
+        fprintf(stderr, "invalid numeric argument '%s'\n", arg);
+        return false;
+    }
+    *value = (zip_uint64_t)parsed;
+    return true;
+}
+
+
+static bool parse_uint16(const char *arg, zip_uint16_t *value) {
+    zip_uint64_t parsed;
+
+    if (!parse_uint64(arg, &parsed)) {
+        return false;
+    }
+    if (parsed > ZIP_UINT16_MAX) {
+        fprintf(stderr, "numeric argument out of range '%s'\n", arg);
+        return false;
+    }
+    *value = (zip_uint16_t)parsed;
+    return true;
+}
+
+
+static bool parse_uint32(const char *arg, zip_uint32_t *value) {
+    zip_uint64_t parsed;
+
+    if (!parse_uint64(arg, &parsed)) {
+        return false;
+    }
+    if (parsed > ZIP_UINT32_MAX) {
+        fprintf(stderr, "numeric argument out of range '%s'\n", arg);
+        return false;
+    }
+    *value = (zip_uint32_t)parsed;
+    return true;
+}
+
+
+static bool parse_time(const char *arg, time_t *value) {
+    zip_int64_t parsed;
+
+    if (!parse_int64(arg, &parsed)) {
+        return false;
+    }
+    *value = (time_t)parsed;
+    if ((zip_int64_t)*value != parsed) {
+        fprintf(stderr, "numeric argument out of range '%s'\n", arg);
+        return false;
+    }
+    return true;
+}
+
+
 static int cat_impl_backend(zip_uint64_t idx, zip_uint64_t start, zip_uint64_t len, FILE *out) {
     zip_error_t error;
     zip_source_t *src;
@@ -173,8 +253,12 @@ static int add_dir(char *argv[]) {
 
 static int add_file(char *argv[]) {
     zip_source_t *zs;
-    zip_uint64_t start = strtoull(argv[2], NULL, 10);
-    zip_int64_t len = strtoll(argv[3], NULL, 10);
+    zip_uint64_t start;
+    zip_int64_t len;
+
+    if (!parse_uint64(argv[2], &start) || !parse_int64(argv[3], &len)) {
+        return -1;
+    }
 
     if (strcmp(argv[1], "/dev/stdin") == 0) {
         if ((zs = zip_source_filep(za, stdin, start, len)) == NULL) {
@@ -204,9 +288,15 @@ static int add_from_zip(char *argv[]) {
     zip_source_t *zs;
     zip_flags_t flags = 0;
     /* add from another zip file */
-    idx = strtoull(argv[2], NULL, 10);
-    start = strtoull(argv[3], NULL, 10);
-    len = strtoll(argv[4], NULL, 10);
+    if (!parse_uint64(argv[2], &idx)) {
+        return -1;
+    }
+    if (!parse_uint64(argv[3], &start)) {
+        return -1;
+    }
+    if (!parse_int64(argv[4], &len)) {
+        return -1;
+    }
     if (z_in_count >= z_in_capacity) {
         size_t new_capacity = z_in_capacity == 0 ? 16 : z_in_capacity * 2;
         zip_t **new_z_in;
@@ -246,7 +336,9 @@ static int add_from_zip(char *argv[]) {
 static int cat(char *argv[]) {
     /* output file contents to stdout */
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
 
     return cat_impl(idx, 0, 0);
 }
@@ -257,9 +349,15 @@ static int cat_partial(char *argv[]) {
     zip_uint64_t start;
     zip_uint64_t len;
 
-    idx = strtoull(argv[0], NULL, 10);
-    start = strtoull(argv[1], NULL, 10);
-    len = strtoull(argv[2], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint64(argv[1], &start)) {
+        return -1;
+    }
+    if (!parse_uint64(argv[2], &len)) {
+        return -1;
+    }
 
     return cat_impl(idx, start, len);
 }
@@ -268,7 +366,9 @@ static int count_extra(char *argv[]) {
     zip_int16_t count;
     zip_uint64_t idx;
     zip_flags_t ceflags = 0;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     ceflags = get_flags(argv[1]);
     if ((count = zip_file_extra_fields_count(za, idx, ceflags)) < 0) {
         fprintf(stderr, "can't get extra field count for file at index '%" PRIu64 "': %s\n", idx, zip_strerror(za));
@@ -285,8 +385,12 @@ static int count_extra_by_id(char *argv[]) {
     zip_uint16_t eid;
     zip_flags_t ceflags = 0;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    eid = (zip_uint16_t)strtoull(argv[1], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eid)) {
+        return -1;
+    }
     ceflags = get_flags(argv[2]);
     if ((count = zip_file_extra_fields_count_by_id(za, idx, eid, ceflags)) < 0) {
         fprintf(stderr, "can't get extra field count for file at index '%" PRIu64 "' and for id '%d': %s\n", idx, eid, zip_strerror(za));
@@ -300,7 +404,9 @@ static int count_extra_by_id(char *argv[]) {
 
 static int delete(char *argv[]) {
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     if (zip_delete(za, idx) < 0) {
         fprintf(stderr, "can't delete file at index '%" PRIu64 "': %s\n", idx, zip_strerror(za));
         return -1;
@@ -312,8 +418,12 @@ static int delete_extra(char *argv[]) {
     zip_flags_t geflags;
     zip_uint16_t eid;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    eid = (zip_uint16_t)strtoull(argv[1], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eid)) {
+        return -1;
+    }
     geflags = get_flags(argv[2]);
     if ((zip_file_extra_field_delete(za, idx, eid, geflags)) < 0) {
         fprintf(stderr, "can't delete extra field data for file at index '%" PRIu64 "', extra field id '%d': %s\n", idx, eid, zip_strerror(za));
@@ -326,9 +436,15 @@ static int delete_extra_by_id(char *argv[]) {
     zip_flags_t geflags;
     zip_uint16_t eid, eidx;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    eid = (zip_uint16_t)strtoull(argv[1], NULL, 10);
-    eidx = (zip_uint16_t)strtoull(argv[2], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eid)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[2], &eidx)) {
+        return -1;
+    }
     geflags = get_flags(argv[3]);
     if ((zip_file_extra_field_delete_by_id(za, idx, eid, eidx, geflags)) < 0) {
         fprintf(stderr, "can't delete extra field data for file at index '%" PRIu64 "', extra field id '%d', extra field idx '%d': %s\n", idx, eid, eidx, zip_strerror(za));
@@ -367,8 +483,12 @@ static int get_extra(char *argv[]) {
     const zip_uint8_t *efdata;
     zip_uint64_t idx;
     /* get extra field data */
-    idx = strtoull(argv[0], NULL, 10);
-    eidx = (zip_uint16_t)strtoull(argv[1], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eidx)) {
+        return -1;
+    }
     geflags = get_flags(argv[2]);
     if ((efdata = zip_file_extra_field_get(za, idx, eidx, &id, &eflen, geflags)) == NULL) {
         fprintf(stderr, "can't get extra field data for file at index %" PRIu64 ", extra field %d, flags %u: %s\n", idx, eidx, geflags, zip_strerror(za));
@@ -388,9 +508,15 @@ static int get_extra_by_id(char *argv[]) {
     zip_uint16_t eid, eidx, eflen;
     const zip_uint8_t *efdata;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    eid = (zip_uint16_t)strtoull(argv[1], NULL, 10);
-    eidx = (zip_uint16_t)strtoull(argv[2], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eid)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[2], &eidx)) {
+        return -1;
+    }
     geflags = get_flags(argv[3]);
     if ((efdata = zip_file_extra_field_get_by_id(za, idx, eid, eidx, &eflen, geflags)) == NULL) {
         fprintf(stderr, "can't get extra field data for file at index %" PRIu64 ", extra field id %d, ef index %d, flags %u: %s\n", idx, eid, eidx, geflags, zip_strerror(za));
@@ -410,7 +536,9 @@ static int get_file_comment(char *argv[]) {
     zip_uint32_t len;
     zip_uint64_t idx;
     /* get file comment */
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     if ((comment = zip_file_get_comment(za, idx, &len, 0)) == NULL) {
         fprintf(stderr, "can't get comment for '%s': %s\n", zip_get_name(za, idx, 0), zip_strerror(za));
         return -1;
@@ -468,7 +596,9 @@ static int print_progress(char *argv[]) {
 
 static int zrename(char *argv[]) {
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     if (zip_file_rename(za, idx, decode_filename(argv[1]), 0) < 0) {
         fprintf(stderr, "can't rename file at index '%" PRIu64 "' to '%s': %s\n", idx, argv[1], zip_strerror(za));
         return -1;
@@ -481,7 +611,9 @@ static int replace_file_contents(char *argv[]) {
     const char *content;
     zip_source_t *s;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     content = argv[1];
     if ((s = zip_source_buffer(za, content, strlen(content), 0)) == NULL || zip_file_replace(za, idx, s, 0) < 0) {
         zip_source_free(s);
@@ -496,9 +628,15 @@ static int set_extra(char *argv[]) {
     zip_uint16_t eid, eidx;
     const zip_uint8_t *efdata;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    eid = (zip_uint16_t)strtoull(argv[1], NULL, 10);
-    eidx = (zip_uint16_t)strtoull(argv[2], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &eid)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[2], &eidx)) {
+        return -1;
+    }
     geflags = get_flags(argv[3]);
     efdata = (zip_uint8_t *)argv[4];
     if ((zip_file_extra_field_set(za, idx, eid, eidx, efdata, (zip_uint16_t)strlen((const char *)efdata), geflags)) < 0) {
@@ -535,7 +673,9 @@ static int set_archive_flag(char *argv[]) {
 
 static int set_file_comment(char *argv[]) {
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     if (zip_file_set_comment(za, idx, argv[1], (zip_uint16_t)strlen(argv[1]), 0) < 0) {
         fprintf(stderr, "can't set file comment at index '%" PRIu64 "' to '%s': %s\n", idx, argv[1], zip_strerror(za));
         return -1;
@@ -547,9 +687,13 @@ static int set_file_compression(char *argv[]) {
     zip_int32_t method;
     zip_uint32_t flags;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     method = get_compression_method(argv[1]);
-    flags = (zip_uint32_t)strtoull(argv[2], NULL, 10);
+    if (!parse_uint32(argv[2], &flags)) {
+        return -1;
+    }
     if (zip_set_file_compression(za, idx, method, flags) < 0) {
         fprintf(stderr, "can't set file compression method at index '%" PRIu64 "' to '%s', flags '%" PRIu32 "': %s\n", idx, argv[1], flags, zip_strerror(za));
         return -1;
@@ -561,7 +705,9 @@ static int set_file_encryption(char *argv[]) {
     zip_uint16_t method;
     zip_uint64_t idx;
     char *password;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
     method = get_encryption_method(argv[1]);
     password = argv[2];
     if (strlen(password) == 0) {
@@ -578,9 +724,15 @@ static int set_file_dostime(char *argv[]) {
     /* set file last modification time (mtime) directly */
     zip_uint16_t dostime, dosdate;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    dostime = (zip_uint16_t)strtoull(argv[1], NULL, 10);
-    dosdate = (zip_uint16_t)strtoull(argv[2], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[1], &dostime)) {
+        return -1;
+    }
+    if (!parse_uint16(argv[2], &dosdate)) {
+        return -1;
+    }
     if (zip_file_set_dostime(za, idx, dostime, dosdate, 0) < 0) {
         fprintf(stderr, "can't set file dostime at index '%" PRIu64 "' to '%d'/'%d': %s\n", idx, (int)dostime, (int)dosdate, zip_strerror(za));
         return -1;
@@ -592,8 +744,12 @@ static int set_file_mtime(char *argv[]) {
     /* set file last modification time (mtime) */
     time_t mtime;
     zip_uint64_t idx;
-    idx = strtoull(argv[0], NULL, 10);
-    mtime = (time_t)strtoull(argv[1], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
+    if (!parse_time(argv[1], &mtime)) {
+        return -1;
+    }
     if (zip_file_set_mtime(za, idx, mtime, 0) < 0) {
         fprintf(stderr, "can't set file mtime at index '%" PRIu64 "' to '%lld': %s\n", idx, (long long)mtime, zip_strerror(za));
         return -1;
@@ -606,7 +762,9 @@ static int set_file_mtime_all(char *argv[]) {
     time_t mtime;
     zip_int64_t num_entries;
     zip_uint64_t idx;
-    mtime = (time_t)strtoull(argv[0], NULL, 10);
+    if (!parse_time(argv[0], &mtime)) {
+        return -1;
+    }
 
     if ((num_entries = zip_get_num_entries(za, 0)) < 0) {
         fprintf(stderr, "can't get number of entries: %s\n", zip_strerror(za));
@@ -634,7 +792,9 @@ static int zstat(char *argv[]) {
     zip_uint64_t idx;
     char buf[100];
     struct zip_stat sb;
-    idx = strtoull(argv[0], NULL, 10);
+    if (!parse_uint64(argv[0], &idx)) {
+        return -1;
+    }
 
     if (zip_stat_index(za, idx, stat_flags, &sb) < 0) {
         fprintf(stderr, "zip_stat_index failed on '%" PRIu64 "' failed: %s\n", idx, zip_strerror(za));
@@ -1019,13 +1179,17 @@ int main(int argc, char *argv[]) {
             usage(prg, NULL);
             break;
         case 'l':
-            len = strtoull(optarg, NULL, 10);
+            if (!parse_uint64(optarg, &len)) {
+                return 1;
+            }
             break;
         case 'n':
             flags |= ZIP_CREATE;
             break;
         case 'o':
-            offset = strtoull(optarg, NULL, 10);
+            if (!parse_uint64(optarg, &offset)) {
+                return 1;
+            }
             break;
         case 'r':
             stat_flags = ZIP_FL_ENC_RAW;
