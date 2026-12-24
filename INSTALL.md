@@ -33,7 +33,9 @@ listed in order of preference:
 
 If you don't want to use a library even if it is installed, you can
 pass `-DENABLE_<LIBRARY>=OFF` to cmake, where `<LIBRARY>` is one of
-`COMMONCRYPTO`, `GNUTLS`, or `OPENSSL`.
+`COMMONCRYPTO`, `GNUTLS`, `OPENSSL`, or `WINDOWS_CRYPTO`.
+For builds that must support AES encryption, pass `-DREQUIRE_CRYPTO=ON`
+to make configuration fail if no supported cryptographic backend is available.
 
 For running the tests, you need to have [Python](https://www.python.org/), [nihtest](https://pypi.org/project/nihtest/), and [CMocka](https://cmocka.org/) installed.
 
