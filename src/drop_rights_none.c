@@ -36,3 +36,7 @@
 void drop_rights(unsigned int flags) {
     (void)flags;
 }
+
+void drop_rights_limit_writes(const char *archive_name) {
+    (void)archive_name;
+}

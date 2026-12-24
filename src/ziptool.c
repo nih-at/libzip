@@ -1056,6 +1056,14 @@ int main(int argc, char *argv[]) {
 
     archive = argv[arg++];
 
+    if (strcmp(archive, "/dev/stdin") == 0) {
+        /* An archive read from standard input cannot be written. */
+        drop_rights(0);
+    }
+    else {
+        drop_rights_limit_writes(archive);
+    }
+
     if (flags == 0) {
         flags = ZIP_CREATE;
     }

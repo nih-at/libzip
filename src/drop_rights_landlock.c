@@ -37,6 +37,7 @@
 #define _GNU_SOURCE /* syscall() */
 #endif
 
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
@@ -62,7 +63,7 @@
   <linux/landlock.h>, so a binary built with old kernel headers still
   uses everything the kernel it runs on provides. The values are part
   of the stable kernel ABI. Each one is only used if the running kernel
-  reports an ABI version that includes it (see fill_ruleset()).
+  reports an ABI version that includes it (see limit_to_abi()).
 */
 struct ruleset_attr {
     zip_uint64_t handled_access_fs;
@@ -70,9 +71,16 @@ struct ruleset_attr {
     zip_uint64_t scoped;             /* ABI 6 */
 };
 
+/* The kernel reads 12 bytes, it does not matter if this structure is padded. */
+struct path_beneath_attr {
+    zip_uint64_t allowed_access;
+    zip_int32_t parent_fd;
+};
+
 #define BIT(n) ((zip_uint64_t)1 << (n))
 
 #define CREATE_RULESET_VERSION 1U
+#define RULE_PATH_BENEATH 1
 
 #define FS_EXECUTE BIT(0)
 #define FS_WRITE_FILE BIT(1)
@@ -110,7 +118,8 @@ struct ruleset_attr {
   character device with an ioctl() when it writes to one.
 */
 #define FS_KEEP_READ (FS_READ_FILE | FS_READ_DIR)
-#define FS_KEEP_WRITE (FS_WRITE_FILE | FS_TRUNCATE | FS_MAKE_REG | FS_REMOVE_FILE | FS_IOCTL_DEV)
+#define FS_CHANGE_FILE (FS_WRITE_FILE | FS_TRUNCATE | FS_MAKE_REG | FS_REMOVE_FILE)
+#define FS_KEEP_WRITE (FS_CHANGE_FILE | FS_IOCTL_DEV)
 
 /*
   Returns the Landlock ABI version of the running kernel, or 0 if
@@ -124,22 +133,12 @@ static int landlock_abi(void) {
 }
 
 /*
-  Describes what is denied, limited to what a kernel of this ABI
-  version understands. Returns the size of the part of attr that this
-  ABI version defines.
+  Limits what is denied to what a kernel of this ABI version
+  understands. Returns the size of the part of attr that this ABI
+  version defines.
 */
-static size_t fill_ruleset(struct ruleset_attr *attr, unsigned int flags, int abi) {
+static size_t limit_to_abi(struct ruleset_attr *attr, int abi) {
     size_t size = sizeof(*attr);
-    zip_uint64_t keep = FS_KEEP_READ;
-
-    if (flags & DROP_RIGHTS_ALLOW_WRITE) {
-        keep |= FS_KEEP_WRITE;
-    }
-
-    memset(attr, 0, sizeof(*attr));
-    attr->handled_access_fs = FS_ALL & ~keep;
-    attr->handled_access_net = NET_BIND_TCP | NET_CONNECT_TCP | NET_BIND_UDP | NET_CONNECT_SEND_UDP;
-    attr->scoped = SCOPE_ABSTRACT_UNIX_SOCKET | SCOPE_SIGNAL;
 
     if (abi < 10) {
         attr->handled_access_net &= ~(NET_BIND_UDP | NET_CONNECT_SEND_UDP);
@@ -167,11 +166,18 @@ static size_t fill_ruleset(struct ruleset_attr *attr, unsigned int flags, int ab
     return size;
 }
 
-void drop_rights(unsigned int flags) {
+/*
+  Denies the accesses described by attr. If writable_directory_fd is not
+  -1, the ones that change files are still allowed below that directory.
+  Rulesets add up: what an earlier one denies stays denied. If any step
+  fails, no new limit is applied.
+*/
+static void deny(struct ruleset_attr *attr, int writable_directory_fd) {
 #ifdef SANITIZED_BUILD
-    (void)flags;
+    (void)attr;
+    (void)writable_directory_fd;
 #else
-    struct ruleset_attr attr;
+    struct path_beneath_attr rule;
     const char *preload;
     size_t size;
     int abi, fd;
@@ -184,11 +190,20 @@ void drop_rights(unsigned int flags) {
     if ((abi = landlock_abi()) == 0) {
         return;
     }
-    size = fill_ruleset(&attr, flags, abi);
+    size = limit_to_abi(attr, abi);
 
-    /* No rule is added to the ruleset: every access it handles is denied everywhere. */
-    if ((fd = (int)syscall(SYS_landlock_create_ruleset, &attr, size, 0U)) < 0) {
+    /* Every access the ruleset handles is denied everywhere, except where a rule allows it. */
+    if ((fd = (int)syscall(SYS_landlock_create_ruleset, attr, size, 0U)) < 0) {
         return;
+    }
+    if (writable_directory_fd >= 0) {
+        memset(&rule, 0, sizeof(rule));
+        rule.allowed_access = attr->handled_access_fs & FS_CHANGE_FILE;
+        rule.parent_fd = writable_directory_fd;
+        if (syscall(SYS_landlock_add_rule, fd, RULE_PATH_BENEATH, &rule, 0U) < 0) {
+            close(fd);
+            return;
+        }
     }
     /* Required to restrict oneself without privileges. */
     if (prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L) == 0) {
@@ -196,4 +211,47 @@ void drop_rights(unsigned int flags) {
     }
     close(fd);
 #endif
+}
+
+void drop_rights(unsigned int flags) {
+    struct ruleset_attr attr;
+    zip_uint64_t keep = FS_KEEP_READ;
+
+    if (flags & DROP_RIGHTS_ALLOW_WRITE) {
+        keep |= FS_KEEP_WRITE;
+    }
+
+    memset(&attr, 0, sizeof(attr));
+    attr.handled_access_fs = FS_ALL & ~keep;
+    attr.handled_access_net = NET_BIND_TCP | NET_CONNECT_TCP | NET_BIND_UDP | NET_CONNECT_SEND_UDP;
+    attr.scoped = SCOPE_ABSTRACT_UNIX_SOCKET | SCOPE_SIGNAL;
+
+    deny(&attr, -1);
+}
+
+void drop_rights_limit_writes(const char *archive_name) {
+    struct ruleset_attr attr;
+    const char *slash = strrchr(archive_name, '/');
+    char *directory;
+    size_t length;
+    int fd;
+
+    /* Keep the slash, so the root directory needs no special case. */
+    length = slash == NULL ? 0 : (size_t)(slash - archive_name) + 1;
+    if ((directory = (char *)malloc(length + 2)) == NULL) {
+        return;
+    }
+    memcpy(directory, archive_name, length);
+    memcpy(directory + length, ".", 2);
+    fd = open(directory, O_PATH | O_DIRECTORY | O_CLOEXEC);
+    free(directory);
+    if (fd < 0) {
+        return;
+    }
+
+    memset(&attr, 0, sizeof(attr));
+    attr.handled_access_fs = FS_CHANGE_FILE;
+
+    deny(&attr, fd);
+    close(fd);
 }

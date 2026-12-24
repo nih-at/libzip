@@ -1,0 +1,13 @@
+# an archive name without a directory limits writing to the current directory
+features HAVE_LANDLOCK
+precheck ./can_drop_rights
+return 0
+arguments testfile
+file testfile testfile-UTF8.zip testfile.zip
+file new {} <inline>
+end-of-inline-data
+stdin
+create_file --denied ../new
+create_file new
+rename -i 0 testfile.txt
+end-of-inline-data

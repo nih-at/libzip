@@ -50,9 +50,17 @@ int get_archive_flags(invocation_t *invocation) {
 }
 
 bool open_archive(invocation_t *invocation, error_message_t *error_message) {
+    int flags = get_archive_flags(invocation);
     int err;
 
-    archive = zip_open(archive_name, get_archive_flags(invocation), &err);
+    if (flags & ZIP_RDONLY) {
+        drop_rights(0);
+    }
+    else {
+        drop_rights_limit_writes(archive_name);
+    }
+
+    archive = zip_open(archive_name, flags, &err);
     if (archive == NULL) {
         zip_error_t error;
         zip_error_init_with_code(&error, err);

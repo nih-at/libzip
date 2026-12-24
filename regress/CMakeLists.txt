@@ -47,6 +47,7 @@ if (NIHTEST)
   set(TEST_PROGRAMS
     add_from_filep
     can_clone_file
+    can_drop_rights
     exact_read_integrity
     filep_error
     fopen_unchanged
@@ -70,6 +71,7 @@ if (NIHTEST)
   set(ZIPSH_REGRESS_SOURCES
     programs/zipsh/add_data.c
     programs/zipsh/add_nul.c
+    programs/zipsh/create_file.c
     programs/zipsh/echo.c
     programs/zipsh/lookup.c
     programs/zipsh/replace_data.c
@@ -161,7 +163,7 @@ if (NIHTEST)
     target_sources(${PROGRAM} PRIVATE programs/regress_sources/source_hole.c)
   endforeach()
 
-  foreach(PROGRAM ziptool_regress ziptool_regress_nonrandom)
+  foreach(PROGRAM can_drop_rights ziptool_regress ziptool_regress_nonrandom)
     target_sources(${PROGRAM} PRIVATE ${DROP_RIGHTS_SOURCES})
   endforeach()
 

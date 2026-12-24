@@ -148,6 +148,8 @@ int main(int argc, char *argv[]) {
     tname = argv[optind++];
     argv += optind;
 
+    drop_rights_limit_writes(tname);
+
     n = (unsigned int)(argc - optind);
     if ((zs = (zip_t **)malloc(sizeof(zs[0]) * n)) == NULL) {
         fprintf(stderr, "%s: out of memory\n", progname);

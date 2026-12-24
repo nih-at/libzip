@@ -48,6 +48,7 @@
 #cmakedefine HAVE_GETSECURITYINFO
 #cmakedefine HAVE_GNUTLS
 #cmakedefine HAVE_ISATTY
+#cmakedefine HAVE_LANDLOCK
 #cmakedefine HAVE_LIBBZ2
 #cmakedefine HAVE_LIBLZMA
 #cmakedefine HAVE_LIBZSTD

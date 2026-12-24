@@ -1,0 +1,25 @@
+# files can only be written in the directory of the archive and below it
+features HAVE_LANDLOCK
+precheck ./can_drop_rights
+return 0
+arguments archive/testfile
+mkdir archive
+mkdir archive/below
+mkdir other
+file archive/testfile testfile-UTF8.zip testfile.zip
+file archive/new {} <inline>
+end-of-inline-data
+file archive/below/new {} <inline>
+end-of-inline-data
+file other/existing <inline> <inline>
+end-of-inline-data
+end-of-inline-data
+stdin
+create_file --denied new
+create_file --denied other/new
+create_file --denied other/existing
+create_file --denied archive/../other/new
+create_file archive/new
+create_file archive/below/new
+rename -i 0 testfile.txt
+end-of-inline-data

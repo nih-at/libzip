@@ -1,0 +1,10 @@
+# a program that only reads the archive cannot write any file
+features HAVE_LANDLOCK
+precheck ./can_drop_rights
+return 0
+arguments --read-only test.zip
+file test.zip test.zip test.zip
+stdin
+create_file --denied new
+create_file --denied test.zip
+end-of-inline-data

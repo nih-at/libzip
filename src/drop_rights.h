@@ -56,4 +56,24 @@
  */
 void drop_rights(unsigned int flags);
 
+/**
+ * Irrevocably limit opening files for writing, and creating, renaming,
+ * and removing files, to the directory of an archive and all
+ * directories below it. This includes devices: `/dev/null` cannot be
+ * opened for writing either. Files that are already open remain usable.
+ *
+ * libzip writes a temporary file next to the archive and renames it, so
+ * access to the archive itself would not be enough. If the archive is a
+ * symbolic link, the directory of the link is used: libzip replaces the
+ * link, and a target in another directory cannot be written.
+ *
+ * Call this once, in addition to drop_rights(), when the name of the
+ * archive is known and before opening it. This is best effort: if the
+ * system does not support it or the limit cannot be set up, no new limit
+ * is applied. Linux before 6.2 cannot limit truncating files.
+ *
+ * @param archive_name Name of the only archive the program writes.
+ */
+void drop_rights_limit_writes(const char *archive_name);
+
 #endif /* HAD_DROP_RIGHTS_H */

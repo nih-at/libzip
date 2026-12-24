@@ -20,3 +20,7 @@ If you link libzip statically, use `/GUARD:CF` when linking your application to 
 ## Drop Rights in Command Line Tools
 
 The command line tools drop unnecessary rights on Linux using Landlock, limiting their ability to perform potentially harmful actions.
+
+Tools that change an archive can then only write to the directory of that archive and all directories below it. If the archive is in your home directory, all files in your home directory can still be changed.
+
+This is best effort: on kernels without Landlock, the tools run with all rights, and Linux before 6.2 cannot limit truncating files.
