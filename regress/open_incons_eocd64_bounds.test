@@ -1,0 +1,14 @@
+# zip_open without ZIP_CHECKCONS rejects Zip64 central directory overlapping EOCD64 and invalid EOCD64 sizes
+program tryopen
+file cdir-overlaps-eocd64.zzip incons-zip64-cdir-overlaps-eocd64.zip
+file eocd64-size-small.zzip incons-eocd64-gap.zip
+file eocd64-size-large.zzip incons-eocd64-size-large.zip
+file eocd64-size-overflow.zzip incons-eocd64-size-overflow.zip
+arguments -s cdir-overlaps-eocd64.zzip eocd64-size-small.zzip eocd64-size-large.zzip eocd64-size-overflow.zzip
+return 1
+stdout
+opening 'cdir-overlaps-eocd64.zzip' returned error Zip archive inconsistent: central directory overlaps EOCD, or there is space between them
+opening 'eocd64-size-small.zzip' returned error Zip archive inconsistent: EOCD64 overlaps EOCD, or there is space between them
+opening 'eocd64-size-large.zzip' returned error Zip archive inconsistent: EOCD64 overlaps EOCD, or there is space between them
+opening 'eocd64-size-overflow.zzip' returned error Zip archive inconsistent: EOCD64 overlaps EOCD, or there is space between them
+end-of-inline-data

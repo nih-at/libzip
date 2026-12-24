@@ -1,0 +1,12 @@
+# zip_open with ZIP_CHECKCONS rejects zeroed data descriptors and local/central encryption mismatches
+program tryopen
+file streamed-zero-dd.zzip incons-streamed-zero-dd.zip
+file enc-pkware.zzip incons-local-encryption-pkware.zip
+file enc-aes.zzip incons-local-encryption-aes.zip
+arguments -s -c streamed-zero-dd.zzip enc-pkware.zzip enc-aes.zzip
+return 1
+stdout
+opening 'streamed-zero-dd.zzip' returned error Zip archive inconsistent: entry 0: local and central headers do not match
+opening 'enc-pkware.zzip' returned error Zip archive inconsistent: entry 0: local and central headers do not match
+opening 'enc-aes.zzip' returned error Zip archive inconsistent: entry 1: local and central headers do not match
+end-of-inline-data

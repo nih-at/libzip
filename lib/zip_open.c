@@ -210,8 +210,8 @@ zip_t *_zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
                 zip_error_set(error, ZIP_ER_TRUNCATED_ZIP, 0);
             }
         }
-        /* keep src so discard does not get rid of it */
-        zip_source_keep(src);
+        /* caller closes and owns src on failure */
+        za->src = NULL;
         zip_discard(za);
         return NULL;
     }
@@ -232,13 +232,13 @@ zip_t *_zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
 
     free(cdir);
 
-    _zip_hash_reserve_capacity(za->names, za->nentry, &za->error);
+    _zip_hash_reserve_capacity(za->names, za->nentry, NULL);
 
     for (idx = 0; idx < za->nentry; idx++) {
         const zip_uint8_t *name = _zip_string_get(za->entry[idx].orig->filename, NULL, 0, error);
         if (name == NULL) {
-            /* keep src so discard does not get rid of it */
-            zip_source_keep(src);
+            /* caller closes and owns src on failure */
+            za->src = NULL;
             zip_discard(za);
             return NULL;
         }
@@ -246,11 +246,12 @@ zip_t *_zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
         if (_zip_hash_add(za->names, name, idx, ZIP_FL_UNCHANGED, &za->error) == false) {
             if (za->error.zip_err != ZIP_ER_EXISTS || (flags & ZIP_CHECKCONS)) {
                 _zip_error_copy(error, &za->error);
-                /* keep src so discard does not get rid of it */
-                zip_source_keep(src);
+                /* caller closes and owns src on failure */
+                za->src = NULL;
                 zip_discard(za);
                 return NULL;
             }
+            _zip_error_clear(&za->error);
         }
     }
 
@@ -351,13 +352,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
     _zip_buffer_set_offset(buffer, eocd_offset + 20);
     comment_len = _zip_buffer_get_16(buffer);
 
-    if (cd->offset + cd->size > buf_offset + eocd_offset) {
-        /* cdir spans past EOCD record */
-        zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_CDIR_OVERLAPS_EOCD);
-        _zip_cdir_free(cd);
-        return true;
-    }
-
     if (comment_len || (za->open_flags & ZIP_CHECKCONS)) {
         zip_uint64_t tail_len;
 
@@ -455,7 +449,13 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
             return true;
         }
 
-        if ((cd->entry[i].orig = _zip_dirent_new()) == NULL || (entry_size = _zip_dirent_read(cd->entry[i].orig, za->src, cd_buffer, false, cd->is_zip64, 0, za->open_flags & ZIP_CHECKCONS, error)) < 0) {
+        if ((cd->entry[i].orig = _zip_dirent_new()) == NULL) {
+            zip_error_set(error, ZIP_ER_MEMORY, 0);
+            _zip_cdir_free(cd);
+            _zip_buffer_free(cd_buffer);
+            return true;
+        }
+        if ((entry_size = _zip_dirent_read(cd->entry[i].orig, za->src, cd_buffer, false, cd->is_zip64, 0, za->open_flags & ZIP_CHECKCONS, error)) < 0) {
             if (zip_error_code_zip(error) == ZIP_ER_INCONS) {
                 zip_error_set(error, ZIP_ER_INCONS, ADD_INDEX_TO_DETAIL(zip_error_code_system(error), i));
             }
@@ -466,13 +466,13 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
             _zip_buffer_free(cd_buffer);
             return true;
         }
-        i++;
         if (!ASSIGN_UNSIGNED_SUBTRACT_FITS(left, left, (zip_uint64_t)entry_size)) {
             zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_VARIABLE_SIZE_OVERFLOW, i));
             _zip_cdir_free(cd);
             _zip_buffer_free(cd_buffer);
             return true;
         }
+        i++;
     }
 
     /* If we didn't fill all we grew, cd->num_entries was wrong. */
@@ -762,23 +762,8 @@ static int _zip_headercomp(const zip_dirent_t *central, const zip_dirent_t *loca
 	   and global headers for the bitflags */
 	|| (central->bitflags != local->bitflags)
 #endif
-        || (central->comp_method != local->comp_method) || (central->last_mod.time != local->last_mod.time) || (central->last_mod.date != local->last_mod.date) || !_zip_string_equal(central->filename, local->filename))
+        || (central->comp_method != local->comp_method) || (central->encryption_method != local->encryption_method) || (central->crc_valid != local->crc_valid) || (central->last_mod.time != local->last_mod.time) || (central->last_mod.date != local->last_mod.date) || !_zip_string_equal(central->filename, local->filename) || (central->crc != local->crc) || (central->comp_size != local->comp_size) || (central->uncomp_size != local->uncomp_size)) {
         return -1;
-
-    if ((central->crc != local->crc) || (central->comp_size != local->comp_size) || (central->uncomp_size != local->uncomp_size)) {
-        /* InfoZip stores valid values in local header even when data descriptor is used.
-           This is in violation of the appnote.
-           macOS Archive sets the compressed size even when data descriptor is used ( but not the others),
-           also in violation of the appnote.
-        */
-        /* if data descriptor is not used, the values must match */
-        if ((local->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) == 0) {
-            return -1;
-        }
-        /* when using a data descriptor, the local header value must be zero or match */
-        if ((local->crc != 0 && central->crc != local->crc) || (local->comp_size != 0 && central->comp_size != local->comp_size) || (local->uncomp_size != 0 && central->uncomp_size != local->uncomp_size)) {
-            return -1;
-        }
     }
 
     return 0;
@@ -969,7 +954,7 @@ static bool check_eocd(zip_cdir_t *cd, unsigned int flags, zip_error_t *error) {
         return false;
     }
 
-    if ((flags & ZIP_CHECKCONS) && cd->offset + cd->size != cd->eocd_offset) {
+    if (cd->offset + cd->size > cd->eocd_offset || ((flags & ZIP_CHECKCONS) && cd->offset + cd->size != cd->eocd_offset)) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_CDIR_OVERLAPS_EOCD);
         return false;
     }
@@ -1043,8 +1028,8 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
     /* size of EOCD */
     size = _zip_buffer_get_64(buffer);
 
-    /* Is there a hole between EOCD and EOCD locator, or do they overlap? Also check for overflow. */
-    if ((flags & ZIP_CHECKCONS) && (!UNSIGNED_ADD_THREE_FITS(size, eocd_offset, 12) || size + eocd_offset + 12 != eocdloc_offset)) {
+    /* Is there a hole between EOCD and EOCD locator, or do they overlap? Also check for minimum size and overflow. */
+    if (size < EOCD64LEN - 12 || !UNSIGNED_ADD_THREE_FITS(size, eocd_offset, 12) || size + eocd_offset + 12 > eocdloc_offset || ((flags & ZIP_CHECKCONS) && size + eocd_offset + 12 != eocdloc_offset)) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_EOCD64_OVERLAPS_EOCD);
         if (free_buffer) {
             _zip_buffer_free(buffer);
