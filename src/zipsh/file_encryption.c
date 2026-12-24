@@ -63,12 +63,12 @@ bool file_encryption_execute(invocation_t *invocation, void *context, file_match
             return false;
         }
 
-        encryption_method.u16 = stat.encryption_method;
+        encryption_method.u64 = stat.encryption_method;
         printf("%s\n", enum_argument_to_string(argument_type_encryption_method, encryption_method, true));
         return true;
     }
     else {
-        if (zip_file_set_encryption(archive, file_ref->index, invocation->arguments[ARGUMENT_METHOD].u16, invocation->arguments[ARGUMENT_PASSWORD].string) < 0) {
+        if (zip_file_set_encryption(archive, file_ref->index, invocation->arguments[ARGUMENT_METHOD].u64, invocation->arguments[ARGUMENT_PASSWORD].string) < 0) {
             error_message_set_format(error_message, "can't set encryption method for %s: %s", file_ref->error_info, zip_strerror(archive));
             return false;
         }
