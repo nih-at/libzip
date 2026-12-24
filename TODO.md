@@ -32,6 +32,7 @@ These items need clarifications, especially regarding implementation details and
 
 These are topics we are currently discouraging contributions for.
 
+- Non-critical fixes for `ziptool`, since it is deprecated.
 
 # Internal Only
 
