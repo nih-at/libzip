@@ -30,6 +30,8 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,9 +50,11 @@ argument_type_enum_entry_t bool_entries[] = {
 
 bool convert_int(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message) {
     char *endptr;
-    zip_int64_t value = strtoll(str, &endptr, 0);
+    zip_int64_t value;
 
-    if (*endptr != '\0') {
+    errno = 0;
+    value = strtoll(str, &endptr, 0);
+    if (endptr == str || *endptr != '\0' || errno == ERANGE) {
         if (error_message) {
             error_message_set_format(error_message, "invalid integer value '%s'", str);
         }
@@ -104,9 +108,16 @@ bool convert_int(const argument_type_t *type, argument_t *out, const char *str, 
 
 bool convert_uint(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message) {
     char *endptr;
-    zip_uint64_t value = strtoull(str, &endptr, 0);
+    zip_uint64_t value;
+    const char *p = str;
 
-    if (*endptr != '\0') {
+    while (isspace((unsigned char)*p)) {
+        p++;
+    }
+    errno = 0;
+    value = strtoull(str, &endptr, 0);
+    /* strtoull() negates a leading '-', wrapping e.g. -1 to UINT64_MAX. */
+    if (endptr == str || *endptr != '\0' || errno == ERANGE || *p == '-') {
         if (error_message) {
             error_message_set_format(error_message, "invalid unsigned integer value '%s'", str);
         }
