@@ -1,0 +1,8 @@
+features HAVE_CRYPTO
+description read raw encrypted bytes of a stored WinZip AES-256 entry without false size check
+return 0
+arguments -c encrypt.zzip cat -e -h encrypted
+file encrypt.zzip encrypt-aes256-noentropy.zip
+stdout
+0000000000000000000000000000000058c0ba4fbd71956297a709f2edd8d8e4f67963721488
+end-of-inline-data

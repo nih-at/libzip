@@ -1,0 +1,7 @@
+description read raw compressed bytes of an empty deflated entry
+return 0
+arguments -c testfile.zzip cat -c -h testfile.txt
+file testfile.zzip testfile-torrentzip.zip
+stdout
+0300
+end-of-inline-data

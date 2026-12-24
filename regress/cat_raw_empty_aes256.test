@@ -1,0 +1,8 @@
+features HAVE_CRYPTO
+description read raw encrypted bytes of an empty WinZip AES-256 entry
+return 0
+arguments -c empty.zzip cat -e -h empty
+file empty.zzip empty-badmac-aes256.zip
+stdout
+d89a2e3fad431b97a3bdfd472aca1370822dbfc1e5b826f22c6ec487
+end-of-inline-data

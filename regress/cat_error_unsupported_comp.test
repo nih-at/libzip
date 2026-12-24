@@ -1,0 +1,7 @@
+description propagate ZIP_ER_COMPNOTSUPP from zip_source_decompress to caller error in zip_source_zip_file_create
+return 1
+arguments -c test.zzip cat a.txt
+file test.zzip unsupported-comp-method.zip
+stderr
+can't open file 'a.txt': Compression method not supported
+end-of-inline-data

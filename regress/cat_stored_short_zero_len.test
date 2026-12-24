@@ -1,0 +1,7 @@
+description reject partial stored read starting past compressed size even when length is zero
+return 1
+arguments -c test.zzip cat a 10 0
+file test.zzip incons-stored-data-shorter.zip
+stderr
+can't open file 'a': Zip archive inconsistent: entry 0: compressed and uncompressed sizes don't match for stored file
+end-of-inline-data

@@ -1,0 +1,7 @@
+description read raw encrypted bytes of a stored PKWARE entry without false CRC check
+return 0
+arguments -c encrypt.zzip cat -e -h encrypted
+file encrypt.zzip encrypt-pkware-noentropy.zip
+stdout
+92d2443d06d098f5d8a9e7df35da2be30bc368bae385
+end-of-inline-data

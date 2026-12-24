@@ -1,0 +1,11 @@
+description propagate decryption setup error from enc_impl to caller error in zip_source_zip_file_create
+return 1
+arguments test.zzip
+stdin
+set_default_password pw
+cat a.txt
+end-of-inline-data
+file test.zzip incons-pkware-short.zip
+stderr
+*stdin*:2: cat: can't open file 'a.txt': Operation not supported
+end-of-inline-data

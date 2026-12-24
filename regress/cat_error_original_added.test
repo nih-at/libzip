@@ -1,0 +1,12 @@
+description propagate zip_stat_index error when opening original data of a newly added entry
+return 1
+arguments test.zzip
+stdin
+add_data brandnew.txt hello
+cat --original -i 3
+unchange -i 3
+end-of-inline-data
+file test.zzip test.zip
+stderr
+*stdin*:2: cat: can't open file at index 3: Invalid argument
+end-of-inline-data

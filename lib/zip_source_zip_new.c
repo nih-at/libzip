@@ -39,6 +39,10 @@
 static void _zip_file_attributes_from_dirent(zip_file_attributes_t *attributes, zip_dirent_t *de);
 
 ZIP_EXTERN zip_source_t *zip_source_zip_file(zip_t *za, zip_t *srcza, zip_uint64_t srcidx, zip_flags_t flags, zip_uint64_t start, zip_int64_t len, const char *password) {
+    if (za == NULL) {
+        return NULL;
+    }
+
     return zip_source_zip_file_create(srcza, srcidx, flags, start, len, password, &za->error);
 }
 
@@ -87,7 +91,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     }
 
     if (zip_stat_index(srcza, srcidx, stat_flags, &st) < 0) {
-        zip_error_set(error, ZIP_ER_INTERNAL, 0);
+        _zip_error_copy(error, &srcza->error);
         return NULL;
     }
 
@@ -97,52 +101,58 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     }
 
     /* Check for overflow of end. */
-    if (len > 0 && !UNSIGNED_ADD_FITS(start, len)) {
+    if (len > 0 && !UNSIGNED_ADD_FITS(start, (zip_uint64_t)len)) {
         zip_error_set(error, ZIP_ER_INVAL, 0);
         return NULL;
     }
 
     have_size = (st.valid & ZIP_STAT_SIZE) != 0;
-    if (have_size) {
-        /* Check that start and end are within the size of the file. */
-        if (start > st.size) {
-            zip_error_set(error, ZIP_ER_INVAL, 0);
-            return NULL;
-        }
-        if (len > 0 && start + len > st.size) {
-            zip_error_set(error, ZIP_ER_INVAL, 0);
-            return NULL;
-        }
+    if ((flags & ZIP_FL_COMPRESSED) != 0) {
+        data_len = -1;
+        partial_data = false;
     }
-
-    if (len == -1) {
+    else {
         if (have_size) {
-            if (st.size - start > ZIP_INT64_MAX) {
+            /* Check that start and end are within the size of the file. */
+            if (start > st.size) {
                 zip_error_set(error, ZIP_ER_INVAL, 0);
                 return NULL;
             }
-            data_len = (zip_int64_t)(st.size - start);
+            if (len > 0 && start + (zip_uint64_t)len > st.size) {
+                zip_error_set(error, ZIP_ER_INVAL, 0);
+                return NULL;
+            }
+        }
+
+        if (len == -1) {
+            if (have_size) {
+                if (st.size - start > ZIP_INT64_MAX) {
+                    zip_error_set(error, ZIP_ER_INVAL, 0);
+                    return NULL;
+                }
+                data_len = (zip_int64_t)(st.size - start);
+            }
+            else {
+                data_len = -1;
+            }
         }
         else {
-            data_len = -1;
+            data_len = len;
         }
-    }
-    else {
-        data_len = len;
-    }
 
-    if (have_size) {
-        partial_data = (zip_uint64_t)(data_len) < st.size;
-    }
-    else {
-        partial_data = true;
+        if (have_size) {
+            partial_data = (zip_uint64_t)(data_len) < st.size;
+        }
+        else {
+            partial_data = true;
+        }
     }
     encrypted = (st.valid & ZIP_STAT_ENCRYPTION_METHOD) && (st.encryption_method != ZIP_EM_NONE);
     needs_decrypt = ((flags & ZIP_FL_ENCRYPTED) == 0) && encrypted;
     compressed = (st.valid & ZIP_STAT_COMP_METHOD) && (st.comp_method != ZIP_CM_STORE);
     needs_decompress = ((flags & ZIP_FL_COMPRESSED) == 0) && compressed;
-    /* when reading the whole file, check for CRC errors */
-    needs_crc = ((flags & ZIP_FL_COMPRESSED) == 0 || !compressed) && !partial_data;
+    /* when reading the whole uncompressed, unencrypted file, check for CRC errors */
+    needs_crc = !partial_data && (!compressed || needs_decompress) && (!encrypted || needs_decrypt);
 
     if (needs_decrypt) {
         if (password == NULL) {
@@ -154,13 +164,13 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
         }
     }
 
-    if ((de = _zip_get_dirent(srcza, srcidx, flags, error)) == NULL) {
+    if ((de = _zip_get_dirent(srcza, srcidx, stat_flags, error)) == NULL) {
         return NULL;
     }
     _zip_file_attributes_from_dirent(&attributes, de);
 
     have_comp_size = (st.valid & ZIP_STAT_COMP_SIZE) != 0;
-    if (needs_decrypt || needs_decompress) {
+    if (needs_decrypt || needs_decompress || (flags & ZIP_FL_COMPRESSED)) {
         empty_data = (have_comp_size && st.comp_size == 0);
     }
     else {
@@ -187,7 +197,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
         zip_t *source_archive;
         zip_uint64_t source_index;
 
-        if (have_comp_size && data_len > 0 && start + (zip_uint64_t)data_len > st.comp_size) {
+        if (have_comp_size && (start > st.comp_size || (data_len > 0 && start + (zip_uint64_t)data_len > st.comp_size))) {
             zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_STORED_SIZE_MISMATCH, srcidx));
             if (take_ownership) {
                 zip_source_free(src);
@@ -208,6 +218,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
             source_index = srcidx;
         }
 
+        zip_stat_init(&st2);
         st2.comp_method = ZIP_CM_STORE;
         st2.valid = ZIP_STAT_COMP_METHOD;
         if (data_len >= 0) {
@@ -263,7 +274,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
            attributes and to have a source that positions the read
            offset properly before each read for multiple zip_file_t
            referring to the same underlying source */
-        s2 = _zip_source_window_new(src, 0, data_len, &st, ZIP_STAT_NAME, &attributes, &de->last_mod, NULL, 0, take_ownership, error);
+        s2 = _zip_source_window_new(src, 0, empty_data ? 0 : data_len, &st, ZIP_STAT_NAME, &attributes, &de->last_mod, NULL, 0, take_ownership, error);
         if (s2 == NULL) {
             if (take_ownership) {
                 zip_source_free(src);
@@ -276,6 +287,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     /* In all cases, src is a window source and therefore is owned by this function. */
 
     if (_zip_source_set_source_archive(src, srcza) < 0) {
+        _zip_error_copy(error, &srcza->error);
         zip_source_free(src);
         return NULL;
     }
@@ -293,6 +305,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
 
         s2 = enc_impl(srcza, src, st.encryption_method, 0, password);
         if (s2 == NULL) {
+            _zip_error_copy(error, &srcza->error);
             zip_source_free(src);
             return NULL;
         }
@@ -302,6 +315,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     if (needs_decompress) {
         s2 = zip_source_decompress(srcza, src, st.comp_method);
         if (s2 == NULL) {
+            _zip_error_copy(error, &srcza->error);
             zip_source_free(src);
             return NULL;
         }
