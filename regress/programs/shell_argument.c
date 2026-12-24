@@ -35,6 +35,10 @@
 
 #include <string.h>
 
+/* command.c, pulled in via complete.c, references the program's command table. */
+command_t *commands[] = {NULL};
+size_t n_commands = 0;
+
 struct test_data {
     const char *name;
     const argument_type_t *type;
