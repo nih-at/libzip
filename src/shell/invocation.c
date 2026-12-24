@@ -197,6 +197,7 @@ static bool parse_commandline(invocation_t *invocation, const command_t *cmd, in
                                     return true;
                                 }
                                 else {
+                                    i++;
                                     if (!add_option(invocation, option, next_word, error_message) && !complete) {
                                         return false;
                                     }
@@ -239,6 +240,7 @@ static bool parse_commandline(invocation_t *invocation, const command_t *cmd, in
                                     return true;
                                 }
                                 else {
+                                    i++;
                                     if (!add_option(invocation, option, next_word, error_message) && !complete) {
                                         return false;
                                     }
