@@ -176,6 +176,22 @@ zip_extra_field_t *_zip_ef_new(zip_uint16_t id, zip_uint16_t size, const zip_uin
 }
 
 
+/* _zip_ef_has_duplicate_internal:
+   Checks whether an extra field that libzip interprets itself is present
+   more than once. Only the first one is used, but other programs may use
+   a different one. */
+
+bool _zip_ef_has_duplicate_internal(const zip_extra_field_t *ef) {
+    for (; ef; ef = ef->next) {
+        if (ZIP_EF_IS_INTERNAL(ef->id) && _zip_ef_find(ef->next, ef->id, 0, NULL) != NULL) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
 bool _zip_ef_parse(const zip_uint8_t *data, zip_uint16_t len, zip_flags_t flags, zip_extra_field_t **ef_head_p, zip_error_t *error) {
     zip_buffer_t *buffer;
     zip_extra_field_t *ef, *ef2, *ef_head;
