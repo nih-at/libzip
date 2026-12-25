@@ -35,10 +35,14 @@
 /* clang-format off */
 
 #define ARGUMENT_FILENAME 1
+#define ARGUMENT_START 2
+#define ARGUMENT_LENGTH 3
 
 const argument_definition_t create_file_arguments[] = {
     CREATE_SOURCE_ARGUMENTS,
-    { "filename", "file to use", argument_type_filename }
+    { "filename", "file to use", argument_type_filename },
+    { "start", "start offset", argument_type_uint64, ARGUMENT_OPTIONAL, {.u64 = 0} },
+    { "length", "length to read, 0 for to end of file, -2 for unchecked", argument_type_int64, ARGUMENT_OPTIONAL, {.i64 = 0} }
 };
 /* clang-format on */
 
@@ -54,7 +58,7 @@ bool create_file_implementation(invocation_t *invocation, error_message_t *error
     }
 
     zip_error_init(&zip_error);
-    source = zip_source_file_create(filename, 0, 0, &zip_error);
+    source = zip_source_file_create(filename, invocation->arguments[ARGUMENT_START].u64, invocation->arguments[ARGUMENT_LENGTH].i64, &zip_error);
     if (!source) {
         error_message_set_format(error_message, "can't create file source from '%s': %s", filename, zip_error_strerror(&zip_error));
         zip_error_fini(&zip_error);
