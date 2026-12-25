@@ -1,0 +1,13 @@
+# add a directory in a torrentzip archive
+return 0
+arguments -t testfile.zzip
+stdin
+add_directory testdir
+list
+unchange testdir/
+end-of-inline-data
+file testfile.zzip testfile-torrentzip.zip
+stdout
+testfile.txt
+testdir/
+end-of-inline-data

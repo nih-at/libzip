@@ -81,9 +81,11 @@ ZIP_EXTERN zip_int64_t zip_dir_add(zip_t *za, const char *name, zip_flags_t flag
     if (idx < 0) {
         zip_source_free(source);
     }
-    else {
+    else if (!ZIP_WANT_TORRENTZIP(za)) {
         if (zip_file_set_external_attributes(za, (zip_uint64_t)idx, 0, ZIP_OPSYS_DEFAULT, ZIP_EXT_ATTRIB_DEFAULT_DIR) < 0) {
-            zip_delete(za, (zip_uint64_t)idx);
+            if (za->entry[idx].orig == NULL) {
+                zip_delete(za, (zip_uint64_t)idx);
+            }
             return -1;
         }
     }
