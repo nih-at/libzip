@@ -52,7 +52,7 @@ option_definition_t file_comment_options[] = {
 
 struct context {
     const char *comment;
-    zip_uint32_t comment_len;
+    zip_uint16_t comment_len;
     bool hex;
     bool free_comment;
 };
@@ -77,11 +77,11 @@ bool file_comment_setup(invocation_t *invocation, void *context_v, file_matches_
         comment_length /= 2;
         context->free_comment = true;
     }
-    if (comment_length > ZIP_UINT32_MAX) {
+    if (comment_length > ZIP_UINT16_MAX) {
         error_message_set(error_message, "comment too long");
         return false;
     }
-    context->comment_len = (zip_uint32_t)comment_length;
+    context->comment_len = (zip_uint16_t)comment_length;
     return true;
 }
 

@@ -95,7 +95,7 @@ test_data_t tests[] = {
         0,
         {{0}}
     },
-        {
+    {
         "long_option_separate_value",
         "test --value 42",
         NULL,
@@ -125,6 +125,14 @@ test_data_t tests[] = {
             {'v', {.u16 = 42}},
             {0}
         },
+        0,
+        {{0}}
+    },
+    {
+        "long_option_prefix",
+        "test --val=42",
+        "unknown option: --val",
+        {{0}},
         0,
         {{0}}
     },

@@ -57,8 +57,8 @@ enum long_options {
 #define OPTION_CHECK_CONSISTENCY 'C'
 
 #define ZIPSH_OPTIONS \
-    {OPTION_CHECK_CONSISTENCY, "check-consistency", "Check consistency of the archive"}, \
-    {OPTION_READ_ONLY, "read-only", "Open the archive in read-only mode"}
+    {OPTION_CHECK_CONSISTENCY, "check-consistency", NULL, "Check consistency of the archive", NULL}, \
+    {OPTION_READ_ONLY, "read-only", NULL, "Open the archive in read-only mode", NULL}
 
 #define ENCODING_FLAGS_OPTIONS \
     {OPTION_ENCODING, "encoding", "encoding", "specify encoding for file name lookup", argument_type_encoding}

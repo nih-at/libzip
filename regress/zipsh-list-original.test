@@ -1,0 +1,17 @@
+# list supports --original and --changed options
+arguments test.zip
+return 0
+stdin
+delete test
+list
+list --original
+unchange -i 0
+end-of-inline-data
+file test.zip test.zip
+stdout
+testdir/
+testdir/test2
+test
+testdir/
+testdir/test2
+end-of-inline-data
