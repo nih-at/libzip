@@ -44,7 +44,6 @@ bool stat_implementation(invocation_t *invocation, error_message_t *error_messag
 
     if (zip_source_stat(source, &st) < 0) {
         error_message_set_format(error_message, "can't stat source: %s", zip_error_strerror(zip_source_error(source)));
-        zip_source_close(source);
         return false;
     }
 

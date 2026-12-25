@@ -36,6 +36,10 @@ ZIP_EXTERN int zip_source_at_eof(zip_source_t *src) {
     zip_uint8_t d[1];
     zip_int64_t n;
 
+    if (src->source_closed) {
+        return -1;
+    }
+
     if (!ZIP_SOURCE_IS_OPEN_READING(src)) {
         zip_error_set(&src->error, ZIP_ER_INVAL, 0);
         return -1;

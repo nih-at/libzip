@@ -81,7 +81,7 @@ zip_source_t *_zip_source_window_new(zip_source_t *src, zip_uint64_t start, zip_
     }
 
     if (length > 0) {
-        if (!UNSIGNED_ADD_FITS(length, start)) {
+        if (!UNSIGNED_ADD_FITS((zip_uint64_t)length, start)) {
             zip_error_set(error, ZIP_ER_INVAL, 0);
             return NULL;
         }
@@ -154,6 +154,7 @@ int _zip_source_set_source_archive(zip_source_t *src, zip_t *za) {
 /* called by zip_discard to avoid operating on file from closed archive */
 void _zip_source_invalidate(zip_source_t *src) {
     if (ZIP_SOURCE_IS_OPEN_READING(src)) {
+        src->open_count = 1; /* force close */
         (void)zip_source_close(src);
     }
 
@@ -178,7 +179,10 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
             return ctx->offset == ctx->end;
         }
         else {
-            return zip_source_pass_to_lower_layer(src, data, len, cmd);
+            if ((ret = zip_source_pass_to_lower_layer(src, data, len, cmd)) < 0) {
+                zip_error_set_from_source(&ctx->error, src);
+            }
+            return ret;
         }
 
     case ZIP_SOURCE_REACHED_EOF:
@@ -403,7 +407,10 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
         return (zip_int64_t)(ctx->offset - ctx->start);
 
     default:
-        return zip_source_pass_to_lower_layer(src, data, len, cmd);
+        if ((ret = zip_source_pass_to_lower_layer(src, data, len, cmd)) < 0) {
+            zip_error_set_from_source(&ctx->error, src);
+        }
+        return ret;
     }
 }
 
@@ -452,6 +459,8 @@ static window_t *window_new(void) {
     zip_stat_init(&ctx->stat);
     ctx->stat_invalid = 0;
     zip_file_attributes_init(&ctx->attributes);
+    ctx->dostime.time = 0;
+    ctx->dostime.date = 0;
     ctx->dostime_valid = false;
     zip_error_init(&ctx->error);
     ctx->supports = 0;

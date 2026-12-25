@@ -446,8 +446,9 @@ struct zip_source {
     zip_uint8_t next_byte;   /* byte read to determine EOF for sources that don't support ZIP_SOURCE_AT_EOF */
 };
 
-#define ZIP_SOURCE_IS_OPEN_READING(src) ((src)->open_count > 0)
+#define ZIP_SOURCE_IS_OPEN_READING(src) ((src)->open_count > 0 && !(src)->source_closed)
 #define ZIP_SOURCE_IS_OPEN_WRITING(src) ((src)->write_state == ZIP_SOURCE_WRITE_OPEN)
+#define ZIP_SOURCE_CAN_OPEN_FOR_WRITING(src) ((src)->write_state == ZIP_SOURCE_WRITE_CLOSED || (src)->write_state == ZIP_SOURCE_WRITE_REMOVED)
 #define ZIP_SOURCE_IS_LAYERED(src) ((src)->src != NULL)
 
 /* entry in zip archive directory */

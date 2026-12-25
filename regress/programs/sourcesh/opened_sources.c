@@ -96,6 +96,22 @@ bool add_opened_source_with_archive(const char *name, zip_source_t *source, zip_
     return true;
 }
 
+bool discard_opened_source_archive(zip_source_t *source, error_message_t *error) {
+    for (opened_source_t *p = opened_sources.next; p != NULL; p = p->next) {
+        if (p->source == source) {
+            if (p->archive == NULL) {
+                error_message_set_format(error, "source has no archive");
+                return false;
+            }
+            zip_discard(p->archive);
+            p->archive = NULL;
+            return true;
+        }
+    }
+    error_message_set_format(error, "no such source");
+    return false;
+}
+
 bool free_opened_source(zip_source_t *source, error_message_t *error) {
     for (opened_source_t *p = opened_sources.next; p != NULL; p = p->next) {
         if (p->source == source) {

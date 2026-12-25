@@ -104,19 +104,25 @@ if (NIHTEST)
   set(SOURCESH_SOURCES
     programs/sourcesh/at_eof.c
     programs/sourcesh/begin_write.c
+    programs/sourcesh/begin_write_cloning.c
     programs/sourcesh/close.c
     programs/sourcesh/commit_write.c
     programs/sourcesh/create_buffer.c
+    programs/sourcesh/create_fail.c
     programs/sourcesh/create_file.c
     programs/sourcesh/create_hole.c
     programs/sourcesh/create_nul.c
     programs/sourcesh/create_window.c
     programs/sourcesh/create_zip_file.c
+    programs/sourcesh/discard_archive.c
     programs/sourcesh/free.c
+    programs/sourcesh/get_dos_time.c
+    programs/sourcesh/is_deleted.c
     programs/sourcesh/is_seekable.c
     programs/sourcesh/open.c
     programs/sourcesh/opened_sources.c
     programs/sourcesh/read.c
+    programs/sourcesh/remove.c
     programs/sourcesh/rollback_write.c
     programs/sourcesh/seek.c
     programs/sourcesh/seek_write.c
@@ -126,6 +132,7 @@ if (NIHTEST)
     programs/sourcesh/tell.c
     programs/sourcesh/tell_write.c
     programs/sourcesh/write.c
+    programs/regress_sources/source_fail.c
     programs/zipsh/echo.c
     ${REGRESS_SOURCES_SOURCES}
   )

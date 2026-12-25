@@ -46,6 +46,7 @@ int zip_source_get_dos_time(zip_source_t *src, zip_dostime_t *dos_time) {
 
     if (src->write_state == ZIP_SOURCE_WRITE_REMOVED) {
         zip_error_set(&src->error, ZIP_ER_READ, ENOENT);
+        return -1;
     }
 
     if (zip_source_supports(src) & ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_GET_DOS_TIME)) {

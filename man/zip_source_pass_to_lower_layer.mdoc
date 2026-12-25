@@ -29,7 +29,7 @@
 .\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 .\" IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .\"
-.Dd December 5, 2022
+.Dd December 17, 2026
 .Dt ZIP_SOURCE_PASS_TO_LOWER_LAYER 3
 .Os
 .Sh NAME
@@ -48,6 +48,27 @@ is used in a layered source callback to pass commands for which you don't want t
 You can use it in the
 .Dv default
 case of the callback.
+.Pp
+When
+.Ar command
+expects typed data in
+.Ar data
+(for example,
+.Vt zip_int64_t
+for
+.Dv ZIP_SOURCE_SUPPORTS ,
+.Vt zip_source_args_seek_t
+for
+.Dv ZIP_SOURCE_SEEK ,
+or an array of two
+.Vt int Ns s
+for
+.Dv ZIP_SOURCE_ERROR ) ,
+.Ar data
+must be properly aligned for that type.
+This is automatically satisfied when forwarding the
+.Ar data
+pointer passed to a layered source callback by the library.
 .Sh RETURN VALUES
 The return value is meant to be returned by the callback.
 .Sh SEE ALSO

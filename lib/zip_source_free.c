@@ -53,7 +53,7 @@ ZIP_EXTERN void zip_source_free(zip_source_t *src) {
         src->open_count = 1; /* force close */
         zip_source_close(src);
     }
-    if (ZIP_SOURCE_IS_OPEN_WRITING(src)) {
+    if (src->write_state == ZIP_SOURCE_WRITE_OPEN || src->write_state == ZIP_SOURCE_WRITE_FAILED) {
         zip_source_rollback_write(src);
     }
 

@@ -45,7 +45,11 @@ int zip_source_remove(zip_source_t *src) {
         return 0;
     }
 
-    if (ZIP_SOURCE_IS_OPEN_READING(src)) {
+    if (src->open_count > 1) {
+        zip_error_set(&src->error, ZIP_ER_INUSE, 0);
+        return -1;
+    }
+    else if (ZIP_SOURCE_IS_OPEN_READING(src)) {
         if (zip_source_close(src) < 0) {
             return -1;
         }
