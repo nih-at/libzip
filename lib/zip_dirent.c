@@ -124,9 +124,7 @@ zip_int64_t _zip_cdir_write(zip_t *za, const zip_filelist_t *filelist, zip_uint6
     }
 
     for (i = 0; i < survivors; i++) {
-        zip_entry_t *entry = za->entry + filelist[i].idx;
-
-        if (_zip_dirent_write(za, entry->changes ? entry->changes : entry->orig, ZIP_FL_CENTRAL) < 0) {
+        if (_zip_dirent_write(za, filelist[i].dirent, ZIP_FL_CENTRAL) < 0) {
             za->write_crc = NULL;
             return -1;
         }
