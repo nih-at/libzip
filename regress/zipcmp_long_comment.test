@@ -1,0 +1,11 @@
+# verify truncated data output in verbose paranoid mode includes ellipsis
+program zipcmp
+arguments -v -p testfile.zip testfile-long-comment.zip
+file testfile.zip testfile.zip
+file testfile-long-comment.zip testfile-long-comment.zip
+return 1
+stdout
+--- testfile.zip
++++ testfile-long-comment.zip
++ archive comment, length 22781, data <58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 58 ...>
+end-of-inline-data
