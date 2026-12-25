@@ -1,0 +1,8 @@
+description use original dirent dostime when reading unchanged PKWARE entry after pending mtime change
+program ziptool_regress
+return 0
+arguments encrypt.zzip set_password no-entropy set_file_encryption 1 none "" set_file_mtime 1 315532800 cat 1 unchange_all
+file encrypt.zzip encrypt-pkware-noentropy-2.zip
+stdout
+encrypted
+end-of-inline-data

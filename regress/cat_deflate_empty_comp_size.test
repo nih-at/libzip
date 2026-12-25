@@ -1,0 +1,14 @@
+description deflated entry with zero compressed size uses zero-length backing window instead of failing with EINVAL
+return 1
+arguments test.zzip
+stdin
+cat -c -h a.txt
+cat a.txt
+end-of-inline-data
+file test.zzip incons-deflate-empty-comp.zip
+stdout
+
+end-of-inline-data
+stderr
+*stdin*:2: cat: can't read file 'a.txt': Zip archive inconsistent: file length in header doesn't match actual file length
+end-of-inline-data

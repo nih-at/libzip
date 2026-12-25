@@ -1,0 +1,7 @@
+description read raw encrypted bytes of an empty PKWARE entry
+return 0
+arguments -c empty.zzip cat -e -h 0
+file empty.zzip empty-pkware.zip
+stdout
+17939c510354422d14c89df4
+end-of-inline-data

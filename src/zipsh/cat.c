@@ -47,12 +47,17 @@ argument_definition_t cat_arguments[] = {
 };
 
 option_definition_t cat_options[] = {
-    FILE_REFERENCE_OPTIONS
+    FILE_REFERENCE_OPTIONS,
+    {'c', "compressed", NULL, "read raw compressed data", NULL},
+    {'e', "encrypted", NULL, "read raw encrypted data", NULL},
+    {'h', "hex", NULL, "output data in hexadecimal format", NULL}
 };
 
 struct cat_context {
     zip_uint64_t start;
     zip_int64_t length;
+    zip_flags_t flags;
+    bool hex;
 };
 
 typedef struct cat_context cat_context_t;
@@ -62,6 +67,14 @@ bool cat_setup(invocation_t *invocation, void *context, file_matches_t *matches,
     cat_context_t *cat_context = (cat_context_t *)context;
     cat_context->start = invocation->arguments[ARGUMENT_START].u64;
     cat_context->length = invocation->arguments[ARGUMENT_LENGTH].i64;
+    cat_context->flags = 0;
+    if (invocation_get_option(invocation, 'c') != NULL) {
+        cat_context->flags |= ZIP_FL_COMPRESSED;
+    }
+    if (invocation_get_option(invocation, 'e') != NULL) {
+        cat_context->flags |= ZIP_FL_ENCRYPTED;
+    }
+    cat_context->hex = invocation_get_option(invocation, 'h') != NULL;
 
     return true;
 }
@@ -75,7 +88,7 @@ bool cat_execute(invocation_t *invocation, void *context_v, file_matches_t *matc
 
     zip_error_init(&error);
 
-    if ((src = zip_source_zip_file_create(archive, file_ref->index, matches->flags, context->start, context->length, NULL, &error)) == NULL) {
+    if ((src = zip_source_zip_file_create(archive, file_ref->index, matches->flags | context->flags, context->start, context->length, NULL, &error)) == NULL) {
         error_message_set_format(error_message, "can't open file %s: %s", file_ref->error_info, zip_error_strerror(&error));
         zip_error_fini(&error);
         return false;
@@ -88,7 +101,13 @@ bool cat_execute(invocation_t *invocation, void *context_v, file_matches_t *matc
         return false;
     }
     while ((n = zip_source_read(src, buf, sizeof(buf))) > 0) {
-        if (fwrite(buf, (size_t)n, 1, stdout) != 1) {
+        if (context->hex) {
+            zip_int64_t i;
+            for (i = 0; i < n; i++) {
+                printf("%02x", (unsigned char)buf[i]);
+            }
+        }
+        else if (fwrite(buf, (size_t)n, 1, stdout) != 1) {
             if (error_message) {
                 error_message_set_format(error_message, "can't write file contents: %s", strerror(errno));
             }
@@ -105,6 +124,9 @@ bool cat_execute(invocation_t *invocation, void *context_v, file_matches_t *matc
         error_message_set_format(error_message, "can't close file %s: %s", file_ref->error_info, zip_error_strerror(zip_source_error(src)));
         zip_source_free(src);
         return false;
+    }
+    if (context->hex) {
+        printf("\n");
     }
     zip_source_free(src);
     return true;
