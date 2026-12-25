@@ -1,6 +1,6 @@
 /*
   zip_open.c -- open zip archive by name
-  Copyright (C) 1999-2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 1999-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -54,6 +54,7 @@ static bool check_eocd(zip_cdir_t *cd, unsigned int flags, zip_error_t *error);
 static bool check_magic(zip_uint64_t offset, zip_buffer_t *buffer, zip_uint64_t buffer_offset, zip_source_t *src, const char *magic);
 static zip_t *_zip_allocate_new(zip_source_t *src, unsigned int flags, zip_error_t *error);
 static zip_int64_t _zip_checkcons(zip_t *za, zip_cdir_t *cdir, zip_error_t *error);
+static bool _zip_check_overlap_lower_bound(zip_cdir_t *cdir, zip_error_t *error);
 static void zip_check_torrentzip(zip_t *za, const zip_cdir_t *cdir);
 static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len);
 static exists_t _zip_file_exists(zip_source_t *src, zip_error_t *error);
@@ -300,10 +301,10 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
     }
 
     if (eocd_offset >= EOCD64LOCLEN && memcmp(_zip_buffer_data(buffer) + eocd_offset - EOCD64LOCLEN, EOCD64LOC_MAGIC, 4) == 0) {
-        eocd64_found = true;
         _zip_buffer_set_offset(buffer, eocd_offset - EOCD64LOCLEN);
         switch (_zip_read_eocd64(cd, za->src, buffer, buf_offset, za->open_flags, error)) {
         case CDIR_OK:
+            eocd64_found = true;
             break;
 
         case CDIR_INVALID:
@@ -311,8 +312,8 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
             return true;
 
         case CDIR_NOT_FOUND:
-            _zip_cdir_free(cd);
-            return false;
+            /* The signature can occur by chance at the end of the central directory. Without a Zip64 record, use the EOCD alone. */
+            break;
         }
     }
 
@@ -534,7 +535,7 @@ static bool check_magic(zip_uint64_t offset, zip_buffer_t *buffer, zip_uint64_t 
 
 typedef struct zip_entry_span {
     zip_uint64_t start; /* offset of the local header */
-    zip_uint64_t end;   /* offset just past the end of the entry's data, including its data descriptor if it uses one */
+    zip_uint64_t end;   /* offset just past the end of the extent being checked */
     zip_uint64_t index; /* index of the entry in the central directory */
 } zip_entry_span_t;
 
@@ -550,6 +551,75 @@ static int _zip_entry_span_compare(const void *a, const void *b) {
         return span_a->end > span_b->end ? -1 : 1;
     }
     return 0;
+}
+
+
+/* _zip_check_entry_spans:
+   Sorts entry spans and checks adjacent spans for overlap. When check_gaps
+   is true, gaps between adjacent spans are errors too. */
+
+static bool _zip_check_entry_spans(zip_entry_span_t *spans, zip_uint64_t nentry, bool check_gaps, zip_error_t *error) {
+    zip_uint64_t i;
+
+    qsort(spans, (size_t)nentry, sizeof(*spans), _zip_entry_span_compare);
+
+    for (i = 1; i < nentry; i++) {
+        if (spans[i].start < spans[i - 1].end) {
+            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY, spans[i].index));
+            return false;
+        }
+        if (check_gaps && spans[i].start > spans[i - 1].end) {
+            zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_GAP, spans[i].index));
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+/* _zip_check_overlap_lower_bound:
+   Checks whether entries overlap even when each entry is counted as only
+   the fixed local header size plus its compressed size. This uses only
+   central directory data, so gaps are not errors and local headers are
+   not read. */
+
+static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
+    zip_entry_span_t *spans = NULL;
+    zip_uint64_t i;
+
+    if (cd->nentry == 0) {
+        return true;
+    }
+
+    if (!UNSIGNED_MULTIPLY_FITS_CAPPED(cd->nentry, sizeof(*spans), SIZE_MAX) || (spans = (zip_entry_span_t *)malloc((size_t)(cd->nentry * sizeof(*spans)))) == NULL) {
+        zip_error_set(error, ZIP_ER_MEMORY, 0);
+        return false;
+    }
+
+    for (i = 0; i < cd->nentry; i++) {
+        if (!ASSIGN_UNSIGNED_ADD_THREE_FITS(spans[i].end, cd->entry[i].orig->offset, LENTRYSIZE, cd->entry[i].orig->comp_size)) {
+            zip_error_set(error, ZIP_ER_NOZIP, 0);
+            free(spans);
+            return false;
+        }
+        spans[i].start = cd->entry[i].orig->offset;
+        spans[i].index = i;
+    }
+
+    if (!_zip_check_entry_spans(spans, cd->nentry, false, error)) {
+        free(spans);
+        return false;
+    }
+
+    if (spans[cd->nentry - 1].end > cd->offset) {
+        zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR, spans[cd->nentry - 1].index));
+        free(spans);
+        return false;
+    }
+
+    free(spans);
+    return true;
 }
 
 
@@ -656,21 +726,9 @@ static zip_int64_t _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error)
     }
 
     if (cd->nentry > 0) {
-        zip_uint64_t k;
-
-        qsort(spans, (size_t)cd->nentry, sizeof(*spans), _zip_entry_span_compare);
-
-        for (k = 1; k < cd->nentry; k++) {
-            if (spans[k].start < spans[k - 1].end) {
-                zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_OVERLAPS_ENTRY, spans[k].index));
-                free(spans);
-                return -1;
-            }
-            if (spans[k].start > spans[k - 1].end) {
-                zip_error_set(error, ZIP_ER_INCONS, MAKE_DETAIL_WITH_INDEX(ZIP_ER_DETAIL_ENTRY_GAP, spans[k].index));
-                free(spans);
-                return -1;
-            }
+        if (!_zip_check_entry_spans(spans, cd->nentry, true, error)) {
+            free(spans);
+            return -1;
         }
 
         /* We allow data before the first entry, which is used for self extracting archives. */
@@ -811,9 +869,19 @@ static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len) {
     while ((match = find_eocd(buffer, match)) != NULL) {
         _zip_buffer_set_offset(buffer, (zip_uint64_t)(match - _zip_buffer_data(buffer)));
         if (_zip_read_cdir(za, buffer, (zip_uint64_t)buf_offset, &cdir, &error)) {
-            if (cdir != NULL && (za->open_flags & ZIP_CHECKCONS) && _zip_checkcons(za, cdir, &error) < 0) {
-                _zip_cdir_free(cdir);
-                cdir = NULL;
+            if (cdir != NULL) {
+                bool valid;
+
+                if (za->open_flags & ZIP_CHECKCONS) {
+                    valid = _zip_checkcons(za, cdir, &error) >= 0;
+                }
+                else {
+                    valid = _zip_check_overlap_lower_bound(cdir, &error);
+                }
+                if (!valid) {
+                    _zip_cdir_free(cdir);
+                    cdir = NULL;
+                }
             }
             break;
         }

@@ -1,0 +1,12 @@
+features HAVE_CRYPTO
+description store and encrypt deflated file with data error after the first buffer by AES-256 (fails)
+return 1
+arguments test.zip
+stdin
+file_compression -i 0 store
+file_encryption -i 0 AES-256 pw
+end-of-inline-data
+file test.zip deflated-data-error.zip deflated-data-error.zip
+stderr
+can't close zip archive 'test.zip': Zlib error: data error
+end-of-inline-data

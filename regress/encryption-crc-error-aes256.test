@@ -1,0 +1,8 @@
+features HAVE_CRYPTO
+description encrypt file with CRC error by AES-256 (fails)
+return 1
+arguments -c test.zip file_encryption -i 0 AES-256 pw
+file test.zip stored-crc-error.zip stored-crc-error.zip
+stderr
+can't close zip archive 'test.zip': CRC error
+end-of-inline-data

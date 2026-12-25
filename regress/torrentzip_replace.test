@@ -1,0 +1,4 @@
+description replace a file in a torrentzip archive
+return 0
+arguments -t -c testfile.zzip replace_data testfile.txt abc
+file testfile.zzip testfile-torrentzip.zip testfile-torrentzip-replaced.zip

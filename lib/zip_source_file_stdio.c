@@ -1,6 +1,6 @@
 /*
   zip_source_file_stdio.c -- read-only stdio file source implementation
-  Copyright (C) 2020-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2020-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -109,7 +109,7 @@ zip_int64_t _zip_stdio_op_read(zip_source_file_context_t *ctx, void *buf, zip_ui
 
 
 bool _zip_stdio_op_seek(zip_source_file_context_t *ctx, void *f, zip_int64_t offset, int whence) {
-#if ZIP_FSEEK_MAX > ZIP_INT64_MAX
+#if ZIP_FSEEK_MAX < ZIP_INT64_MAX
     if (offset > ZIP_FSEEK_MAX || offset < ZIP_FSEEK_MIN) {
         zip_error_set(&ctx->error, ZIP_ER_SEEK, EOVERFLOW);
         return false;

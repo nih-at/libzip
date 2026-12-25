@@ -1,6 +1,6 @@
 /*
   zip_source_pkware_encode.c -- Traditional PKWARE encryption routines
-  Copyright (C) 2009-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2009-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -158,7 +158,7 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
             }
         }
 
-        if (ctx->eof) {
+        if (ctx->eof || length == 0) {
             return (zip_int64_t)buffer_n;
         }
 
@@ -169,7 +169,7 @@ static zip_int64_t pkware_encrypt(zip_source_t *src, void *ud, void *data, zip_u
 
         _zip_pkware_encrypt(&ctx->keys, (zip_uint8_t *)data, (zip_uint8_t *)data, (zip_uint64_t)n);
 
-        if ((zip_uint64_t)n < length) {
+        if (n == 0) {
             ctx->eof = true;
         }
 

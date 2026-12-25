@@ -1,6 +1,6 @@
 /*
   zip_source_read.c -- read data from zip_source
-  Copyright (C) 2009-2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 2009-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -78,6 +78,12 @@ zip_int64_t zip_source_read(zip_source_t *src, void *data, zip_uint64_t len) {
 
         if (n == 0) {
             src->eof = 1;
+            if (_zip_source_reached_eof(src) < 0) {
+                src->had_read_error = true;
+                if (bytes_read == 0) {
+                    return -1;
+                }
+            }
             break;
         }
 
@@ -93,4 +99,23 @@ zip_int64_t zip_source_read(zip_source_t *src, void *data, zip_uint64_t len) {
 
 bool _zip_source_eof(zip_source_t *src) {
     return src->eof;
+}
+
+
+int _zip_source_reached_eof(zip_source_t *src) {
+    if (src->supports & ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_REACHED_EOF)) {
+        if (_zip_source_call(src, NULL, 0, ZIP_SOURCE_REACHED_EOF) < 0) {
+            return -1;
+        }
+        return 0;
+    }
+
+    if (src->src != NULL) {
+        if (_zip_source_reached_eof(src->src) < 0) {
+            zip_error_set_from_source(&src->error, src->src);
+            return -1;
+        }
+    }
+
+    return 0;
 }

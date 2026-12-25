@@ -1,6 +1,6 @@
 /*
   zipsh.c -- shell for interacting with zip archives in multiple ways
-  Copyright (C) 2012-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2012-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -70,5 +70,5 @@ bool zipsh_cleanup(bool ok, error_message_t *error_message) {
 SHELL_MAIN(zipsh, NULL, ARGUMENT_SHELL)
 
 int main(int argc, char *argv[]) {
-    return shell_main(&shell_command_zipsh, argc, argv);
+    return shell_main(&shell_command_zipsh, argc, argv, DROP_RIGHTS_ALLOW_WRITE);
 }

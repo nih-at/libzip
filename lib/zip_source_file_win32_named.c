@@ -1,6 +1,6 @@
 /*
   zip_source_file_win32_named.c -- source for Windows file opened by name
-  Copyright (C) 1999-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 1999-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -100,7 +100,7 @@ static zip_int64_t _zip_win32_named_op_commit_write(zip_source_file_context_t *c
 static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_context_t *ctx) {
     zip_win32_file_operations_t *file_ops = (zip_win32_file_operations_t *)ctx->ops_userdata;
 
-    zip_uint32_t value, i;
+    zip_uint32_t i;
     HANDLE th = INVALID_HANDLE_VALUE;
     PSECURITY_ATTRIBUTES psa = NULL;
     PSECURITY_DESCRIPTOR psd = NULL;
@@ -141,12 +141,6 @@ static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_contex
     }
 #endif
 
-#ifndef MS_UWP
-    value = GetTickCount();
-#else
-    value = (zip_uint32_t)(GetTickCount64() & 0xffffffff);
-#endif
-
     if ((tempname = file_ops->allocate_tempname(ctx->fname, 10, &tempname_size)) == NULL) {
         LocalFree(psd);
         zip_error_set(&ctx->error, ZIP_ER_MEMORY, 0);
@@ -154,7 +148,7 @@ static zip_int64_t _zip_win32_named_op_create_temp_output(zip_source_file_contex
     }
 
     for (i = 0; i < 1024 && th == INVALID_HANDLE_VALUE; i++) {
-        file_ops->make_tempname(tempname, tempname_size, ctx->fname, value + i);
+        file_ops->make_tempname(tempname, tempname_size, ctx->fname, zip_random_uint32());
 
         th = win32_named_open(ctx, tempname, true, psa);
         if (th == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_EXISTS) {

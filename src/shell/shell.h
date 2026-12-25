@@ -1,9 +1,43 @@
+/*
+  Copyright (C) 2026 Dieter Baron and Thomas Klausner
+
+  This file is part of libzip, a library to manipulate ZIP archives.
+  The authors can be contacted at <info@libzip.org>
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in
+     the documentation and/or other materials provided with the
+     distribution.
+  3. The names of the authors may not be used to endorse or promote
+     products derived from this software without specific prior
+     written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
+  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
+  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+
 #ifndef SHELL_H
 #define SHELL_H
 
 #include "compat.h"
 
 #include <stdio.h>
+
+#include "drop_rights.h"
 
 struct error_message {
     char *message;
@@ -103,7 +137,7 @@ typedef struct option_definition option_definition_t;
 struct command {
     const char *name;
     const char *help;
-    option_definition_t *options;
+    const option_definition_t *options;
     size_t n_options;
     const argument_definition_t *arguments;
     size_t n_arguments;
@@ -177,8 +211,8 @@ const command_t *find_command(const char *name);
 
 bool convert_argument(const argument_type_t *type, argument_t *out, const char *str, error_message_t *error_message);
 completions_t *complete_argument(const argument_type_t *type, const char *str, size_t prefix_length);
-option_definition_t *command_find_short_option(const command_t *cmd, char short_name);
-option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_len);
+const option_definition_t *command_find_short_option(const command_t *cmd, char short_name);
+const option_definition_t *command_find_long_option(const command_t *cmd, const char *long_name, size_t long_name_len);
 
 void error_message_init(error_message_t *error);
 void error_message_set(error_message_t *error, const char *message);
@@ -226,7 +260,7 @@ typedef struct shell_command shell_command_t;
 #define SHELL_MAIN(name, help, index) \
     shell_command_t shell_command_##name = {{#name, help, name##_options, sizeof(name##_options) / sizeof(name##_options[0]), name##_arguments, sizeof(name##_arguments) / sizeof(name##_arguments[0]), NULL}, index, name##_setup, name##_cleanup};
 
-    int shell_main(shell_command_t *shell, int argc, char *argv[]);
+int shell_main(shell_command_t *shell, int argc, char *argv[], unsigned int rights);
 
 bool is_pattern(const char *str);
 

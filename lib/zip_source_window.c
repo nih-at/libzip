@@ -1,6 +1,6 @@
 /*
   zip_source_window.c -- return part of lower source
-  Copyright (C) 2012-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2012-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -120,7 +120,7 @@ zip_source_t *_zip_source_window_new(zip_source_t *src, zip_uint64_t start, zip_
     }
     ctx->source_archive = source_archive;
     ctx->source_index = source_index;
-    ctx->supports = (zip_source_supports(src) & (ZIP_SOURCE_SUPPORTS_SEEKABLE | ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_SUPPORTS_REOPEN))) | (zip_source_make_command_bitmap(ZIP_SOURCE_GET_FILE_ATTRIBUTES, ZIP_SOURCE_GET_DOS_TIME, ZIP_SOURCE_SUPPORTS, ZIP_SOURCE_TELL, ZIP_SOURCE_FREE, -1));
+    ctx->supports = (zip_source_supports(src) & (ZIP_SOURCE_SUPPORTS_SEEKABLE | ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_SUPPORTS_REOPEN))) | (zip_source_make_command_bitmap(ZIP_SOURCE_GET_FILE_ATTRIBUTES, ZIP_SOURCE_GET_DOS_TIME, ZIP_SOURCE_REACHED_EOF, ZIP_SOURCE_SUPPORTS, ZIP_SOURCE_TELL, ZIP_SOURCE_FREE, -1));
     if (ctx->end_valid) {
         ctx->supports |= ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_AT_EOF);
     }
@@ -180,6 +180,9 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
         else {
             return zip_source_pass_to_lower_layer(src, data, len, cmd);
         }
+
+    case ZIP_SOURCE_REACHED_EOF:
+        return 0;
 
     case ZIP_SOURCE_CLOSE:
         return 0;
@@ -420,9 +423,12 @@ void _zip_deregister_source(zip_t *za, zip_source_t *src) {
 
 int _zip_register_source(zip_t *za, zip_source_t *src) {
     if (za->nopen_source + 1 >= za->nopen_source_alloc) {
-        if (!ZIP_REALLOC(za->open_source, za->nopen_source_alloc, 10, &za->error)) {
+        zip_source_t **sources;
+
+        if ((sources = ZIP_REALLOC(za->open_source, za->nopen_source_alloc, 10, &za->error)) == NULL) {
             return -1;
         }
+        za->open_source = sources;
     }
 
     za->open_source[za->nopen_source++] = src;

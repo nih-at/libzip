@@ -1,5 +1,5 @@
 # compare zip with directory
-features HAVE_FTS_H
+features HAVE_DIRECTORY_LISTING
 program zipcmp
 mkdir a
 mkdir a/dir-with-file

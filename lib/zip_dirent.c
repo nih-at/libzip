@@ -1,6 +1,6 @@
 /*
   zip_dirent.c -- read directory entry (local or central), clean dirent
-  Copyright (C) 1999-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 1999-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -81,15 +81,17 @@ zip_cdir_t *_zip_cdir_new(zip_error_t *error) {
 
 
 bool _zip_cdir_grow(zip_cdir_t *cd, zip_uint64_t additional_entries, zip_error_t *error) {
+    zip_entry_t *entries;
     zip_uint64_t i;
 
     if (additional_entries == 0) {
         return true;
     }
 
-    if (!ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) {
+    if ((entries = ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) == NULL) {
         return false;
     }
+    cd->entry = entries;
 
     for (i = cd->nentry; i < cd->nentry_alloc; i++) {
         _zip_entry_init(cd->entry + i);

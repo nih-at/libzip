@@ -5,6 +5,13 @@
   This file is part of libzip, a library to manipulate ZIP archives.
 */
 
+/*
+ This test should be converted to use sourcesh.
+
+ DO NOT ADD NEW TESTS TO IT.
+*/
+
+
 #include "config.h"
 
 #include <stdio.h>
@@ -21,8 +28,7 @@ struct nonseekable_context {
 };
 
 
-static zip_int64_t
-nonseekable_source(void *userdata, void *data, zip_uint64_t length, zip_source_cmd_t command) {
+static zip_int64_t nonseekable_source(void *userdata, void *data, zip_uint64_t length, zip_source_cmd_t command) {
     struct nonseekable_context *ctx = (struct nonseekable_context *)userdata;
 
     switch (command) {
@@ -71,8 +77,7 @@ nonseekable_source(void *userdata, void *data, zip_uint64_t length, zip_source_c
 }
 
 
-static int
-check_case(const char *archive, const char *password, const char *name, int expected_close_err) {
+static int check_case(const char *archive, const char *password, const char *name, int expected_close_err) {
     int err;
     int close_err;
     int fail;
@@ -145,8 +150,7 @@ check_case(const char *archive, const char *password, const char *name, int expe
 }
 
 
-static int
-check_clone_rollback(void) {
+static int check_clone_rollback(void) {
     static const char initial[] = "abcdefghi";
     static const char committed[] = "abcdWXYZ";
     char first[] = "abc";
@@ -225,8 +229,7 @@ check_clone_rollback(void) {
 }
 
 
-static int
-check_nonseekable_reopen(void) {
+static int check_nonseekable_reopen(void) {
     static const char input[] = "abc";
     char output[sizeof(input)] = {0};
     struct nonseekable_context ctx;
@@ -269,8 +272,7 @@ check_nonseekable_reopen(void) {
 }
 
 
-static int
-check_reopened_source(void) {
+static int check_reopened_source(void) {
     static const char input[] = "abc";
     char output[sizeof(input)] = {0};
     zip_error_t error;
@@ -311,8 +313,7 @@ check_reopened_source(void) {
 }
 
 
-static int
-check_write_arguments(void) {
+static int check_write_arguments(void) {
     static const char input = 'x';
     int fail;
     zip_error_t error;
@@ -358,8 +359,7 @@ check_write_arguments(void) {
 
 
 /* WinZip AE-2 entries rely on their HMAC for integrity, including after reopening a source. */
-static int
-check_reopened_aes(const char *archive, zip_uint64_t index, const char *password, int expected_first_error, int expected_second_error) {
+static int check_reopened_aes(const char *archive, zip_uint64_t index, const char *password, int expected_first_error, int expected_second_error) {
     char *buffer;
     int close_error;
     int close_result;
@@ -449,8 +449,7 @@ check_reopened_aes(const char *archive, zip_uint64_t index, const char *password
 }
 
 
-int
-main(void) {
+int main(void) {
     int fail;
 
     fail = 0;

@@ -5,6 +5,12 @@
   This file is part of libzip, a library to manipulate ZIP archives.
 */
 
+/*
+ This test should be converted to use sourcesh.
+
+ DO NOT ADD NEW TESTS TO IT.
+*/
+
 #include <stdio.h>
 
 #include "zip.h"

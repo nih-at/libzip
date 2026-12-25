@@ -1,6 +1,6 @@
 /*
   fseek.c -- test tool for seeking in zip archives
-  Copyright (C) 2016-2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 2016-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -30,6 +30,13 @@
   OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
+
+/*
+ This test should be converted to use zipsh_regress.
+
+ DO NOT ADD NEW TESTS TO IT.
+*/
+
 
 #include <stdlib.h>
 
