@@ -235,34 +235,34 @@ static zip_uint32_t _zip_unicode_to_utf8_len(zip_uint32_t codepoint) {
 }
 
 
-static zip_uint32_t _zip_unicode_to_utf8(zip_uint32_t codepoint, zip_uint8_t *buf) {
+static void _zip_unicode_to_utf8(zip_uint32_t codepoint, zip_buffer_t *buffer) {
     if (codepoint < 0x0080) {
-        buf[0] = codepoint & 0xff;
-        return 1;
+        _zip_buffer_put_8(buffer, (zip_uint8_t)codepoint);
     }
-    if (codepoint < 0x0800) {
-        buf[0] = (zip_uint8_t)(UTF_8_LEN_2_MATCH | ((codepoint >> 6) & 0x1f));
-        buf[1] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
-        return 2;
+    else if (codepoint < 0x0800) {
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_LEN_2_MATCH | ((codepoint >> 6) & 0x1f)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f)));
     }
-    if (codepoint < 0x10000) {
-        buf[0] = (zip_uint8_t)(UTF_8_LEN_3_MATCH | ((codepoint >> 12) & 0x0f));
-        buf[1] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));
-        buf[2] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
-        return 3;
+    else if (codepoint < 0x10000) {
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_LEN_3_MATCH | ((codepoint >> 12) & 0x0f)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f)));
     }
-    buf[0] = (zip_uint8_t)(UTF_8_LEN_4_MATCH | ((codepoint >> 18) & 0x07));
-    buf[1] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 12) & 0x3f));
-    buf[2] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));
-    buf[3] = (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
-    return 4;
+    else {
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_LEN_4_MATCH | ((codepoint >> 18) & 0x07)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 12) & 0x3f)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f)));
+        _zip_buffer_put_8(buffer, (zip_uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f)));
+    }
 }
 
 
 zip_uint8_t *_zip_cp437_to_utf8(const zip_uint8_t *const _cp437buf, zip_uint32_t len, zip_uint32_t *utf8_lenp, zip_error_t *error) {
     zip_uint8_t *cp437buf = (zip_uint8_t *)_cp437buf;
     zip_uint8_t *utf8buf;
-    zip_uint32_t buflen, i, offset;
+    zip_buffer_t *buffer;
+    zip_uint32_t buflen, i;
+    bool complete;
 
     if (len == 0) {
         if (utf8_lenp) {
@@ -284,12 +284,25 @@ zip_uint8_t *_zip_cp437_to_utf8(const zip_uint8_t *const _cp437buf, zip_uint32_t
         return NULL;
     }
 
-    offset = 0;
-    for (i = 0; i < len; i++) {
-        offset += _zip_unicode_to_utf8(_cp437_to_unicode[cp437buf[i]], utf8buf + offset);
+    if ((buffer = _zip_buffer_new(utf8buf, buflen)) == NULL) {
+        zip_error_set(error, ZIP_ER_MEMORY, 0);
+        free(utf8buf);
+        return NULL;
     }
 
-    utf8buf[buflen - 1] = 0;
+    for (i = 0; i < len; i++) {
+        _zip_unicode_to_utf8(_cp437_to_unicode[cp437buf[i]], buffer);
+    }
+    _zip_buffer_put_8(buffer, 0);
+
+    complete = _zip_buffer_eof(buffer);
+    _zip_buffer_free(buffer);
+    if (!complete) {
+        zip_error_set(error, ZIP_ER_INTERNAL, 0);
+        free(utf8buf);
+        return NULL;
+    }
+
     if (utf8_lenp) {
         *utf8_lenp = buflen - 1;
     }
