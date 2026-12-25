@@ -87,7 +87,15 @@ const option_definition_t *command_find_long_option(const command_t *cmd, const 
     }
 
     for (size_t i = 0; i < cmd->n_options; i++) {
-        if (strncmp(cmd->options[i].long_name, long_name, long_name_length) == 0) {
+        if (cmd->options[i].long_name == NULL) {
+            continue;
+        }
+        if (long_name_length == SIZE_MAX) {
+            if (strcmp(cmd->options[i].long_name, long_name) == 0) {
+                return &cmd->options[i];
+            }
+        }
+        else if (strlen(cmd->options[i].long_name) == long_name_length && strncmp(cmd->options[i].long_name, long_name, long_name_length) == 0) {
             return &cmd->options[i];
         }
     }

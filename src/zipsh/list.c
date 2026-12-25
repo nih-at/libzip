@@ -46,11 +46,14 @@ option_definition_t list_options[] = {
 };
 
 bool list_implementation(invocation_t *invocation, error_message_t *error_message) {
-    zip_int64_t num_entries = zip_get_num_entries(archive, 0);
+    zip_flags_t flags = get_flags(invocation);
+    zip_int64_t num_entries = zip_get_num_entries(archive, flags);
     const char *pattern = invocation->arguments[ARGUMENT_PATTERN].string;
 
+    (void)error_message;
+
     for (zip_int64_t i = 0; i < num_entries; i++) {
-        const char *name = zip_get_name(archive, i, 0);
+        const char *name = zip_get_name(archive, i, flags);
         if (name == NULL) {
             continue;
         }
@@ -61,4 +64,4 @@ bool list_implementation(invocation_t *invocation, error_message_t *error_messag
     return true;
 }
 
-COMMAND_NO_OPTIONS(list, "list the contents of the archive");
+COMMAND(list, "list the contents of the archive");

@@ -1,0 +1,19 @@
+# verify zipsh -h prints option descriptions instead of (null)
+program zipsh
+arguments -h
+return 0
+stdout-replace "^Usage: .* \[options\]" "Usage: zipsh [options]"
+stdout
+Usage: zipsh [options] archive [command|file ...]
+
+Options:
+  -C, --check-consistency  Check consistency of the archive
+  -c, --command            Execute command from command line
+  -h, --help               Show help message
+      --read-only          Open the archive in read-only mode
+      --version            Show version information
+
+Arguments:
+  archive       ZIP archive to open
+  command|file  Command to execute or file to read commands from
+end-of-inline-data
