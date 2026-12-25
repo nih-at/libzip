@@ -126,6 +126,7 @@ void diff_output_data(diff_output_t *output, int side, const zip_uint8_t *data, 
 
             if (i >= MAX_BYTES) {
                 snprintf(hexdata + offset, sizeof(hexdata) - offset, "...");
+                offset += 3;
                 break;
             }
             snprintf(hexdata + offset, sizeof(hexdata) - offset, "%02x", data[i]);

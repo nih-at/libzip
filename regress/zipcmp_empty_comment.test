@@ -1,0 +1,11 @@
+# compare empty archives with different archive comments in paranoid mode
+program zipcmp
+arguments -v -p testempty.zip testempty-comment.zip
+file testempty.zip testempty.zip
+file testempty-comment.zip testempty-comment.zip
+return 1
+stdout
+--- testempty.zip
++++ testempty-comment.zip
++ archive comment, length 5, data <68 65 6c 6c 6f>
+end-of-inline-data

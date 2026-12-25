@@ -564,17 +564,17 @@ static int list_zip(const char *name, struct archive *a) {
             j++;
         }
 
-        if (paranoid) {
-            int length;
-            a->comment = zip_get_archive_comment(za, &length, 0);
-            a->comment_length = (size_t)length;
-        }
-        else {
-            a->comment = NULL;
-            a->comment_length = 0;
-        }
-
         a->nentry = j;
+    }
+
+    if (paranoid) {
+        int length;
+        a->comment = zip_get_archive_comment(za, &length, 0);
+        a->comment_length = (size_t)length;
+    }
+    else {
+        a->comment = NULL;
+        a->comment_length = 0;
     }
 
     return 0;
