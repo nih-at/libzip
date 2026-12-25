@@ -140,9 +140,11 @@ static zip_int64_t crc_read(zip_source_t *src, void *_ctx, void *data, zip_uint6
     }
 
     case ZIP_SOURCE_STAT: {
-        zip_stat_t *st;
+        zip_stat_t *st = ZIP_SOURCE_GET_ARGS(zip_stat_t, data, len, &ctx->error);
 
-        st = (zip_stat_t *)data;
+        if (st == NULL) {
+            return -1;
+        }
 
         if (ctx->crc_complete) {
             if ((st->valid & ZIP_STAT_SIZE) && st->size != ctx->size) {

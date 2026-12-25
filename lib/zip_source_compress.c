@@ -349,9 +349,11 @@ static zip_int64_t compress_callback(zip_source_t *src, void *ud, void *data, zi
         return 0;
 
     case ZIP_SOURCE_STAT: {
-        zip_stat_t *st;
+        zip_stat_t *st = ZIP_SOURCE_GET_ARGS(zip_stat_t, data, len, &ctx->error);
 
-        st = (zip_stat_t *)data;
+        if (st == NULL) {
+            return -1;
+        }
 
         if (ctx->compress) {
             if (ctx->end_of_stream) {

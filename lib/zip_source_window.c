@@ -342,9 +342,11 @@ static zip_int64_t window_read(zip_source_t *src, void *_ctx, void *data, zip_ui
     }
 
     case ZIP_SOURCE_STAT: {
-        zip_stat_t *st;
+        zip_stat_t *st = ZIP_SOURCE_GET_ARGS(zip_stat_t, data, len, &ctx->error);
 
-        st = (zip_stat_t *)data;
+        if (st == NULL) {
+            return -1;
+        }
 
         if (_zip_stat_merge(st, &ctx->stat, &ctx->error) < 0) {
             return -1;

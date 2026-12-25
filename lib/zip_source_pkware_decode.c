@@ -164,9 +164,11 @@ static zip_int64_t pkware_decrypt(zip_source_t *src, void *ud, void *data, zip_u
         return 0;
 
     case ZIP_SOURCE_STAT: {
-        zip_stat_t *st;
+        zip_stat_t *st = ZIP_SOURCE_GET_ARGS(zip_stat_t, data, len, &ctx->error);
 
-        st = (zip_stat_t *)data;
+        if (st == NULL) {
+            return -1;
+        }
 
         st->encryption_method = ZIP_EM_NONE;
         st->valid |= ZIP_STAT_ENCRYPTION_METHOD;
