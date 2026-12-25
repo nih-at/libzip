@@ -1,0 +1,55 @@
+# Reject truncated and empty deflate streams, allow valid empty streams, and reset state on reopen.
+program sourcesh
+return 1
+file compress-deflate.zip compress-deflate.zip
+file testdeflated.zip testdeflated.zip
+stdin
+create_zip_file trunc compress-deflate.zip truncated
+open trunc
+read trunc 100
+read trunc 100
+close trunc
+create_zip_file empty_bad compress-deflate.zip empty-stream
+open empty_bad
+read empty_bad 100
+close empty_bad
+create_zip_file empty_ok compress-deflate.zip empty-valid
+open empty_ok
+read empty_ok 100
+at_eof empty_ok
+close empty_ok
+open empty_ok
+read empty_ok 100
+at_eof empty_ok
+close empty_ok
+create_zip_file valid testdeflated.zip abac-repeat.txt
+open valid
+read valid 100
+read valid 100
+at_eof valid
+close valid
+open valid
+read valid 100
+read valid 100
+at_eof valid
+close valid
+end-of-inline-data
+stdout
+68656c6c6f20776f726c640a
+
+true
+
+true
+61616161616161616161616161610a62626262626262626262626262620a61616161616161616161616161610a63636363636363636363636363630a
+
+true
+61616161616161616161616161610a62626262626262626262626262620a61616161616161616161616161610a63636363636363636363636363630a
+
+true
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Compressed data invalid
+*stdin*:5: close: can't close source: Compressed data invalid
+*stdin*:8: read: can't read from source: Compressed data invalid
+*stdin*:9: close: can't close source: Compressed data invalid
+end-of-inline-data

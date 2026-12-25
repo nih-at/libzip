@@ -201,6 +201,9 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
         {.id = LZMA_VLI_UNKNOWN, .options = NULL},
     };
 
+    ctx->end_of_input = false;
+    ctx->header_bytes_offset = 0;
+    ctx->header_state = (ctx->method == ZIP_CM_LZMA) ? INCOMPLETE : DONE;
     ctx->zstr.avail_in = 0;
     ctx->zstr.next_in = NULL;
     ctx->zstr.avail_out = 0;

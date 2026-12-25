@@ -1,0 +1,62 @@
+# Reject truncated and empty zstd streams, allow valid empty frames and chunked reads, and reset state on reopen.
+program sourcesh
+features HAVE_LIBZSTD
+return 1
+file compress-zstd.zip compress-zstd.zip
+file testfile-zstd.zip testfile-zstd.zip
+stdin
+create_zip_file trunc compress-zstd.zip truncated
+open trunc
+read trunc 100
+read trunc 100
+close trunc
+create_zip_file empty_bad compress-zstd.zip empty-stream
+open empty_bad
+read empty_bad 100
+close empty_bad
+create_zip_file empty_ok compress-zstd.zip empty-valid
+open empty_ok
+read empty_ok 100
+at_eof empty_ok
+close empty_ok
+open empty_ok
+read empty_ok 100
+at_eof empty_ok
+close empty_ok
+create_zip_file valid testfile-zstd.zip abac-repeat.txt
+open valid
+read valid 16
+read valid 16
+read valid 16
+read valid 16
+read valid 16
+at_eof valid
+close valid
+open valid
+read valid 100
+read valid 100
+at_eof valid
+close valid
+end-of-inline-data
+stdout
+68656c6c6f20776f726c64
+
+true
+
+true
+61616161616161616161616161610d0a
+62626262626262626262626262620d0a
+61616161616161616161616161610d0a
+63636363636363636363636363630d0a
+
+true
+61616161616161616161616161610d0a62626262626262626262626262620d0a61616161616161616161616161610d0a63636363636363636363636363630d0a
+
+true
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Compressed data invalid
+*stdin*:5: close: can't close source: Compressed data invalid
+*stdin*:8: read: can't read from source: Compressed data invalid
+*stdin*:9: close: can't close source: Compressed data invalid
+end-of-inline-data
