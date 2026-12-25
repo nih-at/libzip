@@ -117,6 +117,7 @@ ZIP_EXTERN int zip_close(zip_t *za) {
 
         filelist[j].idx = i;
         filelist[j].name = zip_get_name(za, i, 0);
+        filelist[j].dirent = NULL;
         j++;
     }
     if (j < survivors) {
@@ -191,34 +192,35 @@ ZIP_EXTERN int zip_close(zip_t *za) {
 
         if (entry->orig != NULL && entry->orig->offset < unchanged_offset) {
             /* already implicitly copied by cloning */
+            filelist[j].dirent = entry->orig;
             continue;
         }
 
         new_data = (ZIP_ENTRY_DATA_CHANGED(entry) || ZIP_ENTRY_CHANGED(entry, ZIP_DIRENT_COMP_METHOD) || ZIP_ENTRY_CHANGED(entry, ZIP_DIRENT_ENCRYPTION_METHOD)) || (ZIP_WANT_TORRENTZIP(za) && !ZIP_IS_TORRENTZIP(za));
-
-        /* create new local directory entry */
-        if (entry->changes == NULL) {
-            if ((entry->changes = _zip_dirent_clone(entry->orig)) == NULL) {
-                zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
-                error = 1;
-                break;
-            }
-        }
-        else if (entry->orig != NULL) {
-            if (!_zip_dirent_merge(entry->changes, entry->orig, ZIP_ENTRY_DATA_CHANGED(entry), &za->error)) {
-                error = 1;
-                break;
-            }
-        }
-        de = entry->changes;
 
         if (_zip_read_local_ef(za, i) < 0) {
             error = 1;
             break;
         }
 
+        /* create temporary working copy of directory entry so failed close does not mutate entry->changes */
+        if ((de = _zip_dirent_clone(entry->changes ? entry->changes : entry->orig)) == NULL) {
+            zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
+            error = 1;
+            break;
+        }
+        if (entry->changes != NULL) {
+            de->changed = entry->changes->changed;
+            if (entry->orig != NULL && !_zip_dirent_merge(de, entry->orig, ZIP_ENTRY_DATA_CHANGED(entry), &za->error)) {
+                free(de);
+                error = 1;
+                break;
+            }
+        }
+        filelist[j].dirent = de;
+
         if (ZIP_WANT_TORRENTZIP(za)) {
-            zip_dirent_torrentzip_normalize(entry->changes);
+            zip_dirent_torrentzip_normalize(de);
         }
 
         if ((off = zip_source_tell_write(za->src)) < 0) {
@@ -292,6 +294,11 @@ ZIP_EXTERN int zip_close(zip_t *za) {
         }
     }
 
+    for (j = 0; j < survivors; j++) {
+        if (filelist[j].dirent != za->entry[filelist[j].idx].orig) {
+            free(filelist[j].dirent);
+        }
+    }
     free(filelist);
 
     if (!error) {

@@ -504,6 +504,7 @@ struct zip_buffer {
 struct zip_filelist {
     zip_uint64_t idx;
     const char *name;
+    zip_dirent_t *dirent;
 };
 
 typedef struct zip_filelist zip_filelist_t;

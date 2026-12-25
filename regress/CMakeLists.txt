@@ -5,6 +5,7 @@ if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
     arithmetic
     buffer
+    close_retry
     crypto_clear
     shell_completion
     shell_invocation
