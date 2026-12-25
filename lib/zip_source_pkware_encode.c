@@ -102,19 +102,17 @@ static int encrypt_header(zip_source_t *src, struct trad_pkware *ctx) {
         return -1;
     }
 
-    header = _zip_buffer_data(ctx->buffer);
-
     /* generate header from random bytes and mtime
        see appnote.iz, XIII. Decryption, Step 2, last paragraph */
-    if (!zip_secure_random(header, ZIP_CRYPTO_PKWARE_HEADERLEN - 1)) {
+    if ((header = _zip_buffer_get(ctx->buffer, ZIP_CRYPTO_PKWARE_HEADERLEN - 1)) == NULL || !zip_secure_random(header, ZIP_CRYPTO_PKWARE_HEADERLEN - 1) || _zip_buffer_put_8(ctx->buffer, (zip_uint8_t)(ctx->dostime.time >> 8)) < 0) {
         zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
         _zip_buffer_free(ctx->buffer);
         ctx->buffer = NULL;
         return -1;
     }
-    header[ZIP_CRYPTO_PKWARE_HEADERLEN - 1] = (zip_uint8_t)((ctx->dostime.time >> 8) & 0xff);
 
-    _zip_pkware_encrypt(&ctx->keys, header, header, ZIP_CRYPTO_PKWARE_HEADERLEN);
+    _zip_pkware_encrypt(&ctx->keys, header, header, _zip_buffer_offset(ctx->buffer));
+    _zip_buffer_set_offset(ctx->buffer, 0);
 
     return 0;
 }

@@ -105,25 +105,28 @@ zip_source_t *zip_source_winzip_aes_decode(zip_t *za, zip_source_t *src, zip_uin
 static int decrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     zip_uint8_t header[WINZIP_AES_MAX_HEADER_LENGTH];
     zip_uint8_t password_verification[WINZIP_AES_PASSWORD_VERIFY_LENGTH];
-    unsigned int headerlen;
-    zip_int64_t n;
+    zip_uint8_t *salt, *password_verification_from_file;
+    zip_buffer_t *buffer;
     bool password_ok;
 
-    headerlen = WINZIP_AES_PASSWORD_VERIFY_LENGTH + SALT_LENGTH(ctx->encryption_method);
-    if ((n = zip_source_read(src, header, headerlen)) < 0) {
-        zip_error_set_from_source(&ctx->error, src);
+    if ((buffer = _zip_buffer_new_from_source(src, SALT_LENGTH(ctx->encryption_method) + WINZIP_AES_PASSWORD_VERIFY_LENGTH, header, &ctx->error)) == NULL) {
         return -1;
     }
 
-    if (n != headerlen) {
-        zip_error_set(&ctx->error, ZIP_ER_EOF, 0);
+    salt = _zip_buffer_get(buffer, SALT_LENGTH(ctx->encryption_method));
+    password_verification_from_file = _zip_buffer_get(buffer, WINZIP_AES_PASSWORD_VERIFY_LENGTH);
+    if (!_zip_buffer_eof(buffer)) {
+        zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
+        _zip_buffer_free(buffer);
         return -1;
     }
+    /* salt and password_verification_from_file point into header, so they stay valid. */
+    _zip_buffer_free(buffer);
 
-    if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), header, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
+    if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), salt, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
         return -1;
     }
-    password_ok = memcmp(password_verification, header + SALT_LENGTH(ctx->encryption_method), WINZIP_AES_PASSWORD_VERIFY_LENGTH) == 0;
+    password_ok = memcmp(password_verification, password_verification_from_file, WINZIP_AES_PASSWORD_VERIFY_LENGTH) == 0;
     _zip_crypto_clear(password_verification, sizeof(password_verification));
 
     if (!password_ok) {

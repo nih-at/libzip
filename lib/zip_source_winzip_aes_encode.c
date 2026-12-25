@@ -85,19 +85,29 @@ zip_source_t *zip_source_winzip_aes_encode(zip_t *za, zip_source_t *src, zip_uin
 
 static int encrypt_header(zip_source_t *src, struct winzip_aes *ctx) {
     zip_uint16_t salt_length = SALT_LENGTH(ctx->encryption_method);
-    if (!zip_secure_random(ctx->data, salt_length)) {
-        zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
-        return -1;
-    }
+    zip_uint8_t *salt, *password_verification;
+    zip_buffer_t *buffer;
 
-    if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), ctx->data, ctx->encryption_method, ctx->data + salt_length, &ctx->error)) == NULL) {
-        return -1;
-    }
-
-    if ((ctx->buffer = _zip_buffer_new(ctx->data, salt_length + WINZIP_AES_PASSWORD_VERIFY_LENGTH)) == NULL) {
+    if ((buffer = _zip_buffer_new(ctx->data, salt_length + WINZIP_AES_PASSWORD_VERIFY_LENGTH)) == NULL) {
         zip_error_set(&ctx->error, ZIP_ER_MEMORY, 0);
         return -1;
     }
+
+    salt = _zip_buffer_get(buffer, salt_length);
+    password_verification = _zip_buffer_get(buffer, WINZIP_AES_PASSWORD_VERIFY_LENGTH);
+    if (!_zip_buffer_eof(buffer) || !zip_secure_random(salt, salt_length)) {
+        zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
+        _zip_buffer_free(buffer);
+        return -1;
+    }
+
+    if ((ctx->aes_ctx = _zip_winzip_aes_new((zip_uint8_t *)ctx->password, strlen(ctx->password), salt, ctx->encryption_method, password_verification, &ctx->error)) == NULL) {
+        _zip_buffer_free(buffer);
+        return -1;
+    }
+
+    _zip_buffer_set_offset(buffer, 0);
+    ctx->buffer = buffer;
 
     return 0;
 }
