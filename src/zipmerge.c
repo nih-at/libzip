@@ -192,7 +192,7 @@ static int confirm_replace(zip_t *za, const char *tname, zip_uint64_t it, zip_t 
         return 0;
     }
 
-    if (zip_stat_index(za, it, ZIP_FL_UNCHANGED, &st) < 0) {
+    if (zip_stat_index(za, it, 0, &st) < 0) {
         fprintf(stderr, "%s: cannot stat file %" PRIu64 " in '%s': %s\n", progname, it, tname, zip_strerror(za));
         return -1;
     }

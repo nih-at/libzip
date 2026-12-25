@@ -1,0 +1,14 @@
+# merge two source archives containing the same entry interactively
+program zipmerge
+arguments -i out.zip testfile.zip test2.zip
+file testfile.zip testfile.zip
+file test2.zip test2.zip
+file out.zip {} test2.zip
+stdin
+y
+end-of-inline-data
+return 0
+stdout
+replace 'testfile.txt' (0 / 00000000) in `out.zip'
+   with 'testfile.txt' (4 / d87f7e0c) from `test2.zip'? 
+end-of-inline-data
