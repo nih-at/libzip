@@ -95,6 +95,39 @@ test_data_t tests[] = {
         0,
         {{0}}
     },
+        {
+        "long_option_separate_value",
+        "test --value 42",
+        NULL,
+        {
+            {'v', {.u16 = 42}},
+            {0}
+        },
+        0,
+        {{0}}
+    },
+    {
+        "short_option_separate_value",
+        "test -v 42",
+        NULL,
+        {
+            {'v', {.u16 = 42}},
+            {0}
+        },
+        0,
+        {{0}}
+    },
+    {
+        "short_option_attached_value",
+        "test -v42",
+        NULL,
+        {
+            {'v', {.u16 = 42}},
+            {0}
+        },
+        0,
+        {{0}}
+    },
 };
 
 /* clang-format on */
