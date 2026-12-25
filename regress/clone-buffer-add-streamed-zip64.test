@@ -1,0 +1,6 @@
+# test cloning archive from buffer whose last entry has a Zip64 data descriptor, add new file
+# streamed-zip64-add.zip was written by this test: streamed-zip64.zip unchanged, new entry after its 24 byte data descriptor
+program ziptool_regress
+return 0
+arguments -mF 100 test.zzip  add new "A new file."  set_file_mtime 1 1512998132
+file test.zzip streamed-zip64.zip streamed-zip64-add.zip

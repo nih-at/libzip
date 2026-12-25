@@ -1,0 +1,6 @@
+# test cloning archive from buffer whose local file name is not valid UTF-8, add new file
+# the invalid name is only an error with ZIP_CHECKCONS; incons-streamed-2-add.zip has the same entries
+program ziptool_regress
+return 0
+arguments -mF 100 test.zip  add new "A new file."  set_file_mtime 1 1512998132
+file test.zip incons-streamed-local-utf8.zip incons-streamed-2-add.zip
