@@ -251,6 +251,36 @@ if(ENABLE_HARDENING)
     add_compile_options(-fstack-protector-strong)
     add_link_options(-fstack-protector-strong)
   endif()
+
+  # Limit the targets of indirect jumps and returns: CET on x86, PAC and BTI on arm64.
+  check_c_compiler_flag("-fcf-protection=full" HAVE_FCF_PROTECTION_FULL)
+  if(HAVE_FCF_PROTECTION_FULL)
+    add_compile_options(-fcf-protection=full)
+  endif()
+  check_c_compiler_flag("-mbranch-protection=standard" HAVE_MBRANCH_PROTECTION_STANDARD)
+  if(HAVE_MBRANCH_PROTECTION_STANDARD)
+    add_compile_options(-mbranch-protection=standard)
+  endif()
+
+  # Zero local variables that are not initialized. MemorySanitizer couldn't report them then.
+  if(NOT CMAKE_C_FLAGS MATCHES "-fsanitize=[^ ]*memory")
+    check_c_compiler_flag("-ftrivial-auto-var-init=zero" HAVE_FTRIVIAL_AUTO_VAR_INIT_ZERO)
+    if(HAVE_FTRIVIAL_AUTO_VAR_INIT_ZERO)
+      add_compile_options(-ftrivial-auto-var-init=zero)
+    endif()
+  endif()
+
+  # Look up the addresses of all external functions at start and make them read-only.
+  # Linkers for MSVC ignore unknown options, so the check would always succeed there.
+  if(NOT MSVC)
+    set(CMAKE_REQUIRED_LINK_OPTIONS "-Wl,-z,relro,-z,now")
+    check_c_source_compiles("int main(void) { return 0; }" HAVE_LINKER_RELRO_NOW)
+    unset(CMAKE_REQUIRED_LINK_OPTIONS)
+    if(HAVE_LINKER_RELRO_NOW)
+      add_link_options("-Wl,-z,relro,-z,now")
+    endif()
+  endif()
+
   if(CMAKE_C_COMPILER_ID STREQUAL "MSVC" AND MSVC_VERSION GREATER_EQUAL 1900)
     foreach(config Release RelWithDebInfo MinSizeRel)
       add_compile_options("$<$<AND:$<COMPILE_LANGUAGE:C>,$<CONFIG:${config}>>:/guard:cf>")
