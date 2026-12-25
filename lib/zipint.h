@@ -254,6 +254,7 @@ extern const int _zip_err_details_count;
 #define ZIP_ER_DETAIL_CDIR_GAP 31                         /* G there is a gap between the last entry and the central directory */
 #define ZIP_ER_DETAIL_ENTRY_OVERLAPS_CDIR 32              /* E local header or data overlaps the central directory */
 #define ZIP_ER_DETAIL_AE2_NON_ZERO_CRC 33                 /* E CRC not zero for AE-2 encrypted entry */
+#define ZIP_ER_DETAIL_DUPLICATE_EF 34                     /* E duplicate extra field */
 
 
 /* directory entry: general purpose bit flags */
@@ -599,6 +600,7 @@ zip_extra_field_t *_zip_ef_find(zip_extra_field_t *ef, zip_uint16_t ef_id, zip_u
 void _zip_ef_free(zip_extra_field_t *);
 const zip_uint8_t *_zip_ef_get_by_id(const zip_extra_field_t *, zip_uint16_t *, zip_uint16_t, zip_uint16_t, zip_flags_t);
 zip_extra_field_t *_zip_ef_new(zip_uint16_t, zip_uint16_t, const zip_uint8_t *);
+bool _zip_ef_has_duplicate_internal(const zip_extra_field_t *);
 bool _zip_ef_parse(const zip_uint8_t *, zip_uint16_t, zip_flags_t, zip_extra_field_t **, zip_error_t *);
 zip_extra_field_t *_zip_ef_remove_internal(zip_extra_field_t *);
 zip_extra_field_t *_zip_ef_set(zip_extra_field_t *ef, zip_uint16_t ef_id, zip_uint16_t ef_idx, const zip_uint8_t *data, zip_uint16_t len, zip_error_t *error);

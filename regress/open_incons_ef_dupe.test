@@ -1,0 +1,16 @@
+# zip_open: extra fields that libzip interprets (Zip64, WinZip AES, Info-ZIP
+# Unicode Path and Comment) must not be present more than once with
+# ZIP_CHECKCONS. Other extra fields may be repeated.
+program tryopen
+arguments -c -s central-utf8name.zzip central-zip64.zzip local-winzipaes.zzip other.zzip
+file central-utf8name.zzip incons-ef-central-dupe-utf8name.zip
+file central-zip64.zzip incons-ef-central-dupe-zip64.zip
+file local-winzipaes.zzip incons-ef-local-dupe-winzipaes.zip
+file other.zzip ef-dupe-ignored-id.zip
+return 1
+stdout
+opening 'central-utf8name.zzip' returned error Zip archive inconsistent: entry 0: duplicate extra field
+opening 'central-zip64.zzip' returned error Zip archive inconsistent: entry 0: duplicate extra field
+opening 'local-winzipaes.zzip' returned error Zip archive inconsistent: entry 0: duplicate extra field
+opening 'other.zzip' succeeded, 1 entries
+end-of-inline-data

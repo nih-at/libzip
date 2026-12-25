@@ -531,6 +531,13 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         if (local) {
             zde->local_extra_fields_read = 1;
         }
+        if (check_consistency && _zip_ef_has_duplicate_internal(local ? zde->extra_fields.local : zde->extra_fields.central)) {
+            zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_DUPLICATE_EF);
+            if (!from_buffer) {
+                _zip_buffer_free(buffer);
+            }
+            return -1;
+        }
     }
 
     if (comment_len) {
