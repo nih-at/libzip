@@ -1,0 +1,8 @@
+# zip_open: file is shorter than an EOCD signature
+program tryopen
+file eocd-shorter-than-magic.zzip eocd-shorter-than-magic.zip
+arguments eocd-shorter-than-magic.zzip
+return 1
+stdout
+opening 'eocd-shorter-than-magic.zzip' returned error 19
+end-of-inline-data

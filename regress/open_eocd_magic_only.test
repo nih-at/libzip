@@ -1,0 +1,8 @@
+# zip_open: file consists of an EOCD signature only
+program tryopen
+file eocd-magic-only.zzip eocd-magic-only.zip
+arguments eocd-magic-only.zzip
+return 1
+stdout
+opening 'eocd-magic-only.zzip' returned error 19
+end-of-inline-data
