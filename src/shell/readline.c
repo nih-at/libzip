@@ -42,15 +42,59 @@
 #include <readline/readline.h>
 
 static char **complete_wrapper(const char *text, int start, int end) {
-    completions_t *completions = complete(text, start, NULL, NULL);
+    (void)text;
+    (void)start;
+    (void)end;
+
+    completions_t *completions = complete(rl_line_buffer, (size_t)rl_point, NULL, NULL);
     char **matches = completions_get_matches(completions);
+    size_t n_matches = 0;
 
     completions_free(completions);
     if (matches == NULL) {
-        matches = (char **)malloc(sizeof(char *));
-        matches[0] = NULL;
+        rl_attempted_completion_over = 1;
+        return NULL;
     }
-    return matches;
+
+    while (matches[n_matches] != NULL) {
+        n_matches++;
+    }
+    if (n_matches == 1) {
+        return matches;
+    }
+
+    /* readline expects the first entry to be the common prefix of the matches. */
+    size_t prefix_length = strlen(matches[0]);
+    for (size_t i = 1; i < n_matches; i++) {
+        size_t j = 0;
+        while (j < prefix_length && matches[i][j] != '\0' && matches[i][j] == matches[0][j]) {
+            j++;
+        }
+        if (j < prefix_length) {
+            prefix_length = j;
+        }
+    }
+
+    char **readline_matches = (char **)malloc((n_matches + 2) * sizeof(char *));
+    if (readline_matches == NULL) {
+        free_completions(matches);
+        rl_attempted_completion_over = 1;
+        return NULL;
+    }
+    if ((readline_matches[0] = (char *)malloc(prefix_length + 1)) == NULL) {
+        free(readline_matches);
+        free_completions(matches);
+        rl_attempted_completion_over = 1;
+        return NULL;
+    }
+    memcpy(readline_matches[0], matches[0], prefix_length);
+    readline_matches[0][prefix_length] = '\0';
+    for (size_t i = 0; i < n_matches; i++) {
+        readline_matches[i + 1] = matches[i];
+    }
+    readline_matches[n_matches + 1] = NULL;
+    free(matches);
+    return readline_matches;
 }
 
 bool use_readline(const char *script_filename) {
