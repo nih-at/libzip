@@ -32,7 +32,11 @@
 
 #include "zipsh.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 #include "compat/src_compat.h"
+#include "escape.h"
 
 #define ARGUMENT_PATTERN 0
 
@@ -55,7 +59,13 @@ bool list_implementation(invocation_t *invocation, error_message_t *error_messag
             continue;
         }
         if (pattern == NULL || fnmatch(pattern, name, 0) == 0) {
-            printf("%s\n", name);
+            char *escaped_name = escape_control_characters(name, strlen(name), NULL);
+            if (escaped_name == NULL) {
+                error_message_set(error_message, "out of memory");
+                return false;
+            }
+            printf("%s\n", escaped_name);
+            free(escaped_name);
         }
     }
     return true;
