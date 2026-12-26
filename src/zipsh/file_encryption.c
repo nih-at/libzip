@@ -57,7 +57,7 @@ bool file_encryption_execute(invocation_t *invocation, void *context, file_match
 
     if (invocation->arguments[ARGUMENT_METHOD].u64 == ZIP_UINT64_MAX) {
         zip_stat_t stat;
-        argument_t encryption_method;
+        argument_t encryption_method = {0};
         if (zip_stat_index(archive, file_ref->index, matches->flags, &stat) < 0) {
             error_message_set_format(error_message, "can't get file info for %s: %s", file_ref->error_info, zip_strerror(archive));
             return false;

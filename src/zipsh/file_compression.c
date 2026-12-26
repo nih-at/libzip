@@ -61,7 +61,7 @@ bool file_compression_execute(invocation_t *invocation, void *context, file_matc
             return false;
         }
 
-        argument_t compression_method;
+        argument_t compression_method = {0};
         compression_method.u16 = stat.comp_method;
         printf("%s\n", enum_argument_to_string(argument_type_compression_method, compression_method, true));
         return true;
