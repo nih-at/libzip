@@ -1,0 +1,48 @@
+# zipsh must not print control characters in file names and comments, they can change what the terminal shows
+arguments control-characters.zip
+file control-characters.zip control-characters.zip
+stdin
+list
+echo ==
+stat escape*
+echo ==
+file_comment text*
+echo ==
+archive_comment
+echo ==
+cat bad*
+cat 'a\tb'
+end-of-inline-data
+return 1
+stdout
+bad crc\x1b[2K
+bell\x07
+c1\xc2\x9b2K
+del\x7f
+escape\x1b[2K
+line\x0abreak
+return\x0dX
+tab\x09stop
+text ä€\
+==
+Name: escape\x1b[2K
+Index: 4
+Size: 0
+Compressed Size: 0
+Modification Time: Tue Jan 01 1980 00:00:00
+CRC: 00000000
+Compression Method: store
+Encryption Method: none
+==
+comment \x1b[2K\xc2\x9b\x07
+	second line ä
+==
+archive \x1b[2K\xc2\x9b\x07
+	second line ä
+==
+date
+end-of-inline-data
+stderr
+*stdin*:9: cat: can't read file 'bad crc\x1b[2K': CRC error
+*stdin*:10: cat: file 'a\x09b' not found
+end-of-inline-data

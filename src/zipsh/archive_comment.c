@@ -34,6 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "escape.h"
 #include "zip.h"
 #include "zipsh.h"
 
@@ -59,19 +60,23 @@ void print_comment(const char *comment, size_t comment_len, bool hex) {
         print_hex((const zip_uint8_t *)comment, comment_len);
     }
     else {
-        for (size_t i = 0; i < comment_len; i++) {
+        char *escaped_comment = escape_control_characters(comment, comment_len, "\t\n\r");
+        if (escaped_comment == NULL) {
+            fprintf(stderr, "out of memory\n");
+            return;
+        }
+        for (const char *p = escaped_comment; *p != '\0'; p++) {
             /* Normalize line endings. Otherwise, Windows will produce extra blank lines for DOS style line endings. */
-            if (comment[i] == '\r') {
-                if (i < comment_len - 1 && comment[i + 1] == '\n') {
-                    continue;
-                }
-                else {
+            if (*p == '\r') {
+                if (p[1] != '\n') {
                     fputc('\n', stdout);
                 }
+                continue;
             }
-            fputc(comment[i], stdout);
+            fputc(*p, stdout);
         }
         fputc('\n', stdout);
+        free(escaped_comment);
     }
 }
 
