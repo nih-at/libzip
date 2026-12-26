@@ -51,6 +51,7 @@
 #include "diff_output.h"
 #include "directory.h"
 #include "drop_rights.h"
+#include "escape.h"
 
 struct archive {
     const char *name;
@@ -546,9 +547,15 @@ static int list_zip(const char *name, struct archive *a) {
             a->entry[j].size = st.size;
             a->entry[j].crc = st.crc;
             if (test_files) {
-                if (test_file(za, i, name, st.name, st.size, st.crc) != 0) {
+                char *escaped_name = escape_control_characters(st.name, strlen(st.name), NULL);
+                if (escaped_name == NULL) {
+                    fprintf(stderr, "%s: malloc failure\n", progname);
+                    exit(1);
+                }
+                if (test_file(za, i, name, escaped_name, st.size, st.crc) != 0) {
                     test_failed = 1;
                 }
+                free(escaped_name);
             }
             if (paranoid) {
                 a->entry[j].comp_method = st.comp_method;
@@ -950,7 +957,7 @@ static void entry_start_file(const void *p) {
     za: zip archive
     idx: index of the file in the archive
     zipname: name of the zip archive
-    filename: name of the file
+    filename: name of the file, safe to print
     size: expected size of the file
     crc: expected CRC of the file
 
