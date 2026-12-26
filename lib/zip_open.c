@@ -62,6 +62,7 @@ static int _zip_headercomp(const zip_dirent_t *, const zip_dirent_t *);
 static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_cdir_t **cdirp, zip_error_t *error);
 static zip_cdir_t *_zip_read_eocd(zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_error_t *error);
 static cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t *buffer, zip_uint64_t buf_offset, unsigned int flags, zip_error_t *error);
+static bool contains_eocd(const zip_uint8_t *data, zip_uint64_t length);
 static const unsigned char *find_eocd(zip_buffer_t *buffer, const unsigned char *last);
 
 
@@ -373,6 +374,12 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
             if (tail_len < comment_len) {
                 comment_len = (zip_uint16_t)tail_len;
             }
+        }
+
+        if ((za->open_flags & ZIP_CHECKCONS) && contains_eocd(_zip_buffer_peek(buffer, comment_len), comment_len)) {
+            zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_EOCD_IN_COMMENT);
+            _zip_cdir_free(cd);
+            return true;
         }
 
         if (comment_len) {
@@ -893,6 +900,24 @@ static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len) {
         _zip_error_copy(&za->error, &error);
     }
     return cdir;
+}
+
+
+/* contains_eocd:
+   Checks whether data contains an EOCD signature followed by enough data
+   for a complete record. Many programs use the last such record in a file,
+   no matter what the other fields contain. */
+
+static bool contains_eocd(const zip_uint8_t *data, zip_uint64_t length) {
+    zip_uint64_t i;
+
+    for (i = 0; i + EOCDLEN <= length; i++) {
+        if (memcmp(data + i, EOCD_MAGIC, MAGIC_LEN) == 0) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 
