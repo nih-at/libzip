@@ -57,6 +57,9 @@
 
 static bool copy_permissions(zip_source_file_context_t *ctx);
 static int create_temp_file(zip_source_file_context_t *ctx, bool create_file);
+#ifdef HAVE_CLONEFILE
+static FILE *open_cloned_temp_file(zip_source_file_context_t *ctx);
+#endif
 
 static zip_int64_t _zip_stdio_op_commit_write(zip_source_file_context_t *ctx);
 static zip_int64_t _zip_stdio_op_create_temp_output(zip_source_file_context_t *ctx);
@@ -172,21 +175,26 @@ static zip_int64_t _zip_stdio_op_create_temp_output_cloning(zip_source_file_cont
         zip_error_set(&ctx->error, ZIP_ER_SEEK, E2BIG);
         return -1;
     }
+    if (ctx->f == NULL) {
+        /* we clone the file we have open */
+        zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+        return -1;
+    }
 
 #ifdef HAVE_CLONEFILE
-    /* clonefile insists on creating the file, so just create a name */
+    /* fclonefileat insists on creating the file, so just create a name */
     if (create_temp_file(ctx, false) < 0) {
         return -1;
     }
 
-    if (clonefile(ctx->fname, ctx->tmpname, 0) < 0) {
+    /* Clone from the descriptor, since ctx->fname might refer to a different file by now. CLONE_NOFOLLOW keeps fclonefileat from creating the clone through a symlink at the temporary name. */
+    if (fclonefileat(fileno((FILE *)ctx->f), AT_FDCWD, ctx->tmpname, CLONE_NOFOLLOW) < 0) {
         zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
         free(ctx->tmpname);
         ctx->tmpname = NULL;
         return -1;
     }
-    if ((tfp = _zip_fopen_close_on_exec(ctx->tmpname, true)) == NULL) {
-        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
+    if ((tfp = open_cloned_temp_file(ctx)) == NULL) {
         (void)remove(ctx->tmpname);
         free(ctx->tmpname);
         ctx->tmpname = NULL;
@@ -385,7 +393,8 @@ static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable) {
 
     flags = O_CLOEXEC;
     if (writeable) {
-        flags |= O_RDWR;
+        /* only used for temporary files, which must not be symlinks */
+        flags |= O_RDWR | O_NOFOLLOW;
     }
     else {
         flags |= O_RDONLY;
@@ -401,6 +410,41 @@ static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable) {
     }
     return fp;
 }
+
+#ifdef HAVE_CLONEFILE
+/*
+ * fclonefileat() doesn't return a file descriptor, so we have to open the clone by name.
+ * Make sure the name refers to a regular file with a single link, and that we open that file.
+ */
+static FILE *open_cloned_temp_file(zip_source_file_context_t *ctx) {
+    zip_os_stat_t st_name, st;
+    FILE *fp;
+
+    if (lstat(ctx->tmpname, &st_name) < 0) {
+        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
+        return NULL;
+    }
+    if (!S_ISREG(st_name.st_mode) || st_name.st_nlink != 1) {
+        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, EEXIST);
+        return NULL;
+    }
+    if ((fp = _zip_fopen_close_on_exec(ctx->tmpname, true)) == NULL) {
+        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
+        return NULL;
+    }
+    if (zip_os_fstat(fileno(fp), &st) < 0) {
+        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
+        (void)fclose(fp);
+        return NULL;
+    }
+    if (st.st_dev != st_name.st_dev || st.st_ino != st_name.st_ino) {
+        zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, EEXIST);
+        (void)fclose(fp);
+        return NULL;
+    }
+    return fp;
+}
+#endif
 
 static bool copy_permissions(zip_source_file_context_t *ctx) {
     zip_os_stat_t st;
