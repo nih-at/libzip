@@ -37,25 +37,12 @@
 #define _GNU_SOURCE /* syscall() */
 #endif
 
-#include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
 #include "zip.h"
-
-/*
-  Sanitizer runtimes start an external symbolizer when they report an
-  error, so instrumented builds keep their rights.
-*/
-#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
-#define SANITIZED_BUILD
-#elif defined(__has_feature)
-#if __has_feature(address_sanitizer) || __has_feature(memory_sanitizer) || __has_feature(thread_sanitizer)
-#define SANITIZED_BUILD
-#endif
-#endif
 
 /*
   The Landlock interface is defined here instead of taken from
@@ -167,20 +154,11 @@ static size_t fill_ruleset(struct ruleset_attr *attr, unsigned int flags, int ab
     return size;
 }
 
-void drop_rights(unsigned int flags) {
-#ifdef SANITIZED_BUILD
-    (void)flags;
-#else
+void drop_rights_landlock(unsigned int flags) {
     struct ruleset_attr attr;
-    const char *preload;
     size_t size;
     int abi, fd;
 
-    /* Preloaded libraries run with the rights of the program and may need more than it does. */
-    preload = getenv("LD_PRELOAD");
-    if (preload != NULL && preload[0] != '\0') {
-        return;
-    }
     if ((abi = landlock_abi()) == 0) {
         return;
     }
@@ -195,5 +173,4 @@ void drop_rights(unsigned int flags) {
         (void)syscall(SYS_landlock_restrict_self, fd, 0U);
     }
     close(fd);
-#endif
 }

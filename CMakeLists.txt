@@ -206,9 +206,23 @@ check_include_files(unistd.h HAVE_UNISTD_H)
 # Select the implementation of drop_rights() used by the tools.
 if(ENABLE_HARDENING AND NOT ANDROID)
   check_symbol_exists(SYS_landlock_restrict_self sys/syscall.h HAVE_LANDLOCK)
+  check_c_source_compiles("
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/seccomp.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+int main(void) { return SECCOMP_SET_MODE_FILTER + PR_SET_NO_NEW_PRIVS + (int)SYS_seccomp; }
+" HAVE_SECCOMP)
 endif()
-if(HAVE_LANDLOCK)
-  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_landlock.c)
+if(HAVE_LANDLOCK OR HAVE_SECCOMP)
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights.c)
+  if(HAVE_LANDLOCK)
+    list(APPEND DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_landlock.c)
+  endif()
+  if(HAVE_SECCOMP)
+    list(APPEND DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_seccomp.c)
+  endif()
 else()
   set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_none.c)
 endif()

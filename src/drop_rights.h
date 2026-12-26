@@ -56,4 +56,8 @@
  */
 void drop_rights(unsigned int flags);
 
+/* Platform-specific implementations invoked by drop_rights(). */
+void drop_rights_landlock(unsigned int flags);
+void drop_rights_seccomp(unsigned int flags);
+
 #endif /* HAD_DROP_RIGHTS_H */
