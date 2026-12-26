@@ -324,7 +324,7 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
     bool needs_recompress, needs_decompress, needs_crc, needs_compress, needs_reencrypt, needs_decrypt, needs_encrypt;
     bool dirent_changed;
     bool have_dos_time = false;
-    time_t mtime_before_copy;
+    time_t mtime_before_copy = 0;
 
     if (zip_source_stat(src, &st) < 0) {
         zip_error_set_from_source(&za->error, src);
@@ -400,6 +400,21 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         }
     }
 
+    needs_recompress = ZIP_WANT_TORRENTZIP(za) || st.comp_method != ZIP_CM_ACTUAL(de->comp_method);
+    needs_decompress = needs_recompress && (st.comp_method != ZIP_CM_STORE);
+    /* in these cases we can compute the CRC ourselves, so we do */
+    needs_crc = (st.comp_method == ZIP_CM_STORE) || needs_decompress;
+    needs_compress = needs_recompress && (de->comp_method != ZIP_CM_STORE);
+
+    needs_reencrypt = needs_recompress || (de->changed & ZIP_DIRENT_PASSWORD) || (de->encryption_method != st.encryption_method);
+    needs_decrypt = needs_reencrypt && (st.encryption_method != ZIP_EM_NONE);
+    needs_encrypt = needs_reencrypt && (de->encryption_method != ZIP_EM_NONE);
+
+    if (!needs_decrypt && st.encryption_method == ZIP_EM_TRAD_PKWARE && (de->changed & ZIP_DIRENT_LAST_MOD)) {
+        /* PKWare encryption uses the last modification time for password verification, therefore we can't change it without re-encrypting. Ignoring the requested modification time change seems more sensible than failing to close the archive. */
+        de->changed &= ~ZIP_DIRENT_LAST_MOD;
+    }
+
     if ((de->changed & ZIP_DIRENT_LAST_MOD) == 0) {
         int ret2 = zip_source_get_dos_time(src, &de->last_mod);
         if (ret2 < 0) {
@@ -420,6 +435,7 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
                 return -1;
             }
         }
+        de->last_mod_mtime_valid = false;
     }
 
     if ((offstart = zip_source_tell_write(za->src)) < 0) {
@@ -427,23 +443,8 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         return -1;
     }
 
-    needs_recompress = ZIP_WANT_TORRENTZIP(za) || st.comp_method != ZIP_CM_ACTUAL(de->comp_method);
-    needs_decompress = needs_recompress && (st.comp_method != ZIP_CM_STORE);
-    /* in these cases we can compute the CRC ourselves, so we do */
-    needs_crc = (st.comp_method == ZIP_CM_STORE) || needs_decompress;
-    needs_compress = needs_recompress && (de->comp_method != ZIP_CM_STORE);
-
-    needs_reencrypt = needs_recompress || (de->changed & ZIP_DIRENT_PASSWORD) || (de->encryption_method != st.encryption_method);
-    needs_decrypt = needs_reencrypt && (st.encryption_method != ZIP_EM_NONE);
-    needs_encrypt = needs_reencrypt && (de->encryption_method != ZIP_EM_NONE);
-
     src_final = src;
     zip_source_keep(src_final);
-
-    if (!needs_decrypt && st.encryption_method == ZIP_EM_TRAD_PKWARE && (de->changed & ZIP_DIRENT_LAST_MOD)) {
-        /* PKWare encryption uses the last modification time for password verification, therefore we can't change it without re-encrypting. Ignoring the requested modification time change seems more sensible than failing to close the archive. */
-        de->changed &= ~ZIP_DIRENT_LAST_MOD;
-    }
 
     if (needs_decrypt) {
         zip_encryption_implementation impl;
@@ -552,15 +553,17 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
 
     ret = copy_source(za, src_final, src, data_length);
 
-    if (zip_source_stat(src_final, &st) < 0) {
-        zip_error_set_from_source(&za->error, src_final);
-        ret = -1;
-    }
-
-    if (!ZIP_WANT_TORRENTZIP(za)) {
-        if (zip_source_get_file_attributes(src_final, &attributes) != 0) {
+    if (ret == 0) {
+        if (zip_source_stat(src_final, &st) < 0) {
             zip_error_set_from_source(&za->error, src_final);
             ret = -1;
+        }
+
+        if (ret == 0 && !ZIP_WANT_TORRENTZIP(za)) {
+            if (zip_source_get_file_attributes(src_final, &attributes) != 0) {
+                zip_error_set_from_source(&za->error, src_final);
+                ret = -1;
+            }
         }
     }
 
@@ -572,6 +575,11 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
 
     if ((offend = zip_source_tell_write(za->src)) < 0) {
         zip_error_set_from_source(&za->error, za->src);
+        return -1;
+    }
+
+    if (offend < offdata) {
+        zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
         return -1;
     }
 
@@ -595,6 +603,7 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
                     if (_zip_u2d_time(st.mtime, &de->last_mod, &za->error) < 0) {
                         return -1;
                     }
+                    de->last_mod_mtime_valid = false;
                     dirent_changed = true;
                 }
             }
@@ -723,6 +732,7 @@ static int copy_source(zip_t *za, zip_source_t *src, zip_source_t *src_for_lengt
 
 static int write_cdir(zip_t *za, const zip_filelist_t *filelist, zip_uint64_t survivors) {
     if (zip_source_tell_write(za->src) < 0) {
+        zip_error_set_from_source(&za->error, za->src);
         return -1;
     }
 
@@ -731,6 +741,7 @@ static int write_cdir(zip_t *za, const zip_filelist_t *filelist, zip_uint64_t su
     }
 
     if (zip_source_tell_write(za->src) < 0) {
+        zip_error_set_from_source(&za->error, za->src);
         return -1;
     }
 
