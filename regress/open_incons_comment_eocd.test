@@ -1,0 +1,15 @@
+# zip_open: archive comment contains another end of central directory record
+# comment-eocd-signature.zip contains the signature, but not enough data for a complete record.
+program tryopen
+file incons-comment-eocd.zzip incons-comment-eocd.zip
+file zip-in-archive-comment.zzip zip-in-archive-comment.zip
+file zip64-in-archive-comment.zzip zip64-in-archive-comment.zip
+file comment-eocd-signature.zzip comment-eocd-signature.zip
+arguments -s -c incons-comment-eocd.zzip zip-in-archive-comment.zzip zip64-in-archive-comment.zzip comment-eocd-signature.zzip
+return 1
+stdout
+opening 'incons-comment-eocd.zzip' returned error Zip archive inconsistent: archive comment contains an end of central directory record
+opening 'zip-in-archive-comment.zzip' returned error Zip archive inconsistent: archive comment contains an end of central directory record
+opening 'zip64-in-archive-comment.zzip' returned error Zip archive inconsistent: archive comment contains an end of central directory record
+opening 'comment-eocd-signature.zzip' succeeded, 2 entries
+end-of-inline-data
