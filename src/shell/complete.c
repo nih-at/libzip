@@ -138,6 +138,38 @@ static int compare_strings(const void *a, const void *b) {
     return strcmp(*(const char **)a, *(const char **)b);
 }
 
+const char *completions_get_insertion(char **matches, size_t last_word_length, size_t *insertion_length) {
+    const char *prefix;
+    size_t prefix_length;
+    size_t i;
+
+    if (matches == NULL || matches[0] == NULL) {
+        return NULL;
+    }
+
+    prefix = matches[0];
+    prefix_length = strlen(prefix);
+
+    for (i = 0; matches[i] != NULL; i++) {
+        size_t match_length;
+        for (match_length = 0; match_length < prefix_length && matches[i][match_length] != '\0'; match_length++) {
+            if (matches[i][match_length] != prefix[match_length]) {
+                break;
+            }
+        }
+        if (match_length < prefix_length) {
+            prefix_length = match_length;
+        }
+    }
+
+    if (prefix_length <= last_word_length) {
+        return NULL;
+    }
+
+    *insertion_length = prefix_length - last_word_length;
+    return prefix + last_word_length;
+}
+
 void completions_sort(completions_t *completions) {
     if (completions->n_matches < 2) {
         return;
