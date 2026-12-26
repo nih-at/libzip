@@ -58,8 +58,8 @@ static unsigned char complete_wrapper(EditLine *el, int ch) {
     /* complete() returns NULL if the line cannot be parsed, e.g. for an
        unknown command or a trailing escape character */
     char **matches = completions_get_matches(completions);
-    char *prefix;
-    size_t prefix_length, i, full_match;
+    const char *insertion;
+    size_t insertion_length, i;
 
     if (matches == NULL || matches[0] == NULL) {
         completions_free(completions);
@@ -67,40 +67,22 @@ static unsigned char complete_wrapper(EditLine *el, int ch) {
         return CC_ERROR;
     }
 
-    prefix = matches[0];
-    prefix_length = strlen(prefix);
-    full_match = 1;
-
-    for (i = 0; matches[i] != NULL; i++) {
-        size_t match_length = 0;
-        for (match_length = 0; matches[i][match_length] != '\0' && match_length < prefix_length; match_length++) {
-            if (matches[i][match_length] != prefix[match_length]) {
-                break;
-            }
-        }
-        if (match_length < prefix_length) {
-            prefix_length = match_length;
-            full_match = 0;
-        }
-    }
-
-    if (prefix_length > last_word_length) {
+    insertion = completions_get_insertion(matches, last_word_length, &insertion_length);
+    if (insertion != NULL) {
         char s[3];
-        char *p = prefix + last_word_length;
-        while (p < prefix + last_word_length + prefix_length) {
-            if (*p == '\\' || *p == (open_quote ? open_quote : ' ')) {
+        for (i = 0; i < insertion_length; i++) {
+            if (insertion[i] == '\\' || insertion[i] == (open_quote ? open_quote : ' ')) {
                 s[0] = '\\';
-                s[1] = *p;
+                s[1] = insertion[i];
                 s[2] = '\0';
             }
             else {
-                s[0] = *p;
+                s[0] = insertion[i];
                 s[1] = '\0';
             }
             el_insertstr(el, s);
-            p++;
         }
-        if (full_match && matches[1] == NULL) {
+        if (matches[1] == NULL) {
             if (open_quote != '\0') {
                 s[0] = open_quote;
                 s[1] = '\0';

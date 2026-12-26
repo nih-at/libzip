@@ -50,6 +50,7 @@ bool execute_lines_readline();
 command_status_t execute_line(const char *line, error_message_t *error_message);
 
 completions_t *complete(const char *text, size_t position, size_t *last_word_length, char *open_quote);
+const char *completions_get_insertion(char **matches, size_t last_word_length, size_t *insertion_length);
 void free_completions(char **matches);
 
 #endif /* _HAD_SHELL_INT_H */

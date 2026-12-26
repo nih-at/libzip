@@ -48,6 +48,7 @@ struct test_data {
     size_t last_word_length;
     int expect_matches;
     char *prefix;
+    const char *insertion;
     char *completions[MAX_COMPLETIONS];
 };
 
@@ -111,6 +112,7 @@ test_data_t tests[] = {
         1,
         1,
         NULL,
+        "est",
         {"test", NULL}
     },
 
@@ -122,6 +124,7 @@ test_data_t tests[] = {
         1,
         1,
         "-",
+        NULL,
         {"-argument", "-long", "-longlong", "-number", "a", "l", "n", NULL}
     },
 
@@ -132,6 +135,7 @@ test_data_t tests[] = {
         '\0',
         1,
         1,
+        NULL,
         NULL,
         {"b", "ba", "bb", NULL}
     },
@@ -144,6 +148,7 @@ test_data_t tests[] = {
         4,
         1,
         "-la",
+        NULL,
         {"b", "ba", "bb", NULL}
     },
 
@@ -155,7 +160,32 @@ test_data_t tests[] = {
         12,
         1,
         "--argument=",
+        NULL,
         {"b", "ba", "bb", NULL}
+    },
+
+    /* Complete long option name. */
+    {
+        "long_option",
+        "test --arg",
+        '\0',
+        5,
+        1,
+        "--",
+        "ument",
+        {"argument", NULL}
+    },
+
+    /* Complete common prefix of multiple long option names. */
+    {
+        "long_options_common_prefix",
+        "test --lo",
+        '\0',
+        4,
+        1,
+        "--",
+        "ng",
+        {"long", "longlong", NULL}
     },
 
     /* Boolean option with attached value: no completions, no crash. */
@@ -165,6 +195,7 @@ test_data_t tests[] = {
         '\0',
         8,
         0,
+        NULL,
         NULL,
         {NULL}
     },
@@ -178,6 +209,7 @@ test_data_t tests[] = {
         10,
         1,
         "--number=",
+        NULL,
         {NULL}
     }
 };
@@ -226,7 +258,15 @@ void run_test(void **state) {
         assert_null(matches);
     }
     else {
+        const char *insertion;
+        size_t insertion_length = 0;
+
         assert_non_null(matches);
+        insertion = completions_get_insertion(matches, test->last_word_length, &insertion_length);
+        assert_string_equal(insertion, test->insertion);
+        if (test->insertion != NULL) {
+            assert_int_equal(insertion_length, strlen(test->insertion));
+        }
         for (size_t i = 0; i < n_matches; i++) {
             assert_non_null(matches[i]);
         }
