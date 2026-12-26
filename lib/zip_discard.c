@@ -49,7 +49,9 @@ void zip_discard(zip_t *za) {
     }
 
     if (za->src) {
-        zip_source_close(za->src);
+        if (ZIP_SOURCE_IS_OPEN_READING(za->src)) {
+            zip_source_close(za->src);
+        }
         zip_source_free(za->src);
     }
 
