@@ -1,0 +1,8 @@
+# The UTC extra field is an absolute timestamp, not a DOS wall time.
+program extended_timestamp
+environment-set TZ UTC0
+arguments timestamps.zip
+return 0
+stdout
+extended timestamp checks passed
+end-of-inline-data

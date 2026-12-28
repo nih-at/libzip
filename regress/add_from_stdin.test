@@ -1,6 +1,6 @@
 # add stdin to zip
 program ziptool_regress
-arguments -- teststdin.zip add_file teststring.txt /dev/stdin 0 -1
+arguments -- teststdin.zip add_file teststring.txt /dev/stdin 0 -1 set_file_mtime 0 1700000000
 return 0
 file teststdin.zip {} teststdin.zip
 stdin

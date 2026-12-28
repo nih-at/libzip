@@ -1,5 +1,5 @@
 # delete newly added entry, then unchange it
 program ziptool_regress
 return 0
-arguments -n test.zip add testfile.txt test add other.txt other delete 1 unchange 1
+arguments -n test.zip add testfile.txt test add other.txt other delete 1 unchange 1 set_file_mtime 0 1700000000
 file test.zip {} test2.zip

@@ -50,6 +50,7 @@ if (NIHTEST)
     add_from_filep
     can_clone_file
     exact_read_integrity
+    extended_timestamp
     filep_error
     fopen_unchanged
     fread
@@ -75,6 +76,7 @@ if (NIHTEST)
     programs/zipsh/echo.c
     programs/zipsh/lookup.c
     programs/zipsh/replace_data.c
+    programs/zipsh/set_timestamp.c
     programs/zipsh/zipsh_regress.c
     ${REGRESS_SOURCES_SOURCES}
   )

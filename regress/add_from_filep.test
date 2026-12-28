@@ -4,3 +4,5 @@ return 0
 arguments testfile.zip testfile.txt
 file testfile.txt testfile.txt
 file testfile.zip {} testfile.zip
+
+set-modification-time testfile.txt 1700000000

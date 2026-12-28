@@ -1,4 +1,8 @@
 # add buffer contents as file to zip
 return 0
-arguments -c testbuffer.zip add_data teststring.txt "This is a test, and it seems to have been successful.\n"
+arguments testbuffer.zip
+stdin
+add_data teststring.txt "This is a test, and it seems to have been successful.\n"
+set_timestamp 0 1700000000
+end-of-inline-data
 file testbuffer.zip {} testbuffer.zip

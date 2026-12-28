@@ -1,5 +1,5 @@
 # create big zip64 zip file from scratch
 program ziptool_regress
-arguments bigzero.zip  add_nul bigzero 4294967296
+arguments bigzero.zip  add_nul bigzero 4294967296 set_file_mtime 0 1700000000
 file bigzero.zip {} bigzero.zip
 return 0

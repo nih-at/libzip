@@ -582,6 +582,7 @@ void _zip_dirent_free(zip_dirent_t *);
 void _zip_dirent_finalize(zip_dirent_t *);
 time_t zip_dirent_get_last_mod_mtime(zip_dirent_t *de);
 bool zip_ef_get_mtime(const zip_uint8_t *data, zip_uint16_t length, time_t *mtime);
+bool zip_dirent_update_mtime_fields(zip_dirent_t *de, const time_t *mtime, bool local, zip_error_t *error);
 void _zip_dirent_init(zip_dirent_t *);
 bool _zip_dirent_merge(zip_dirent_t *de, zip_dirent_t *de_orig, bool replacing_data, zip_error_t *error);
 bool _zip_dirent_needs_zip64(const zip_dirent_t *, zip_flags_t);

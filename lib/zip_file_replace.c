@@ -53,6 +53,9 @@ ZIP_EXTERN int zip_file_replace(zip_t *za, zip_uint64_t idx, zip_source_t *sourc
 
 zip_int64_t _zip_file_replace(zip_t *za, zip_uint64_t idx, const char *name, zip_source_t *source, zip_flags_t flags) {
     zip_uint64_t za_nentry_prev;
+    zip_dirent_t *de;
+    bool preserve_mtime;
+    time_t mtime;
 
     if (ZIP_IS_RDONLY(za)) {
         zip_error_set(&za->error, ZIP_ER_RDONLY, 0);
@@ -84,10 +87,26 @@ zip_int64_t _zip_file_replace(zip_t *za, zip_uint64_t idx, const char *name, zip
         return -1;
     }
 
+    /* An explicit modification time is independent of the file contents. */
+    de = za->entry[idx].changes;
+    preserve_mtime = !ZIP_WANT_TORRENTZIP(za) && de != NULL && (de->changed & ZIP_DIRENT_LAST_MOD);
+    if (preserve_mtime) {
+        mtime = zip_dirent_get_last_mod_mtime(de);
+    }
+
     /* delete all extra fields - these are usually data that are
      * strongly coupled with the original data */
     if (zip_file_extra_field_delete(za, idx, ZIP_EXTRA_FIELD_ALL, ZIP_FL_CENTRAL | ZIP_FL_LOCAL) < 0) {
         return -1;
+    }
+
+    if (preserve_mtime) {
+        de = za->entry[idx].changes;
+        if (!zip_dirent_update_mtime_fields(de, &mtime, true, &za->error)) {
+            return -1;
+        }
+        de->last_mod_mtime = mtime;
+        de->last_mod_mtime_valid = true;
     }
 
     /* does not change any name related data, so we can do it here;

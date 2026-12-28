@@ -226,8 +226,13 @@ ZIP_EXTERN int zip_file_extra_field_set(zip_t *za, zip_uint64_t idx, zip_uint16_
         zip_dirent_t *de = za->entry[idx].changes;
         bool first_timestamp = (flags & ZIP_EF_CENTRAL) && ef_id == ZIP_EF_EXTENDED_TIMESTAMP && (ef_idx == 0 || (ef_idx == ZIP_EXTRA_FIELD_NEW && _zip_ef_find(de->extra_fields.central, ef_id, 0, NULL) == NULL));
         time_t mtime;
+        zip_dostime_t dostime;
         bool valid = first_timestamp && zip_ef_get_mtime(data, len, &mtime);
+        bool override_source = valid && ZIP_ENTRY_DATA_CHANGED(za->entry + idx) && !(de->changed & ZIP_DIRENT_LAST_MOD);
 
+        if (override_source && _zip_u2d_time(mtime, &dostime, &za->error) < 0) {
+            return -1;
+        }
         if (!_zip_extra_fields_set(&de->extra_fields, flags, ef_id, ef_idx, data, len, &za->error)) {
             return -1;
         }
@@ -235,6 +240,10 @@ ZIP_EXTERN int zip_file_extra_field_set(zip_t *za, zip_uint64_t idx, zip_uint16_
             de->last_mod_mtime_valid = valid;
             if (valid) {
                 de->last_mod_mtime = mtime;
+                if (override_source) {
+                    de->last_mod = dostime;
+                    de->changed |= ZIP_DIRENT_LAST_MOD;
+                }
             }
         }
     }

@@ -1,5 +1,5 @@
 # add file, set compression method to ZIP_CM_STORE
 program ziptool_regress
 return 0
-arguments -mn test.zip add foo foo  set_file_compression 0 store 0
+arguments -mn test.zip add foo foo  set_file_compression 0 store 0 set_file_mtime 0 1700000000
 file test.zip {} foo-stored.zip

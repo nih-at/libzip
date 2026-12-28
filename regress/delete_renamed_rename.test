@@ -2,5 +2,5 @@
 # file date is now(), so use zipcmp
 program ziptool_regress
 return 0
-arguments testfile.zip rename 0 something  add test test  delete 0  rename 1 testfile.txt
+arguments testfile.zip rename 0 something  add test test  delete 0  rename 1 testfile.txt set_file_mtime 1 1700000000
 file testfile.zip testfile.zip test2.zip

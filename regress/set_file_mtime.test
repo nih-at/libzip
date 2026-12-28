@@ -1,3 +1,4 @@
+environment-set TZ UTC0
 # change mtime in a zip archive
 program ziptool_regress
 return 0
