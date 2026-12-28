@@ -1,0 +1,12 @@
+# test cancelling zip_close while copying unchanged entry data
+program ziptool_regress
+return 1
+arguments test.zip cancel 10 delete 0
+file test.zip testchanged.zip testchanged.zip
+stdout
+0.0% done
+33.3% done
+end-of-inline-data
+stderr
+can't close zip archive 'test.zip': Operation cancelled
+end-of-inline-data

@@ -1,6 +1,6 @@
 /*
   zip_source_get_dostime.c -- get modification time in DOS format from source
-  Copyright (C) 2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 2024-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>

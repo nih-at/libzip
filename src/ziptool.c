@@ -1,6 +1,6 @@
 /*
   ziptool.c -- tool for modifying zip archive in multiple ways
-  Copyright (C) 2012-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2012-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -51,6 +51,8 @@
 #include "compat/src_compat.h"
 
 #include "zip.h"
+
+#include "drop_rights.h"
 
 typedef struct dispatch_table_s {
     const char *cmdline_name;
@@ -996,6 +998,8 @@ int main(int argc, char *argv[]) {
     const char *prg;
     zip_uint64_t len = 0, offset = 0;
     zip_error_t error;
+
+    drop_rights(DROP_RIGHTS_ALLOW_WRITE);
 
     flags = 0;
     prg = argv[0];

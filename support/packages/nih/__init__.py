@@ -1,5 +1,6 @@
 from . import download
 from . import man_pages
+from . import rewrite_links
 
 from markdown import Extension
 
@@ -7,6 +8,7 @@ class NiHExtension(Extension):
     _extensions = {
         "man_pages": man_pages.ManPageExtension,
         "download": download.DownloadExtension,
+        "rewrite_links": rewrite_links.RewriteLinksExtension,
     }
 
     def __init__(self, *args, **kwargs):

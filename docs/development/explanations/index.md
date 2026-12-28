@@ -15,3 +15,6 @@ These guidelines provide instructions and best practices for contributing to the
 
 These guidelines outline the coding standards and best practices for contributing to the libzip project. Following these guidelines helps maintain code quality, readability, and consistency across the project.
 
+## [Rejected Proposals](rejected.md)
+
+--8<-- "docs/development/explanations/rejected.md:summary"

@@ -29,7 +29,7 @@
 .\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 .\" IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .\"
-.Dd December 15, 2026
+.Dd December 16, 2026
 .Dt ZIP_SOURCE_FUNCTION 3
 .Os
 .Sh NAME
@@ -91,6 +91,13 @@ Must support
 and
 .Dv ZIP_SOURCE_ERROR .
 .Pp
+On top of the above, supporting the pseudo-command
+.Dv ZIP_SOURCE_SUPPORTS_REOPEN
+allows calling
+.Fn zip_source_open
+again after calling
+.Fn zip_source_close .
+.Pp
 If your source uses any allocated memory (including
 .Ar userdata )
 it should also implement
@@ -98,15 +105,16 @@ it should also implement
 to avoid memory leaks.
 .It seekable read source
 Same as previous, but from a source allowing reading from arbitrary
-offsets (also for read-only zip archive).
+offsets.
 Must additionally support
 .Dv ZIP_SOURCE_SEEK ,
 .Dv ZIP_SOURCE_TELL ,
 and
 .Dv ZIP_SOURCE_SUPPORTS .
+.Pp
+This is the minimal set of commands required to open an archive in read-only mode from a source.
 .It read/write source
-Same as previous, but additionally allowing writing (also for writable
-zip archives).
+Same as previous, but additionally allowing writing.
 Must additionally support
 .Dv ZIP_SOURCE_BEGIN_WRITE ,
 .Dv ZIP_SOURCE_COMMIT_WRITE ,
@@ -116,12 +124,7 @@ Must additionally support
 and
 .Dv ZIP_SOURCE_REMOVE .
 .Pp
-On top of the above, supporting the pseudo-command
-.Dv ZIP_SOURCE_SUPPORTS_REOPEN
-allows calling
-.Fn zip_source_open
-again after calling
-.Fn zip_source_close .
+This is the minimal set of commands required to open an archive in read/write mode from a source.
 .El
 .Ss Dv ZIP_SOURCE_ACCEPT_EMPTY
 Return 1 if an empty source should be accepted as a valid zip archive.

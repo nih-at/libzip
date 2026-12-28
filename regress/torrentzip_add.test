@@ -1,0 +1,4 @@
+description add a file in a torrentzip archive
+return 0
+arguments -t -c testfile.zzip add_data a.txt abc
+file testfile.zzip testfile-torrentzip.zip testfile-torrentzip-added.zip

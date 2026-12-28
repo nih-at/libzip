@@ -1,6 +1,6 @@
 /*
   zip_source_window.c -- return part of lower source
-  Copyright (C) 2012-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2012-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -423,9 +423,12 @@ void _zip_deregister_source(zip_t *za, zip_source_t *src) {
 
 int _zip_register_source(zip_t *za, zip_source_t *src) {
     if (za->nopen_source + 1 >= za->nopen_source_alloc) {
-        if (!ZIP_REALLOC(za->open_source, za->nopen_source_alloc, 10, &za->error)) {
+        zip_source_t **sources;
+
+        if ((sources = ZIP_REALLOC(za->open_source, za->nopen_source_alloc, 10, &za->error)) == NULL) {
             return -1;
         }
+        za->open_source = sources;
     }
 
     za->open_source[za->nopen_source++] = src;

@@ -61,7 +61,7 @@ int main(int argc, char *argv[]) {
     const char *crx_file;
     zip_source_t *file_src, *window_src;
     zip_error_t error;
-    char crx3_header[12];
+    zip_uint8_t crx3_header[12];
     zip_int64_t nn;
     zip_uint32_t version;
     zip_uint64_t header_size;
@@ -110,7 +110,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    version = crx3_header[4] | (crx3_header[5] << 8) | (crx3_header[6] << 16) | (crx3_header[7] << 24);
+    version = (zip_uint32_t)crx3_header[4] | ((zip_uint32_t)crx3_header[5] << 8) | ((zip_uint32_t)crx3_header[6] << 16) | ((zip_uint32_t)crx3_header[7] << 24);
 
     if (version != 3) {
         fprintf(stderr, "%s: unsupported CRX version %u in '%s'\n", argv[0], version, crx_file);
@@ -119,7 +119,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    header_size = (crx3_header[8] | (crx3_header[9] << 8) | (crx3_header[10] << 16) | (crx3_header[11] << 24)) + CRX_FIXED_HEADER_SIZE;
+    header_size = ((zip_uint64_t)crx3_header[8] | ((zip_uint64_t)crx3_header[9] << 8) | ((zip_uint64_t)crx3_header[10] << 16) | ((zip_uint64_t)crx3_header[11] << 24)) + CRX_FIXED_HEADER_SIZE;
 
     /* We're done reading from the source. */
     if (zip_source_close(file_src) < 0) {

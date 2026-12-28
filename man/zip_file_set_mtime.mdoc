@@ -29,7 +29,7 @@
 .\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 .\" IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 .\"
-.Dd June 18, 2022
+.Dd December 17, 2026
 .Dt ZIP_FILE_SET_MTIME 3
 .Os
 .Sh NAME
@@ -56,21 +56,10 @@ Currently, no support for any
 .Ar flags
 is implemented.
 .Pp
-The zip archive stores a DOS date and time in local time.
-For a time that fits in the Extended Timestamp extra field's signed
-32-bit range, the
-.Fn zip_file_set_mtime
-function updates an existing field or adds one when DOS time cannot
-represent the time exactly.
-The extra field stores the timestamp in UTC.
-Outside this range, only the DOS date and time are used.
-.Pp
-The DOS time and date are saved as two 16-bit integers.
+In the zip archive, the time and date are saved as two 16-bit integers.
 To set the values directly, call the
 .Fn zip_file_set_dostime
 function.
-This clears the modification time in any existing Extended Timestamp
-field, so the DOS time is used.
 The values of the time bytes are defined as follows:
 .Bl -tag -width 5n -offset indent
 .It 0-4
@@ -101,14 +90,16 @@ and
 .Fn zip_file_set_mtime
 fail if:
 .Bl -tag -width Er
-.It Bq Er ZIP_ER_EF_TOO_LARGE
-The Extended Timestamp field would exceed the available extra field space.
+.It Bq Er ZIP_ER_DELETED
+The file has been deleted from the archive.
 .It Bq Er ZIP_ER_INVAL
 .Ar index
 is not a valid file index in
 .Ar archive .
 .It Bq Er ZIP_ER_MEMORY
 Required memory could not be allocated.
+.It Bq Er ZIP_ER_NOT_ALLOWED
+Changing the modification time is not allowed in torrentzip. 
 .It Bq Er ZIP_ER_OPNOTSUPP
 Traditional PKWare encryption uses the file's mtime, therefore it cannot be changed without re-encrypting the data.
 .It Bq Er ZIP_ER_RDONLY
@@ -129,3 +120,11 @@ was added in libzip 1.6.
 .An Dieter Baron Aq Mt dillo@nih.at
 and
 .An Thomas Klausner Aq Mt wiz@gatalith.at
+.Sh CAVEATS
+Following historical practice, the
+.Fn zip_file_set_mtime
+function translates the time from the zip archive into the local time
+zone.
+If you want to avoid this, use the
+.Fn zip_file_set_dostime
+function instead.

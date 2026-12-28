@@ -31,6 +31,7 @@
 #cmakedefine HAVE_CLONEFILE
 #cmakedefine HAVE_COMMONCRYPTO
 #cmakedefine HAVE_CRYPTO
+#cmakedefine HAVE_DIRECTORY_LISTING
 #cmakedefine HAVE_EDITLINE
 #cmakedefine HAVE_EXPLICIT_BZERO
 #cmakedefine HAVE_EXPLICIT_MEMSET

@@ -1,6 +1,6 @@
 /*
   zip_dirent.c -- read directory entry (local or central), clean dirent
-  Copyright (C) 1999-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 1999-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -81,15 +81,17 @@ zip_cdir_t *_zip_cdir_new(zip_error_t *error) {
 
 
 bool _zip_cdir_grow(zip_cdir_t *cd, zip_uint64_t additional_entries, zip_error_t *error) {
+    zip_entry_t *entries;
     zip_uint64_t i;
 
     if (additional_entries == 0) {
         return true;
     }
 
-    if (!ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) {
+    if ((entries = ZIP_REALLOC(cd->entry, cd->nentry_alloc, additional_entries, error)) == NULL) {
         return false;
     }
+    cd->entry = entries;
 
     for (i = cd->nentry; i < cd->nentry_alloc; i++) {
         _zip_entry_init(cd->entry + i);
@@ -318,7 +320,6 @@ void _zip_dirent_init(zip_dirent_t *de) {
 
     de->crc_valid = true;
     de->last_mod_mtime_valid = false;
-    de->last_mod_mtime_from_extra_field = false;
     de->version_madeby = 63 | (ZIP_OPSYS_DEFAULT << 8);
     de->version_needed = 10; /* 1.0 */
     de->bitflags = 0;
@@ -675,9 +676,6 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
 
     efp = local ? &zde->extra_fields.local : &zde->extra_fields.central;
     *efp = _zip_ef_remove_internal(*efp);
-    if (!local) {
-        zip_dirent_update_extended_mtime(zde);
-    }
 
     return (zip_int64_t)size + (zip_int64_t)variable_size + (zip_int64_t)data_descriptor_size;
 }
@@ -1455,27 +1453,4 @@ time_t zip_dirent_get_last_mod_mtime(zip_dirent_t *de) {
     }
 
     return de->last_mod_mtime;
-}
-
-
-void zip_dirent_update_extended_mtime(zip_dirent_t *de) {
-    const zip_uint8_t *data;
-    zip_uint16_t length;
-    zip_uint32_t seconds;
-
-    /* The central directory carries the modification time, even when the
-       local field carries additional timestamps. */
-    data = _zip_ef_get_by_id(de->extra_fields.central, &length, ZIP_EF_EXTENDED_TIMESTAMP, 0, ZIP_EF_CENTRAL);
-    if (data == NULL || length < 5 || (data[0] & 1) == 0) {
-        if (de->last_mod_mtime_from_extra_field) {
-            de->last_mod_mtime_from_extra_field = false;
-            de->last_mod_mtime_valid = false;
-        }
-        return;
-    }
-
-    seconds = (zip_uint32_t)data[1] | ((zip_uint32_t)data[2] << 8) | ((zip_uint32_t)data[3] << 16) | ((zip_uint32_t)data[4] << 24);
-    de->last_mod_mtime = seconds <= ZIP_INT32_MAX ? (time_t)seconds : (time_t)((zip_int64_t)seconds - ((zip_int64_t)ZIP_UINT32_MAX + 1));
-    de->last_mod_mtime_valid = true;
-    de->last_mod_mtime_from_extra_field = true;
 }

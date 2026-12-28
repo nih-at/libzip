@@ -1,6 +1,6 @@
 /*
   zip_realloc.c -- reallocate with additional elements
-  Copyright (C) 2009-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 2009-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -35,26 +35,25 @@
 
 #include "zipint.h"
 
-bool zip_realloc(void **memory, zip_uint64_t *alloced_elements, zip_uint64_t element_size, zip_uint64_t additional_elements, zip_error_t *error) {
+void *zip_realloc(void *memory, zip_uint64_t *alloced_elements, zip_uint64_t element_size, zip_uint64_t additional_elements, zip_error_t *error) {
     zip_uint64_t new_alloced_elements;
     void *new_memory;
 
     if (additional_elements == 0) {
-        return true;
+        return memory;
     }
 
     if (!ASSIGN_UNSIGNED_ADD_FITS(new_alloced_elements, *alloced_elements, additional_elements) || !UNSIGNED_MULTIPLY_FITS_CAPPED(new_alloced_elements, element_size, SIZE_MAX)) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
-        return false;
+        return NULL;
     }
 
-    if ((new_memory = realloc(*memory, (size_t)(new_alloced_elements * element_size))) == NULL) {
+    if ((new_memory = realloc(memory, (size_t)(new_alloced_elements * element_size))) == NULL) {
         zip_error_set(error, ZIP_ER_MEMORY, 0);
-        return false;
+        return NULL;
     }
 
-    *memory = new_memory;
     *alloced_elements = new_alloced_elements;
 
-    return true;
+    return new_memory;
 }

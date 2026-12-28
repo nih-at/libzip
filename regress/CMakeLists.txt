@@ -6,8 +6,10 @@ if (CMOCKA_FOUND)
     arithmetic
     buffer
     crypto_clear
+    shell_argument
     shell_completion
     shell_invocation
+    shell_words
     source_seek_compute_offset
   )
 
@@ -37,8 +39,10 @@ if (CMOCKA_FOUND)
   # The internal symbol is hidden when zip is a shared library, so link against the file directly.
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
 
+  target_link_libraries(shell_argument shell)
   target_link_libraries(shell_completion shell)
   target_link_libraries(shell_invocation shell)
+  target_link_libraries(shell_words shell)
 endif()
 
 if (NIHTEST)
@@ -157,6 +161,10 @@ if (NIHTEST)
 
   foreach(PROGRAM IN LISTS HOLE_USERS)
     target_sources(${PROGRAM} PRIVATE programs/regress_sources/source_hole.c)
+  endforeach()
+
+  foreach(PROGRAM ziptool_regress ziptool_regress_nonrandom)
+    target_sources(${PROGRAM} PRIVATE ${DROP_RIGHTS_SOURCES})
   endforeach()
 
   foreach(PROGRAM IN LISTS FUZZ_PROGRAMS)

@@ -1,6 +1,6 @@
 /*
   zip_extra_field.c -- manipulate extra fields
-  Copyright (C) 2012-2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 2012-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -566,17 +566,19 @@ bool _zip_extra_fields_set(zip_extra_fields_t *extra_fields, zip_flags_t flags, 
 }
 
 bool _zip_extra_fields_clone(zip_extra_fields_t *extra_fields, zip_error_t *error) {
-    zip_extra_fields_t copy = {NULL, NULL};
-
-    if (extra_fields->local && (copy.local = _zip_ef_clone(extra_fields->local, error)) == NULL) {
-        return false;
+    if (extra_fields->local) {
+        if ((extra_fields->local = _zip_ef_clone(extra_fields->local, error)) == NULL) {
+            /* Clear central so we don't refer to the original. */
+            extra_fields->central = NULL;
+            return false;
+        }
     }
-    if (extra_fields->central && (copy.central = _zip_ef_clone(extra_fields->central, error)) == NULL) {
-        _zip_ef_free(copy.local);
-        return false;
+    if (extra_fields->central) {
+        if ((extra_fields->central = _zip_ef_clone(extra_fields->central, error)) == NULL) {
+            return false;
+        }
     }
 
-    *extra_fields = copy;
     return true;
 }
 

@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Add the libzip license header (support/header) to C source and header files.
+
+Usage: support/add-header file1.c file2.h ...
+
+Files that already contain the header are left untouched.
+Files listed in support/data/header-blacklist (one path per line, relative to
+the repository root) are skipped.
+"""
+
+import os
+import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HEADER_FILE = os.path.join(REPO_ROOT, "support", "data", "header")
+BLACKLIST_FILE = os.path.join(REPO_ROOT, "support", "data", "header-blacklist")
+MARKER = "This file is part of libzip"
+
+
+def load_blacklist() -> set:
+    blacklist = set()
+    if not os.path.exists(BLACKLIST_FILE):
+        return blacklist
+    with open(BLACKLIST_FILE, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                blacklist.add(line)
+    return blacklist
+
+
+def repo_relative_path(path: str) -> str:
+    rel = os.path.relpath(os.path.abspath(path), REPO_ROOT)
+    return rel.replace(os.sep, "/")
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(f"usage: {os.path.basename(sys.argv[0])} FILE [FILE...]", file=sys.stderr)
+        return 2
+
+    with open(HEADER_FILE, encoding="utf-8") as f:
+        header = f.read()
+    if not header.endswith("\n"):
+        header += "\n"
+
+    blacklist = load_blacklist()
+
+    changed = 0
+    for path in sys.argv[1:]:
+        if repo_relative_path(path) in blacklist:
+            print(f"{path}: blacklisted, skipping")
+            continue
+
+        with open(path, encoding="utf-8") as f:
+            content = f.read()
+
+        if MARKER in content:
+            print(f"{path}: already has header, skipping")
+            continue
+
+        if content and not content.startswith("\n"):
+            new_content = header + "\n" + content
+        else:
+            new_content = header + content
+
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print(f"{path}: added header")
+        changed += 1
+
+    print(f"{changed} file(s) updated")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

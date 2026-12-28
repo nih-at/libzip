@@ -1,0 +1,11 @@
+# set compression method of deleted entry in zip archive (fails)
+return 1
+arguments testfile.zzip
+stdin
+delete -i 0
+file_compression -i 0 store
+end-of-inline-data
+file testfile.zzip testfile.zip {}
+stderr
+*stdin*:2: file_compression: can't set compression method for at index 0: Entry has been deleted
+end-of-inline-data

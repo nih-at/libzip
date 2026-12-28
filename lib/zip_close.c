@@ -1,6 +1,6 @@
 /*
   zip_close.c -- close zip archive and update changes
-  Copyright (C) 1999-2025 Dieter Baron and Thomas Klausner
+  Copyright (C) 1999-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -659,6 +659,7 @@ static int copy_data(zip_t *za, zip_uint64_t len) {
 
         if (_zip_progress_update(za->progress, (total - (double)len) / total) != 0) {
             zip_error_set(&za->error, ZIP_ER_CANCELLED, 0);
+            byte_array_fini(buf);
             return -1;
         }
     }
@@ -673,13 +674,14 @@ static int copy_source(zip_t *za, zip_source_t *src, zip_source_t *src_for_lengt
     zip_int64_t n, current;
     int ret;
 
-    if (zip_source_open(src) < 0) {
-        zip_error_set_from_source(&za->error, src);
+    if (!byte_array_init(buf, BUFSIZE)) {
+        zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
         return -1;
     }
 
-    if (!byte_array_init(buf, BUFSIZE)) {
-        zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
+    if (zip_source_open(src) < 0) {
+        zip_error_set_from_source(&za->error, src);
+        byte_array_fini(buf);
         return -1;
     }
 

@@ -19,8 +19,9 @@ nav = [
   { "Reference" = "documentation/index.md" },
   { "Explanations" = [
     { "index.md" = "explanations/index.md" },
-    { "Thread Safety" = "explanations/threads.md" },
     { "API Changes" = "explanations/api-changes.md" },
+    { "Thread Safety" = "explanations/threads.md" },
+    { "Security Hardening" = "explanations/hardening.md" },
     { "Writing a ZIP Scanner" = "explanations/scanner.md" }
   ]},
   { "Library Development" = [
@@ -29,6 +30,7 @@ nav = [
       { "index.md" = "development/explanations/index.md" },
       { "Contributing" = "development/explanations/contributing.md" },
       { "Coding Guidelines" = "development/explanations/coding.md" },
+      { "Rejected Proposals" = "development/explanations/rejected.md" }
     ]},
   ]},
   { "News" = "news.md" },
@@ -62,6 +64,10 @@ release_date = "October 14, 2026"
 url_prefix = "https://libzip.org/download/"
 [project.markdown_extensions.nih.man_pages]
 path = ["man"]
+[project.markdown_extensions.nih.rewrite_links]
+rules = {
+  "docs/" = "/"
+}
 [project.markdown_extensions.pymdownx.details]
 [project.markdown_extensions.pymdownx.emoji]
 emoji_index = "zensical.extensions.emoji.twemoji"

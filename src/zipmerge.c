@@ -1,6 +1,6 @@
 /*
   zipmerge.c -- merge zip archives
-  Copyright (C) 2004-2024 Dieter Baron and Thomas Klausner
+  Copyright (C) 2004-2026 Dieter Baron and Thomas Klausner
 
   This file is part of libzip, a library to manipulate ZIP archives.
   The authors can be contacted at <info@libzip.org>
@@ -44,6 +44,8 @@
 
 #include "zip.h"
 
+#include "drop_rights.h"
+
 char *progname;
 
 #define PROGRAM "zipmerge"
@@ -65,7 +67,7 @@ char help[] = "\n\
 Report bugs to <info@libzip.org>.\n";
 
 char version_string[] = PROGRAM " (" PACKAGE " " VERSION ")\n\
-Copyright (C) 2004-2024 Dieter Baron and Thomas Klausner\n\
+Copyright (C) 2004-2026 Dieter Baron and Thomas Klausner\n\
 " PACKAGE " comes with ABSOLUTELY NO WARRANTY, to the extent permitted by law.\n";
 
 #define OPTIONS "hVDiIksS"
@@ -91,6 +93,8 @@ int main(int argc, char *argv[]) {
     int c, err;
     unsigned int i, n;
     char *tname;
+
+    drop_rights(DROP_RIGHTS_ALLOW_WRITE);
 
     progname = argv[0];
 

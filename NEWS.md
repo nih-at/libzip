@@ -2,6 +2,9 @@
 
 * Introduce `zipsh` for interacting with zip archives. The API is still evolving, feedback is welcome. `ziptool` will be deprecated once `zipsh` stabilizes.
 * Include website in repository and source distribution.
+* Reject archives with overlapping entries; with `ZIP_CHECKCONS`also reject archives with gaps between entries.
+* Add defensive security hardening. Currently, the command line tools drop unnecessary rights on Linux.
+* Fix opening archives whose central directory ends in bytes that look like a Zip64 locator.
 
 # 1.12.1 [2026-10-14]
 
