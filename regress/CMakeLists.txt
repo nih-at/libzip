@@ -13,6 +13,10 @@ if (CMOCKA_FOUND)
     source_seek_compute_offset
   )
 
+  if (NOT HAVE_GETLINE)
+    list(APPEND CMOCKA_TEST_PROGRAMS compat_getline)
+  endif()
+
   # When zip is built as a shared library, its directory is not on PATH when
   # tests run, so make sure the library (and zlib) can be found on Windows.
   set(path "$<TARGET_FILE_DIR:zip>;$ENV{PATH}")
@@ -38,6 +42,10 @@ if (CMOCKA_FOUND)
 
   # The internal symbol is hidden when zip is a shared library, so link against the file directly.
   target_sources(crypto_clear PRIVATE ${PROJECT_SOURCE_DIR}/lib/zip_crypto.c)
+
+  if (NOT HAVE_GETLINE)
+    target_link_libraries(compat_getline compat)
+  endif()
 
   target_link_libraries(shell_argument shell)
   target_link_libraries(shell_completion shell)
