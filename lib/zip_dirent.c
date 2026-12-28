@@ -533,6 +533,13 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         }
     }
 
+    if (!local && ef_len) {
+        zip_uint16_t length = 0;
+        const zip_uint8_t *data = _zip_ef_get_by_id(zde->extra_fields.central, &length, ZIP_EF_EXTENDED_TIMESTAMP, 0, ZIP_EF_CENTRAL);
+
+        zde->last_mod_mtime_valid = zip_ef_get_mtime(data, length, &zde->last_mod_mtime);
+    }
+
     if (comment_len) {
         zde->comment = _zip_read_string(buffer, src, comment_len, 0, error);
         if (zde->comment == NULL) {
@@ -1448,9 +1455,43 @@ int zip_dirent_check_consistency(zip_dirent_t *dirent) {
 
 time_t zip_dirent_get_last_mod_mtime(zip_dirent_t *de) {
     if (!de->last_mod_mtime_valid) {
-        de->last_mod_mtime = _zip_d2u_time(&de->last_mod);
-        de->last_mod_mtime_valid = true;
+        zip_uint16_t length = 0;
+        const zip_uint8_t *data = _zip_ef_get_by_id(de->extra_fields.central, &length, ZIP_EF_EXTENDED_TIMESTAMP, 0, ZIP_EF_CENTRAL);
+
+        de->last_mod_mtime_valid = zip_ef_get_mtime(data, length, &de->last_mod_mtime);
+        if (!de->last_mod_mtime_valid) {
+            de->last_mod_mtime = _zip_d2u_time(&de->last_mod);
+            de->last_mod_mtime_valid = true;
+        }
     }
 
     return de->last_mod_mtime;
+}
+
+
+bool zip_ef_get_mtime(const zip_uint8_t *data, zip_uint16_t length, time_t *mtime) {
+    zip_buffer_t *buffer;
+    zip_uint32_t seconds;
+    zip_int64_t timestamp;
+    bool valid;
+
+    if (data == NULL || length < 5 || (buffer = _zip_buffer_new((zip_uint8_t *)data, length)) == NULL) {
+        return false;
+    }
+
+    valid = (_zip_buffer_get_8(buffer) & 1) != 0;
+    seconds = _zip_buffer_get_32(buffer);
+    _zip_buffer_free(buffer);
+    if (!valid) {
+        return false;
+    }
+
+    /* Info-ZIP stores signed seconds since the Unix epoch, already UTC. */
+    timestamp = seconds <= ZIP_INT32_MAX ? (zip_int64_t)seconds : (zip_int64_t)seconds - ((zip_int64_t)ZIP_UINT32_MAX + 1);
+    if ((zip_int64_t)(time_t)timestamp != timestamp || (timestamp < 0 && (time_t)-1 > 0)) {
+        return false;
+    }
+
+    *mtime = (time_t)timestamp;
+    return true;
 }

@@ -73,6 +73,22 @@ ZIP_EXTERN int zip_file_extra_field_delete(zip_t *za, zip_uint64_t idx, zip_uint
 
     de = za->entry[idx].changes;
 
+    if (flags & ZIP_EF_CENTRAL) {
+        if (ef_idx == ZIP_EXTRA_FIELD_ALL) {
+            de->last_mod_mtime_valid = false;
+        }
+        else {
+            zip_extra_field_t *ef = de->extra_fields.central;
+            zip_uint16_t i = ef_idx;
+
+            while (ef && i-- > 0) {
+                ef = ef->next;
+            }
+            if (ef && ef->id == ZIP_EF_EXTENDED_TIMESTAMP) {
+                de->last_mod_mtime_valid = false;
+            }
+        }
+    }
     _zip_extra_fields_delete_by_id(&de->extra_fields, ZIP_EXTRA_FIELD_ALL, ef_idx, flags);
     return 0;
 }
@@ -110,6 +126,9 @@ ZIP_EXTERN int zip_file_extra_field_delete_by_id(zip_t *za, zip_uint64_t idx, zi
 
     de = za->entry[idx].changes;
 
+    if ((flags & ZIP_EF_CENTRAL) && (ef_id == ZIP_EF_EXTENDED_TIMESTAMP || ef_id == ZIP_EXTRA_FIELD_ALL)) {
+        de->last_mod_mtime_valid = false;
+    }
     _zip_extra_fields_delete_by_id(&de->extra_fields, ef_id, ef_idx, flags);
 
     return 0;
@@ -203,7 +222,23 @@ ZIP_EXTERN int zip_file_extra_field_set(zip_t *za, zip_uint64_t idx, zip_uint16_
         return -1;
     }
 
-    return _zip_extra_fields_set(&za->entry[idx].changes->extra_fields, flags, ef_id, ef_idx, data, len, &za->error) ? 0 : -1;
+    {
+        zip_dirent_t *de = za->entry[idx].changes;
+        bool first_timestamp = (flags & ZIP_EF_CENTRAL) && ef_id == ZIP_EF_EXTENDED_TIMESTAMP && (ef_idx == 0 || (ef_idx == ZIP_EXTRA_FIELD_NEW && _zip_ef_find(de->extra_fields.central, ef_id, 0, NULL) == NULL));
+        time_t mtime;
+        bool valid = first_timestamp && zip_ef_get_mtime(data, len, &mtime);
+
+        if (!_zip_extra_fields_set(&de->extra_fields, flags, ef_id, ef_idx, data, len, &za->error)) {
+            return -1;
+        }
+        if (first_timestamp) {
+            de->last_mod_mtime_valid = valid;
+            if (valid) {
+                de->last_mod_mtime = mtime;
+            }
+        }
+    }
+    return 0;
 }
 
 
