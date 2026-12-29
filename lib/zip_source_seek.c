@@ -54,6 +54,7 @@ ZIP_EXTERN int zip_source_seek(zip_source_t *src, zip_int64_t offset, int whence
 
     /* have_next_byte is never true for sources that support seek. */
     src->eof = 0;
+    src->had_read_error = false;
     return 0;
 }
 
