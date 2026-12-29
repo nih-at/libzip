@@ -67,7 +67,13 @@ bool file_compression_execute(invocation_t *invocation, void *context, file_matc
         return true;
     }
     else {
-        if (zip_set_file_compression(archive, file_ref->index, invocation->arguments[ARGUMENT_METHOD].u16, invocation->arguments[ARGUMENT_COMPRESSION_FLAGS].u32) < 0) {
+        zip_int32_t method = invocation->arguments[ARGUMENT_METHOD].u16;
+
+        /* ZIP_CM_DEFAULT is negative, but the argument is unsigned. */
+        if (method == (zip_uint16_t)ZIP_CM_DEFAULT) {
+            method = ZIP_CM_DEFAULT;
+        }
+        if (zip_set_file_compression(archive, file_ref->index, method, invocation->arguments[ARGUMENT_COMPRESSION_FLAGS].u32) < 0) {
             error_message_set_format(error_message, "can't set compression method for %s: %s", file_ref->error_info, zip_strerror(archive));
             result = false;
         }
