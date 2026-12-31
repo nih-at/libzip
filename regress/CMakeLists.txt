@@ -50,6 +50,7 @@ if (NIHTEST)
     add_from_filep
     can_clone_file
     exact_read_integrity
+    fd_cloexec
     filep_error
     fopen_unchanged
     fread

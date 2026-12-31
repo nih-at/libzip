@@ -63,7 +63,7 @@ zip_uint32_t zip_random_uint32(void) {
 bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length) {
     int fd;
 
-    if ((fd = open("/dev/urandom", O_RDONLY)) < 0) {
+    if ((fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC)) < 0) {
         return false;
     }
 

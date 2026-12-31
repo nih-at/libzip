@@ -1,0 +1,6 @@
+# the descriptor zip_fdopen keeps for the archive must not be inherited by
+# child processes, whether or not the caller opened it with O_CLOEXEC
+program fd_cloexec
+arguments test.zip
+return 0
+file test.zip test.zip
