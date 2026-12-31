@@ -34,6 +34,8 @@ These are topics we are currently discouraging contributions for.
 
 - Non-critical fixes for `ziptool`, since it is deprecated.
 
+- Additional Zip archive format consistency checks.
+
 # Internal Only
 
 These items are intended for internal use only and are not meant to be implemented by external contributors.
