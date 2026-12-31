@@ -1,0 +1,8 @@
+# zip_open without ZIP_CHECKCONS: the central directory may be stored before the entries
+program tryopen
+file cdir-first.zzip cdir-first.zip
+arguments -s cdir-first.zzip
+return 0
+stdout
+opening 'cdir-first.zzip' succeeded, 2 entries
+end-of-inline-data
