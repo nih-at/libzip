@@ -1,0 +1,8 @@
+# zip_open: an EOCD signature without an EOCD follows the archive
+program tryopen
+file eocd-false-magic-at-end.zzip eocd-false-magic-at-end.zip
+arguments eocd-false-magic-at-end.zzip
+return 0
+stdout
+opening 'eocd-false-magic-at-end.zzip' succeeded, 3 entries
+end-of-inline-data

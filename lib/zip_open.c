@@ -62,7 +62,8 @@ static int _zip_headercomp(const zip_dirent_t *, const zip_dirent_t *);
 static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_cdir_t **cdirp, zip_error_t *error);
 static zip_cdir_t *_zip_read_eocd(zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_error_t *error);
 static cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t *buffer, zip_uint64_t buf_offset, unsigned int flags, zip_error_t *error);
-static const unsigned char *find_eocd(zip_buffer_t *buffer, const unsigned char *last);
+static bool buffer_has_magic(zip_buffer_t *buffer, zip_uint64_t offset, const char *magic);
+static bool find_eocd(zip_buffer_t *buffer, zip_uint64_t end, zip_uint64_t *offsetp);
 
 
 ZIP_EXTERN zip_t *zip_open(const char *fn, int _flags, int *zep) {
@@ -300,7 +301,7 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         return false;
     }
 
-    if (eocd_offset >= EOCD64LOCLEN && memcmp(_zip_buffer_data(buffer) + eocd_offset - EOCD64LOCLEN, EOCD64LOC_MAGIC, 4) == 0) {
+    if (eocd_offset >= EOCD64LOCLEN && buffer_has_magic(buffer, eocd_offset - EOCD64LOCLEN, EOCD64LOC_MAGIC)) {
         _zip_buffer_set_offset(buffer, eocd_offset - EOCD64LOCLEN);
         switch (_zip_read_eocd64(cd, za->src, buffer, buf_offset, za->open_flags, error)) {
         case CDIR_OK:
@@ -829,7 +830,7 @@ static exists_t _zip_file_exists(zip_source_t *src, zip_error_t *error) {
 
 static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len) {
     zip_cdir_t *cdir;
-    const zip_uint8_t *match;
+    zip_uint64_t match;
     zip_int64_t buf_offset;
     zip_uint64_t buflen;
     zip_error_t error;
@@ -865,9 +866,9 @@ static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len) {
     }
     zip_error_set(&error, ZIP_ER_NOZIP, 0);
 
-    match = NULL;
-    while ((match = find_eocd(buffer, match)) != NULL) {
-        _zip_buffer_set_offset(buffer, (zip_uint64_t)(match - _zip_buffer_data(buffer)));
+    match = _zip_buffer_size(buffer);
+    while (find_eocd(buffer, match, &match)) {
+        _zip_buffer_set_offset(buffer, match);
         if (_zip_read_cdir(za, buffer, (zip_uint64_t)buf_offset, &cdir, &error)) {
             if (cdir != NULL) {
                 bool valid;
@@ -896,36 +897,49 @@ static zip_cdir_t *_zip_find_central_dir(zip_t *za, zip_uint64_t len) {
 }
 
 
-static const unsigned char *find_eocd(zip_buffer_t *buffer, const unsigned char *last) {
-    const unsigned char *data = _zip_buffer_data(buffer);
-    const unsigned char *p;
+/* Check whether the MAGIC_LEN bytes at offset in buffer are magic.
+   The offset of buffer is not changed. */
 
-    if (last == NULL) {
-        if (_zip_buffer_size(buffer) < MAGIC_LEN) {
-            return NULL;
-        }
-        last = data + _zip_buffer_size(buffer) - MAGIC_LEN;
+static bool buffer_has_magic(zip_buffer_t *buffer, zip_uint64_t offset, const char *magic) {
+    zip_uint64_t saved_offset = _zip_buffer_offset(buffer);
+    const zip_uint8_t *data;
+    bool matches;
+
+    if (offset > _zip_buffer_size(buffer) || _zip_buffer_size(buffer) - offset < MAGIC_LEN) {
+        return false;
     }
-    else {
-        if (last == _zip_buffer_data(buffer)) {
-            return NULL;
-        }
-        last -= 1;
+    if (_zip_buffer_set_offset(buffer, offset) < 0) {
+        return false;
+    }
+    data = _zip_buffer_peek(buffer, MAGIC_LEN);
+    matches = data != NULL && memcmp(data, magic, MAGIC_LEN) == 0;
+    _zip_buffer_set_offset(buffer, saved_offset);
+    return matches;
+}
+
+
+/* Find the last EOCD magic in buffer that starts before offset end.
+   Returns true and stores its offset in *offsetp if one is found. */
+
+static bool find_eocd(zip_buffer_t *buffer, zip_uint64_t end, zip_uint64_t *offsetp) {
+    zip_uint64_t size = _zip_buffer_size(buffer);
+    zip_uint64_t offset;
+
+    if (size < MAGIC_LEN) {
+        return false;
+    }
+    if (end > size - MAGIC_LEN + 1) {
+        end = size - MAGIC_LEN + 1;
     }
 
-    for (p = last; p >= data; p -= 1) {
-        if (*p == EOCD_MAGIC[0]) {
-            if (memcmp(p, EOCD_MAGIC, MAGIC_LEN) == 0) {
-                return p;
-            }
-        }
-        if (p == data) {
-            /* Avoid undefined behavior by creating pointer outside buffer */
-            break;
+    for (offset = end; offset > 0; offset -= 1) {
+        if (buffer_has_magic(buffer, offset - 1, EOCD_MAGIC)) {
+            *offsetp = offset - 1;
+            return true;
         }
     }
 
-    return NULL;
+    return false;
 }
 
 
