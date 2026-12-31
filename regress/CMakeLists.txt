@@ -45,6 +45,15 @@ if (CMOCKA_FOUND)
   target_link_libraries(shell_words shell)
 endif()
 
+# Instrumented builds keep their rights.
+if (HAVE_SANDBOX_INIT AND NOT CMAKE_C_FLAGS MATCHES "-fsanitize")
+  add_executable(drop_rights_seatbelt programs/drop_rights_seatbelt.c ${DROP_RIGHTS_SOURCES})
+  target_include_directories(drop_rights_seatbelt PRIVATE BEFORE ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR})
+  target_link_libraries(drop_rights_seatbelt zip)
+  add_test(NAME drop_rights_seatbelt COMMAND drop_rights_seatbelt)
+  set_tests_properties(drop_rights_seatbelt PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 if (NIHTEST)
   set(TEST_PROGRAMS
     add_from_filep

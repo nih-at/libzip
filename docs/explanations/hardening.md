@@ -19,4 +19,4 @@ If you link libzip statically, use `/GUARD:CF` when linking your application to 
 
 ## Drop Rights in Command Line Tools
 
-The command line tools drop unnecessary rights on Linux using Landlock, limiting their ability to perform potentially harmful actions.
+The command line tools drop unnecessary rights on Linux using Landlock and on macOS using the system sandbox, limiting their ability to perform potentially harmful actions.
