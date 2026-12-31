@@ -48,9 +48,7 @@ enum header_state {
 
 #define HEADER_BYTES_ZIP 9
 #define HEADER_MAGIC_LENGTH 4
-#define HEADER_MAGIC1_OFFSET 0
-#define HEADER_MAGIC2_OFFSET 2
-#define HEADER_SIZE_OFFSET 9
+#define HEADER_VERSION_LENGTH 2
 #define HEADER_SIZE_LENGTH 8
 #define HEADER_PARAMETERS_LENGTH 5
 #define HEADER_LZMA_ALONE_LENGTH (HEADER_PARAMETERS_LENGTH + HEADER_SIZE_LENGTH)
@@ -71,7 +69,7 @@ struct ctx {
      * compressed data
      *
      * zip archive on-disk format starts with
-     * 4 bytes magic (first two bytes vary, e.g. 0x0914 or 0x1002, next bytes are 0x0500)
+     * 4 bytes magic (2 bytes LZMA SDK version, e.g. 0x0914 or 0x1002, 2 bytes size of lzma parameters, always 5)
      * 5 bytes lzma parameters
      * compressed data
      *
@@ -268,19 +266,25 @@ static bool input(void *ud, zip_uint8_t *data, zip_uint64_t length) {
         if (ctx->header_bytes_offset == HEADER_BYTES_ZIP) {
             Bytef empty_buffer[1];
             zip_buffer_t *buffer;
+            bool ok;
+
+            if ((buffer = _zip_buffer_new(ctx->header, sizeof(ctx->header))) == NULL) {
+                zip_error_set(ctx->error, ZIP_ER_MEMORY, 0);
+                return false;
+            }
             /* check magic */
-            if (ctx->header[HEADER_MAGIC2_OFFSET] != 0x05 || ctx->header[HEADER_MAGIC2_OFFSET + 1] != 0x00) {
+            _zip_buffer_skip(buffer, HEADER_VERSION_LENGTH);
+            ok = _zip_buffer_get_16(buffer) == HEADER_PARAMETERS_LENGTH;
+            /* set size of uncompressed data in "lzma alone" header, which may be "unknown" */
+            _zip_buffer_skip(buffer, HEADER_PARAMETERS_LENGTH);
+            _zip_buffer_put_64(buffer, ctx->uncompresssed_size);
+            ok = ok && _zip_buffer_ok(buffer);
+            _zip_buffer_free(buffer);
+            if (!ok) {
                 /* magic does not match */
                 zip_error_set(ctx->error, ZIP_ER_COMPRESSED_DATA, 0);
                 return false;
             }
-            /* set size of uncompressed data in "lzma alone" header to "unknown" */
-            if ((buffer = _zip_buffer_new(ctx->header + HEADER_SIZE_OFFSET, HEADER_SIZE_LENGTH)) == NULL) {
-                zip_error_set(ctx->error, ZIP_ER_MEMORY, 0);
-                return false;
-            }
-            _zip_buffer_put_64(buffer, ctx->uncompresssed_size);
-            _zip_buffer_free(buffer);
             /* Feed header into "lzma alone" decoder, for
              * initialization; this should not produce output. */
             ctx->zstr.next_in = (void *)(ctx->header + HEADER_MAGIC_LENGTH);
@@ -319,11 +323,18 @@ static zip_compression_status_t process(void *ud, zip_uint8_t *data, zip_uint64_
     /* for compression of LZMA1 */
     if (ctx->method == ZIP_CM_LZMA && ctx->compress) {
         if (ctx->header_state == INCOMPLETE) {
+            zip_buffer_t *buffer;
+
             /* write magic to output buffer */
-            ctx->header[0] = 0x09;
-            ctx->header[1] = 0x14;
-            ctx->header[2] = 0x05;
-            ctx->header[3] = 0x00;
+            if ((buffer = _zip_buffer_new(ctx->header, HEADER_MAGIC_LENGTH)) == NULL) {
+                zip_error_set(ctx->error, ZIP_ER_MEMORY, 0);
+                return ZIP_COMPRESSION_ERROR;
+            }
+            /* LZMA SDK version 9.20 */
+            _zip_buffer_put_8(buffer, 9);
+            _zip_buffer_put_8(buffer, 20);
+            _zip_buffer_put_16(buffer, HEADER_PARAMETERS_LENGTH);
+            _zip_buffer_free(buffer);
             /* generate lzma parameters into output buffer */
             ctx->zstr.avail_out = HEADER_LZMA_ALONE_LENGTH;
             ctx->zstr.next_out = ctx->header + HEADER_MAGIC_LENGTH;
