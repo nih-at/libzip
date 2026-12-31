@@ -1,0 +1,30 @@
+# Zero-length writes on empty and populated buffer sources leave offset and content unchanged.
+program sourcesh
+return 0
+stdin
+create_buffer buffer
+begin_write buffer
+write buffer ""
+tell_write buffer
+write buffer 6162
+write buffer ""
+tell_write buffer
+seek_write buffer 1
+write buffer ""
+tell_write buffer
+seek_write buffer 0 end
+write buffer ""
+write buffer 6364
+commit_write buffer
+open buffer
+read buffer 8
+at_eof buffer
+close buffer
+end-of-inline-data
+stdout
+0
+2
+1
+61626364
+true
+end-of-inline-data

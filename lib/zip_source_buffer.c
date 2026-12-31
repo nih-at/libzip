@@ -466,6 +466,7 @@ static buffer_t *buffer_new(const zip_buffer_fragment_t *fragments, zip_uint64_t
     }
 
     buffer->offset = 0;
+    buffer->current_fragment = 0;
     buffer->size = 0;
     buffer->fragments = NULL;
     buffer->nfragments = 0;
@@ -564,6 +565,10 @@ static int buffer_seek(buffer_t *buffer, void *data, zip_uint64_t len, zip_error
 static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_uint64_t length, zip_error_t *error) {
     zip_uint64_t copied, i, capacity;
 
+    if (length == 0) {
+        return 0;
+    }
+
     if (!UNSIGNED_ADD_THREE_FITS(buffer->offset, length, WRITE_FRAGMENT_SIZE - 1)) {
         zip_error_set(error, ZIP_ER_INVAL, 0);
         return -1;
@@ -572,7 +577,13 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
     /* grow buffer if needed */
     capacity = buffer_capacity(buffer);
     if (buffer->offset + length > capacity) {
-        zip_uint64_t needed_fragments = buffer->nfragments + (length - (capacity - buffer->offset) + WRITE_FRAGMENT_SIZE - 1) / WRITE_FRAGMENT_SIZE;
+        zip_uint64_t additional_fragments = (buffer->offset + length - capacity + WRITE_FRAGMENT_SIZE - 1) / WRITE_FRAGMENT_SIZE;
+        zip_uint64_t needed_fragments;
+
+        if (!ASSIGN_UNSIGNED_ADD_FITS(needed_fragments, buffer->nfragments, additional_fragments)) {
+            zip_error_set(error, ZIP_ER_MEMORY, 0);
+            return -1;
+        }
 
         if (needed_fragments > buffer->fragments_capacity) {
             zip_uint64_t new_capacity = buffer->fragments_capacity;
@@ -581,11 +592,14 @@ static zip_int64_t buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_u
                 new_capacity = 16;
             }
             while (new_capacity < needed_fragments) {
+                if (new_capacity > ZIP_UINT64_MAX / 2) {
+                    new_capacity = needed_fragments;
+                    break;
+                }
                 new_capacity *= 2;
             }
 
             if (!buffer_grow_fragments(buffer, new_capacity, error)) {
-                zip_error_set(error, ZIP_ER_MEMORY, 0);
                 return -1;
             }
         }
