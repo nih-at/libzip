@@ -54,6 +54,7 @@ if (NIHTEST)
     fopen_unchanged
     fread
     fseek
+    source_callback_return
     source_seek
     tryopen
   )

@@ -1,0 +1,4 @@
+# callback returning more bytes than the buffer holds must be rejected
+program source_callback_return
+arguments ignored
+return 0
