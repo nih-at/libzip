@@ -44,6 +44,7 @@
 static zip_string_t *_zip_dirent_process_ef_utf_8(const zip_dirent_t *de, zip_uint16_t id, zip_string_t *str, bool check_consistency);
 static zip_extra_field_t *_zip_ef_utf8(zip_uint16_t, zip_string_t *, zip_error_t *);
 static bool _zip_dirent_process_winzip_aes(zip_dirent_t *de, bool check_consistency, zip_error_t *error);
+static bool _zip_dirent_check_duplicate_internal_ef(const zip_extra_field_t *ef_head, zip_error_t *error);
 
 
 void _zip_cdir_free(zip_cdir_t *cd) {
@@ -376,6 +377,24 @@ zip_dirent_t *_zip_dirent_new(void) {
    is filled in and -1 is returned.
 */
 
+static bool _zip_dirent_check_duplicate_internal_ef(const zip_extra_field_t *ef_head, zip_error_t *error) {
+    const zip_extra_field_t *ef, *ef2;
+
+    for (ef = ef_head; ef; ef = ef->next) {
+        if (!ZIP_EF_IS_INTERNAL(ef->id)) {
+            continue;
+        }
+        for (ef2 = ef->next; ef2; ef2 = ef2->next) {
+            if (ef2->id == ef->id) {
+                zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_DUPLICATE_INTERNAL_EF);
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t *buffer, bool local, bool is_zip64, zip_uint64_t central_compressed_size, bool check_consistency, zip_error_t *error) {
     zip_uint8_t buf[CDENTRYSIZE];
     zip_uint32_t data_descriptor_size, size, variable_size;
@@ -530,6 +549,12 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
         free(ef);
         if (local) {
             zde->local_extra_fields_read = 1;
+        }
+        if (check_consistency && !_zip_dirent_check_duplicate_internal_ef(local ? zde->extra_fields.local : zde->extra_fields.central, error)) {
+            if (!from_buffer) {
+                _zip_buffer_free(buffer);
+            }
+            return -1;
         }
     }
 
