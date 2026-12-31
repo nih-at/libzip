@@ -1,0 +1,9 @@
+features HAVE_CRYPTO
+description entry with the strong encryption flag set is not opened
+program ziptool_regress
+return 1
+arguments testfile cat 0
+file testfile flag-bit6-stored.zip
+stderr
+can't open file at index '0': Encryption method not supported
+end-of-inline-data
