@@ -1,0 +1,12 @@
+# zipcmp must not print control characters in directory names
+program zipcmp
+arguments control-characters-directory.zip filename_empty.zip
+file control-characters-directory.zip control-characters-directory.zip
+file filename_empty.zip filename_empty.zip
+return 1
+stdout
+--- control-characters-directory.zip
++++ filename_empty.zip
++ file '', size 0, crc 00000000, mtime 1121445434
+- directory 'directory\x1b[2K/'
+end-of-inline-data

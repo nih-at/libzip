@@ -127,7 +127,7 @@ foreach(PROGRAM zipcmp zipmerge ziptool)
     target_link_options(${PROGRAM} PRIVATE -coverage)
   endif()
 endforeach()
-target_sources(zipcmp PRIVATE diff_output.c ${DIRECTORY_SOURCES})
+target_sources(zipcmp PRIVATE diff_output.c escape.c ${DIRECTORY_SOURCES})
 target_link_libraries(zipcmp ${FTS_LIB} ZLIB::ZLIB)
 
 add_library(zipsh_common STATIC ${ZIPSH_SOURCES})

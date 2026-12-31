@@ -1,0 +1,23 @@
+# zipcmp must not print control characters in file names, they can change what the terminal shows
+program zipcmp
+arguments -t control-characters.zip filename_empty.zip
+file control-characters.zip control-characters.zip
+file filename_empty.zip filename_empty.zip
+return 2
+stdout
+--- control-characters.zip
++++ filename_empty.zip
++ file '', size 0, crc 00000000, mtime 1121445434
+- file 'bad crc\x1b[2K', size 4, crc adf3f363, mtime 315532800
+- file 'bell\x07', size 0, crc 00000000, mtime 315532800
+- file 'c1\xc2\x9b2K', size 0, crc 00000000, mtime 315532800
+- file 'del\x7f', size 0, crc 00000000, mtime 315532800
+- file 'escape\x1b[2K', size 0, crc 00000000, mtime 315532800
+- file 'line\x0abreak', size 0, crc 00000000, mtime 315532800
+- file 'return\x0dX', size 0, crc 00000000, mtime 315532800
+- file 'tab\x09stop', size 0, crc 00000000, mtime 315532800
+- file 'text ä€\', size 0, crc 00000000, mtime 315532800
+end-of-inline-data
+stderr
+control-characters.zip: error reading file bad crc\x1b[2K (index 0): CRC error
+end-of-inline-data

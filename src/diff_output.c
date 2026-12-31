@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include "compat.h"
+#include "escape.h"
 
 static void ensure_header(diff_output_t *output) {
     if (output->archive_names[0] != NULL) {
@@ -91,18 +92,27 @@ void diff_output(diff_output_t *output, int side, const char *fmt, ...) {
 }
 
 void diff_output_file(diff_output_t *output, char side, const char *name, zip_uint64_t size, zip_uint32_t crc, zip_uint64_t mtime) {
+    char *escaped_name;
+
     if (!output->verbose) {
         return;
+    }
+
+    if ((escaped_name = escape_control_characters(name, strlen(name), NULL)) == NULL) {
+        fprintf(stderr, "malloc failure\n");
+        exit(1);
     }
 
     ensure_header(output);
 
     if (size == 0 && crc == 0 && name[0] != '\0' && name[strlen(name) - 1] == '/') {
-        printf("%c directory '%s'\n", side, name);
+        printf("%c directory '%s'\n", side, escaped_name);
     }
     else {
-        printf("%c file '%s', size %" PRIu64 ", crc %08x, mtime %" PRIu64 "\n", side, name, size, crc, mtime);
+        printf("%c file '%s', size %" PRIu64 ", crc %08x, mtime %" PRIu64 "\n", side, escaped_name, size, crc, mtime);
     }
+
+    free(escaped_name);
 }
 
 #define MAX_BYTES 64
