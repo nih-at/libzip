@@ -18,7 +18,7 @@ jobs:
           usesh: true
           copyback: false
           prepare: |
-            /usr/sbin/pkg_add cmake zstd py313-pip
+            /usr/sbin/pkg_add cmake py313-pip
             /usr/pkg/bin/pip-3.13 install nihtest
             # https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/workflow-commands-for-github-actions#adding-a-system-path
             echo "/usr/pkg/bin" >> "$GITHUB_PATH"
