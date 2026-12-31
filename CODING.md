@@ -50,6 +50,24 @@ void my_struct_init(my_struct_t *s);
 void my_struct_fini(my_struct_t *s);
 ```
 
+### Parsing and Assembling Binary Data
+
+Use `zip_buffer_t` to parse or assemble bytes that libzip interprets, for example headers, extra fields, or signatures. Its functions check that every access is within the buffer. After a failed access, all following ones fail as well, so it is enough to check for errors once at the end:
+
+```c
+version = _zip_buffer_get_16(buffer);
+length = _zip_buffer_get_16(buffer);
+name = _zip_buffer_get(buffer, length);
+
+if (!_zip_buffer_ok(buffer)) {
+    /* handle error */
+}
+```
+
+When a buffer has to be read or filled completely, use `_zip_buffer_eof()` instead of `_zip_buffer_ok()`.
+
+This does not apply to data that is only passed through, like file contents.
+
 ### Avoid Code Duplication
 
 If the same logic is needed in multiple places, consider creating a helper function instead of duplicating code. This promotes code reuse and maintainability.

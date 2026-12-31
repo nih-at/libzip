@@ -1,0 +1,5 @@
+# test cloning archive from buffer when last file has data descriptor without signature, add new file
+program ziptool_regress
+return 0
+arguments -mF 100 test.zzip  add new "A new file."  set_file_mtime 1 1512998132
+file test.zzip descriptor.zip descriptor-add.zip

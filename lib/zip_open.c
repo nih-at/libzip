@@ -1118,7 +1118,7 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
 }
 
 
-static int decode_hex(char c) {
+static int decode_hex(zip_uint8_t c) {
     if (c >= '0' && c <= '9') {
         return c - '0';
     }
@@ -1134,9 +1134,8 @@ static int decode_hex(char c) {
    check whether ZA has a valid TORRENTZIP comment, i.e. is torrentzipped */
 
 static void zip_check_torrentzip(zip_t *za, const zip_cdir_t *cdir) {
+    zip_buffer_t *comment;
     zip_uint32_t crc_should;
-    char buf[8 + 1];
-    size_t i;
 
     if (cdir == NULL) {
         return;
@@ -1146,18 +1145,21 @@ static void zip_check_torrentzip(zip_t *za, const zip_cdir_t *cdir) {
         return;
     }
 
-    memcpy(buf, cdir->comment->raw + TORRENTZIP_SIGNATURE_LENGTH, TORRENTZIP_CRC_LENGTH);
-    buf[TORRENTZIP_CRC_LENGTH] = '\0';
+    if ((comment = _zip_buffer_new(cdir->comment->raw, cdir->comment->length)) == NULL) {
+        return;
+    }
+    _zip_buffer_skip(comment, TORRENTZIP_SIGNATURE_LENGTH);
     crc_should = 0;
-    for (i = 0; i < TORRENTZIP_CRC_LENGTH; i += 2) {
-        int low, high;
-        high = decode_hex((buf[i]));
-        low = decode_hex(buf[i + 1]);
-        if (high < 0 || low < 0) {
+    while (_zip_buffer_left(comment) > 0) {
+        int digit = decode_hex(_zip_buffer_get_8(comment));
+
+        if (digit < 0) {
+            _zip_buffer_free(comment);
             return;
         }
-        crc_should = (crc_should << 8) + (high << 4) + low;
+        crc_should = (crc_should << 4) | (zip_uint32_t)digit;
     }
+    _zip_buffer_free(comment);
 
     {
         zip_stat_t st;
