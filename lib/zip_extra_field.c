@@ -566,18 +566,25 @@ bool _zip_extra_fields_set(zip_extra_fields_t *extra_fields, zip_flags_t flags, 
 }
 
 bool _zip_extra_fields_clone(zip_extra_fields_t *extra_fields, zip_error_t *error) {
+    zip_extra_fields_t cloned;
+
+    _zip_extra_fields_init(&cloned);
+
     if (extra_fields->local) {
-        if ((extra_fields->local = _zip_ef_clone(extra_fields->local, error)) == NULL) {
-            /* Clear central so we don't refer to the original. */
-            extra_fields->central = NULL;
+        if ((cloned.local = _zip_ef_clone(extra_fields->local, error)) == NULL) {
             return false;
         }
     }
     if (extra_fields->central) {
-        if ((extra_fields->central = _zip_ef_clone(extra_fields->central, error)) == NULL) {
+        if ((cloned.central = _zip_ef_clone(extra_fields->central, error)) == NULL) {
+            _zip_ef_free(cloned.local);
             return false;
         }
     }
+
+    /* Only replace the original extra fields once cloning has succeeded,
+       so that they are preserved on allocation failure. */
+    *extra_fields = cloned;
 
     return true;
 }
