@@ -7,3 +7,5 @@ file testfile.zip {} testfile.zip
 stderr
 can't add file 'testfile.txt': File already exists
 end-of-inline-data
+
+set-modification-time testfile.txt 1700000000

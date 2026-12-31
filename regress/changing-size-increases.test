@@ -1,6 +1,6 @@
 program ziptool_regress
 description size of input file increases between add and close
-arguments test.zip add_file new short 0 0 extract_as 1 short
+arguments test.zip add_file new short 0 0 extract_as 1 short set_file_mtime 2 1700000000
 file test.zip changing-size.zip changing-size-muchl.zip
 file short short <inline>
 muchlonger

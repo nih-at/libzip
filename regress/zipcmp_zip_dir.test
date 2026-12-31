@@ -1,3 +1,4 @@
+environment-set TZ UTC0
 # compare zip with directory
 features HAVE_DIRECTORY_LISTING
 program zipcmp
@@ -11,7 +12,7 @@ stdout
 --- zipcmp_zip_dir.zip
 +++ a
 - directory '00-empty-dir/'
-- file 'dir-with-file/a', size 1, crc e8b7be43, mtime 1610623116
+- file 'dir-with-file/a', size 1, crc e8b7be43, mtime 1610619516
 + directory 'empty-dir-in-dir/'
 - directory 'empty-dir/'
 end-of-inline-data

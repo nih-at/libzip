@@ -1,3 +1,4 @@
+environment-set TZ UTC0
 features HAVE_CRYPTO
 description encrypt file by Traditional PKWare, set mtime (used in PKWare encryption)
 program ziptool_regress_nonrandom

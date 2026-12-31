@@ -1,3 +1,4 @@
+environment-set TZ UTC0
 # stat file in zip that contains archive comment to find out if it detected the right one of the two
 arguments -c zip-in-archive-comment.zip stat -i 0
 file zip-in-archive-comment.zip zip-in-archive-comment.zip
@@ -7,7 +8,7 @@ Name: test
 Index: 0
 Size: 5
 Compressed Size: 5
-Modification Time: Mon Oct 06 2003 15:46:42
+Modification Time: Mon Oct 06 2003 13:46:41
 CRC: 3bb935c6
 Compression Method: store
 Encryption Method: none

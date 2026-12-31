@@ -44,7 +44,7 @@
 #endif
 
 
-static int add_data(zip_t *, zip_source_t *, zip_dirent_t *);
+static int add_data(zip_t *, zip_source_t *, zip_dirent_t *, bool);
 static int copy_data(zip_t *, zip_uint64_t);
 static int copy_source(zip_t *, zip_source_t *, zip_source_t *, zip_int64_t);
 static int torrentzip_compare_names(const void *a, const void *b);
@@ -240,7 +240,7 @@ ZIP_EXTERN int zip_close(zip_t *za) {
             }
 
             /* add_data writes dirent */
-            if (add_data(za, zs ? zs : entry->source, de) < 0) {
+            if (add_data(za, zs ? zs : entry->source, de, ZIP_ENTRY_DATA_CHANGED(entry)) < 0) {
                 error = 1;
                 if (zs) {
                     zip_source_free(zs);
@@ -313,7 +313,7 @@ ZIP_EXTERN int zip_close(zip_t *za) {
 }
 
 
-static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
+static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de, bool replacing_data) {
     zip_int64_t offstart, offdata, offend, data_length;
     zip_stat_t st;
     zip_file_attributes_t attributes;
@@ -417,6 +417,11 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
                 time(&mtime_before_copy);
             }
             if (_zip_u2d_time(mtime_before_copy, &de->last_mod, &za->error) < 0) {
+                return -1;
+            }
+        }
+        if (replacing_data && !ZIP_WANT_TORRENTZIP(za) && (st.valid & ZIP_STAT_MTIME)) {
+            if (!zip_dirent_update_mtime_fields(de, &st.mtime, true, &za->error)) {
                 return -1;
             }
         }
@@ -594,6 +599,21 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
                 if (st.mtime != mtime_before_copy) {
                     if (_zip_u2d_time(st.mtime, &de->last_mod, &za->error) < 0) {
                         return -1;
+                    }
+                    if (replacing_data) {
+                        zip_int32_t local_size = _zip_ef_size(de->extra_fields.local);
+                        bool local_has_timestamp = _zip_ef_find(de->extra_fields.local, ZIP_EF_EXTENDED_TIMESTAMP, 0, NULL) != NULL;
+
+                        if (!zip_dirent_update_mtime_fields(de, &st.mtime, local_has_timestamp, &za->error)) {
+                            return -1;
+                        }
+                        /* The local header has already been written. A new UT
+                           field can be written in the central directory; do not
+                           shift the already-written compressed data. */
+                        if (_zip_ef_size(de->extra_fields.local) != local_size) {
+                            zip_error_set(&za->error, ZIP_ER_CHANGED, 0);
+                            return -1;
+                        }
                     }
                     dirent_changed = true;
                 }

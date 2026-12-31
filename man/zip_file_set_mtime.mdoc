@@ -56,10 +56,17 @@ Currently, no support for any
 .Ar flags
 is implemented.
 .Pp
-In the zip archive, the time and date are saved as two 16-bit integers.
-To set the values directly, call the
+The DOS time and date are stored as two 16-bit integers in local time.
+If the modification time can be represented as signed 32-bit Unix seconds,
+an existing Extended Timestamp extra field is updated, or a new one is
+added when the DOS time cannot represent the supplied value exactly.
+The extra field stores UTC seconds.
+Otherwise, the DOS representation is used.
+.Pp
+To set the DOS values directly, call the
 .Fn zip_file_set_dostime
-function.
+function, which clears the modification time in the Extended Timestamp
+extra field, if present.
 The values of the time bytes are defined as follows:
 .Bl -tag -width 5n -offset indent
 .It 0-4

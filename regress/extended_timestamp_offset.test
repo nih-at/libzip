@@ -1,0 +1,8 @@
+# Repeat the public API checks in a non-UTC time zone.
+program extended_timestamp
+environment-set TZ EST5
+arguments timestamps.zip
+return 0
+stdout
+extended timestamp checks passed
+end-of-inline-data

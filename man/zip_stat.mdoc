@@ -111,6 +111,9 @@ before accessing the fields:
 .Ar comp_size
 .It Dv ZIP_STAT_MTIME
 .Ar mtime
+(the modification time as Unix seconds, using a valid Extended Timestamp
+extra field from the central directory when present; otherwise using the
+DOS date and time in the local time zone)
 .It Dv ZIP_STAT_CRC
 .Ar crc
 .It Dv ZIP_STAT_COMP_METHOD

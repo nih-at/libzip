@@ -1,3 +1,4 @@
+environment-set TZ UTC0
 # follow strict rules and convert UTF-8 as if it was CP437,
 # if not marked otherwise (in this case: not marked)
 program ziptool_regress
@@ -9,7 +10,7 @@ name: '├ä├û├£├ñ├╢├╝├ƒ─ç├º─ë├⌐├¿├¬├½
 index: '0'
 size: '0'
 compressed size: '0'
-mtime: 'Sat Feb 18 2012 00:15:08'
+mtime: 'Fri Feb 17 2012 23:15:07'
 crc: '0'
 compression method: '0'
 encryption method: '0'
