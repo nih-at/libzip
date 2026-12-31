@@ -1131,6 +1131,14 @@ static const char *encode_filename(const char *name) {
                 s++;
                 continue;
             }
+            /* Entry names are attacker-controlled: never emit control
+               bytes (ESC, BEL, and the other C0 controls, or DEL) raw to
+               the terminal or a log. */
+            if ((unsigned char)*s < 0x20 || (unsigned char)*s == 0x7f) {
+                *(t++) = '?';
+                s++;
+                continue;
+            }
             *(t++) = *(s++);
         }
     }
