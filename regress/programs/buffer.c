@@ -103,11 +103,51 @@ static void test_put_zero_length_null_src(void **state) {
     _zip_buffer_free(buffer);
 }
 
+static void test_write_buffer_exact(void **state) {
+    zip_uint8_t raw[4];
+    zip_buffer_t *buffer;
+    zip_source_t *src;
+    zip_t *za;
+
+    (void)state;
+
+    src = zip_source_buffer_create(NULL, 0, 0, NULL);
+    assert_non_null(src);
+    za = zip_open_from_source(src, ZIP_CREATE, NULL);
+    assert_non_null(za);
+    assert_int_equal(zip_source_begin_write(src), 0);
+    buffer = _zip_buffer_new(raw, sizeof(raw));
+    assert_non_null(buffer);
+
+    /* A valid but incomplete record must not reach the source. */
+    assert_int_equal(_zip_buffer_put_16(buffer, 1), 0);
+    assert_true(_zip_buffer_ok(buffer));
+    assert_int_equal(_zip_write_buffer_exact(za, buffer), -1);
+    assert_int_equal(zip_error_code_zip(zip_get_error(za)), ZIP_ER_INTERNAL);
+    assert_int_equal(zip_source_tell_write(src), 0);
+    zip_error_clear(za);
+
+    assert_int_equal(_zip_buffer_put_16(buffer, 2), 0);
+    assert_int_equal(_zip_write_buffer_exact(za, buffer), 0);
+    assert_int_equal(zip_source_tell_write(src), sizeof(raw));
+
+    /* Reaching the end is insufficient if a later put failed. */
+    assert_int_equal(_zip_buffer_put_16(buffer, 3), -1);
+    assert_int_equal(_zip_write_buffer_exact(za, buffer), -1);
+    assert_int_equal(zip_error_code_zip(zip_get_error(za)), ZIP_ER_INTERNAL);
+    assert_int_equal(zip_source_tell_write(src), sizeof(raw));
+
+    _zip_buffer_free(buffer);
+    zip_source_rollback_write(src);
+    zip_discard(za);
+}
+
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_skip_preserves_error_state),
         cmocka_unit_test(test_skip_bounds_and_overflow),
         cmocka_unit_test(test_put_zero_length_null_src),
+        cmocka_unit_test(test_write_buffer_exact),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

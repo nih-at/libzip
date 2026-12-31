@@ -310,12 +310,7 @@ int _zip_ef_write(zip_t *za, const zip_extra_field_t *ef) {
         _zip_buffer_set_offset(buffer, 0);
         _zip_buffer_put_16(buffer, ef->id);
         _zip_buffer_put_16(buffer, ef->size);
-        if (!_zip_buffer_ok(buffer)) {
-            zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
-            _zip_buffer_free(buffer);
-            return -1;
-        }
-        if (_zip_write(za, b, 4) < 0) {
+        if (_zip_write_buffer_exact(za, buffer) < 0) {
             _zip_buffer_free(buffer);
             return -1;
         }

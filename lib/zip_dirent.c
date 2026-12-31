@@ -111,6 +111,7 @@ zip_int64_t _zip_cdir_write(zip_t *za, const zip_filelist_t *filelist, zip_uint6
     zip_int64_t off;
     zip_uint64_t i;
     zip_uint32_t cdir_crc;
+    bool is_zip64;
 
     if ((off = zip_source_tell_write(za->src)) < 0) {
         zip_error_set_from_source(&za->error, za->src);
@@ -140,12 +141,13 @@ zip_int64_t _zip_cdir_write(zip_t *za, const zip_filelist_t *filelist, zip_uint6
     }
     size = (zip_uint64_t)off - offset;
 
-    if ((buffer = _zip_buffer_new(buf, sizeof(buf))) == NULL) {
+    is_zip64 = survivors > ZIP_UINT16_MAX || offset > ZIP_UINT32_MAX || size > ZIP_UINT32_MAX;
+    if ((buffer = _zip_buffer_new(buf, is_zip64 ? sizeof(buf) : EOCDLEN)) == NULL) {
         zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
         return -1;
     }
 
-    if (survivors > ZIP_UINT16_MAX || offset > ZIP_UINT32_MAX || size > ZIP_UINT32_MAX) {
+    if (is_zip64) {
         _zip_buffer_put(buffer, EOCD64_MAGIC, 4);
         _zip_buffer_put_64(buffer, EOCD64LEN - 12);
         _zip_buffer_put_16(buffer, 45);
@@ -178,14 +180,7 @@ zip_int64_t _zip_cdir_write(zip_t *za, const zip_filelist_t *filelist, zip_uint6
         _zip_buffer_put_16(buffer, (zip_uint16_t)(comment ? comment->length : 0));
     }
 
-
-    if (!_zip_buffer_ok(buffer)) {
-        zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
-        _zip_buffer_free(buffer);
-        return -1;
-    }
-
-    if (_zip_write(za, _zip_buffer_data(buffer), _zip_buffer_offset(buffer)) < 0) {
+    if (_zip_write_buffer_exact(za, buffer) < 0) {
         _zip_buffer_free(buffer);
         return -1;
     }
@@ -1062,7 +1057,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
         ef = ef_winzip;
     }
 
-    if ((buffer = _zip_buffer_new(buf, sizeof(buf))) == NULL) {
+    if ((buffer = _zip_buffer_new(buf, (flags & ZIP_FL_LOCAL) ? LENTRYSIZE : CDENTRYSIZE)) == NULL) {
         zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
         _zip_ef_free(ef);
         return -1;
@@ -1153,14 +1148,7 @@ int _zip_dirent_write(zip_t *za, zip_dirent_t *de, zip_flags_t flags) {
         }
     }
 
-    if (!_zip_buffer_ok(buffer)) {
-        zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
-        _zip_buffer_free(buffer);
-        _zip_ef_free(ef);
-        return -1;
-    }
-
-    if (_zip_write(za, buf, _zip_buffer_offset(buffer)) < 0) {
+    if (_zip_write_buffer_exact(za, buffer) < 0) {
         _zip_buffer_free(buffer);
         _zip_ef_free(ef);
         return -1;
