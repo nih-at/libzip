@@ -12,6 +12,7 @@ else()
 endif()
 
 set(SHELL_SOURCES
+  escape.c
   shell/argument.c
   shell/command.c
   shell/complete.c

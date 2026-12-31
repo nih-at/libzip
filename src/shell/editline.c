@@ -40,6 +40,8 @@
 
 #include <histedit.h>
 
+#include "escape.h"
+
 bool use_readline(const char *script_filename) {
     return script_filename == NULL && isatty(fileno(stdin));
 }
@@ -116,7 +118,9 @@ static unsigned char complete_wrapper(EditLine *el, int ch) {
     /* TODO: sort matches, display them in a user-friendly way, limit number of matches displayed */
     printf("\n");
     for (i = 0; matches[i] != NULL; i++) {
-        printf("%s\n", matches[i]);
+        char *escaped_match = escape_control_characters(matches[i], strlen(matches[i]), NULL);
+        printf("%s\n", escaped_match != NULL ? escaped_match : "(out of memory)");
+        free(escaped_match);
     }
     completions_free(completions);
     free_completions(matches);

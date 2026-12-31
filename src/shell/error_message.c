@@ -33,7 +33,9 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include "escape.h"
 #include "shell.h"
 
 #include "compat/src_compat.h"
@@ -57,7 +59,7 @@ void error_message_set(error_message_t *error, const char *message) {
 }
 
 void error_message_set_format(error_message_t *error, const char *format, ...) {
-    char *message;
+    char *message, *escaped_message;
     va_list args;
 
     if (error == NULL) {
@@ -72,8 +74,11 @@ void error_message_set_format(error_message_t *error, const char *format, ...) {
         error->free_message = false;
     }
     else {
-        error->message = message;
-        error->free_message = true;
+        /* Arguments can be names from an archive. */
+        escaped_message = escape_control_characters(message, strlen(message), NULL);
+        free(message);
+        error->message = escaped_message != NULL ? escaped_message : "out of memory";
+        error->free_message = escaped_message != NULL;
     }
     va_end(args);
 }

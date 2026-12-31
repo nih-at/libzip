@@ -32,9 +32,16 @@
 
 #include "shell_util.h"
 
+#include <stdlib.h>
+#include <string.h>
+
+#include "escape.h"
+
 void print_stat(const zip_stat_t *stat) {
     if (stat->valid & ZIP_STAT_NAME) {
-        printf("Name: %s\n", stat->name);
+        char *escaped_name = escape_control_characters(stat->name, strlen(stat->name), NULL);
+        printf("Name: %s\n", escaped_name != NULL ? escaped_name : "(out of memory)");
+        free(escaped_name);
     }
     if (stat->valid & ZIP_STAT_INDEX) {
         printf("Index: %" PRIu64 "\n", stat->index);
