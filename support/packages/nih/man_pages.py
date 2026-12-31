@@ -4,6 +4,7 @@ import html
 from typing import Any, Callable, Mapping, MutableSequence
 from markdown import Extension, Markdown
 from markdown.blockprocessors import BlockProcessor
+from markdown.util import AtomicString
 from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 
@@ -167,6 +168,11 @@ class ManPageProcessor(BlockProcessor):
                 if child.tail:
                     text = child.tail.strip().title()
                     child.tail = text
+
+        # Keep Markdown from interpreting C pointers and comments as emphasis.
+        for block in page.iter("pre"):
+            if block.text:
+                block.text = AtomicString(block.text)
 
         manpage.body = page
         return manpage
