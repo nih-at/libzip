@@ -566,18 +566,23 @@ bool _zip_extra_fields_set(zip_extra_fields_t *extra_fields, zip_flags_t flags, 
 }
 
 bool _zip_extra_fields_clone(zip_extra_fields_t *extra_fields, zip_error_t *error) {
+    zip_extra_field_t *local_copy = NULL;
+    zip_extra_field_t *central_copy = NULL;
+
     if (extra_fields->local) {
-        if ((extra_fields->local = _zip_ef_clone(extra_fields->local, error)) == NULL) {
-            /* Clear central so we don't refer to the original. */
-            extra_fields->central = NULL;
+        if ((local_copy = _zip_ef_clone(extra_fields->local, error)) == NULL) {
             return false;
         }
     }
     if (extra_fields->central) {
-        if ((extra_fields->central = _zip_ef_clone(extra_fields->central, error)) == NULL) {
+        if ((central_copy = _zip_ef_clone(extra_fields->central, error)) == NULL) {
+            _zip_ef_free(local_copy);
             return false;
         }
     }
+
+    extra_fields->local = local_copy;
+    extra_fields->central = central_copy;
 
     return true;
 }
