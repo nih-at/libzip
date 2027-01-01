@@ -246,14 +246,15 @@ static int rangematch(const char *pattern, char test, const char *string, int fl
             }
 
             if (*pattern == '-' && *(pattern + 1) != ']') {
-                c2 = *(pattern + 2);
-                if (c2 == EOS) {
-                    return (RANGE_ERROR);
-                }
+                c2 = *(pattern + 1);
                 if (c2 == '\\' && !(flags & FNM_NOESCAPE)) {
-                    c2 = *(pattern + 3);
+                    c2 = *(pattern + 2);
+                    if (c2 == EOS) {
+                        return (RANGE_ERROR);
+                    }
+                    pattern++;
                 }
-                if (c2 == EOS) {
+                else if (c2 == EOS) {
                     return (RANGE_ERROR);
                 }
 
