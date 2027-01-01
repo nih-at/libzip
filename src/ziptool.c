@@ -951,7 +951,7 @@ static void usage(const char *progname, const char *reason) {
                  "\ts\tZIP_FL_ENC_STRICT\n"
                  "\tu\tZIP_FL_UNCHANGED\n");
     fprintf(out, "\nSupported archive flags are:\n"
-                 "\tcreate-or-keep-empty-file-for-archive\n"
+                 "\tcreate-or-keep-file-for-empty-archive\n"
                  "\tis-torrentzip\n"
                  "\trdonly\n"
                  "\twant-torrentzip\n");
