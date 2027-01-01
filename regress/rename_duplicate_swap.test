@@ -1,0 +1,8 @@
+# rename first of two entries with the same name, then give the second one that name
+program ziptool_regress
+return 0
+arguments filename_duplicate.zip  rename 0 a  rename 1 test1  name_locate test1 0  unchange_all
+file filename_duplicate.zip filename_duplicate.zip
+stdout
+name 'test1' using flags '0' found at index 1
+end-of-inline-data

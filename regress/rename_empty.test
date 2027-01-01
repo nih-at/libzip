@@ -1,0 +1,12 @@
+# rename entry with empty name, then unchange it
+program ziptool_regress
+return 0
+arguments filename_empty.zip  rename 0 a  name_locate "" 0  name_locate a 0  unchange 0  name_locate "" 0
+file filename_empty.zip filename_empty.zip
+stdout
+name 'a' using flags '0' found at index 0
+name '' using flags '0' found at index 0
+end-of-inline-data
+stderr
+can't find entry with name '' using flags '0'
+end-of-inline-data
