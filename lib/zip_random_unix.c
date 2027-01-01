@@ -57,19 +57,60 @@ zip_uint32_t zip_random_uint32(void) {
 #else /* HAVE_ARC4RANDOM */
 
 #ifndef HAVE_SECURE_RANDOM
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 
+#ifdef HAVE_GETENTROPY
+#include <sys/random.h>
+
+/* getentropy() fills at most 256 bytes per call. */
+#define GETENTROPY_CHUNK 256
+
+static bool secure_random_getentropy(zip_uint8_t *buffer, zip_uint16_t length) {
+    while (length > 0) {
+        zip_uint16_t n = length > GETENTROPY_CHUNK ? GETENTROPY_CHUNK : length;
+
+        if (getentropy(buffer, n) != 0) {
+            return false;
+        }
+        buffer += n;
+        length = (zip_uint16_t)(length - n);
+    }
+
+    return true;
+}
+#endif
+
 bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length) {
     int fd;
+
+#ifdef HAVE_GETENTROPY
+    /*
+      Unlike /dev/urandom, this needs neither a free file descriptor
+      nor a device node. It fails on kernels without the system call.
+    */
+    if (secure_random_getentropy(buffer, length)) {
+        return true;
+    }
+#endif
 
     if ((fd = open("/dev/urandom", O_RDONLY)) < 0) {
         return false;
     }
 
-    if (read(fd, buffer, length) != length) {
-        close(fd);
-        return false;
+    while (length > 0) {
+        ssize_t n = read(fd, buffer, length);
+
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n <= 0) {
+            close(fd);
+            return false;
+        }
+        buffer += n;
+        length = (zip_uint16_t)(length - n);
     }
 
     close(fd);
