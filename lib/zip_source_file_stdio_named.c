@@ -403,7 +403,9 @@ static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable) {
 }
 
 static bool copy_permissions(zip_source_file_context_t *ctx) {
-    zip_os_stat_t st;
+    zip_os_stat_t st, temp_st;
+    mode_t mode;
+    int fd;
     bool ok = true;
 
     /* Prefer fstat over stat when possible. */
@@ -423,7 +425,37 @@ static bool copy_permissions(zip_source_file_context_t *ctx) {
     }
 
     /* Use file descriptor and not file name to avoid an exploitable race condition. */
-    if (fchmod(fileno((FILE *)ctx->fout), st.st_mode) < 0) {
+    fd = fileno((FILE *)ctx->fout);
+    if (zip_os_fstat(fd, &temp_st) < 0) {
+        zip_error_set(&ctx->error, ZIP_ER_CLOSE, errno);
+        return false;
+    }
+
+    mode = st.st_mode & 07777;
+
+    /* The permissions are only equivalent if owner and group are the same. */
+    if (temp_st.st_uid != st.st_uid || temp_st.st_gid != st.st_gid) {
+#ifdef HAVE_FCHOWN
+        /* Usually, only root can change the owner, but others can change the group to one they belong to. */
+        if (fchown(fd, st.st_uid, st.st_gid) == 0 || fchown(fd, (uid_t)-1, st.st_gid) == 0) {
+            if (zip_os_fstat(fd, &temp_st) < 0) {
+                zip_error_set(&ctx->error, ZIP_ER_CLOSE, errno);
+                return false;
+            }
+        }
+#endif
+        if (temp_st.st_uid != st.st_uid) {
+            /* Don't let the file run with the rights of a different user. */
+            mode &= ~S_ISUID;
+        }
+        if (temp_st.st_gid != st.st_gid) {
+            /* Don't let the file run with the rights of a different group, and only give that group access that everyone else has, too. */
+            mode_t group_mode = mode & S_IRWXG & ((mode & S_IRWXO) << 3);
+            mode = (mode & ~(S_ISGID | S_IRWXG)) | group_mode;
+        }
+    }
+
+    if (fchmod(fd, mode) < 0) {
         zip_error_set(&ctx->error, ZIP_ER_CLOSE, errno);
         return false;
     }

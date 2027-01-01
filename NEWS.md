@@ -5,6 +5,7 @@
 * Reject archives with overlapping entries; with `ZIP_CHECKCONS`also reject archives with gaps between entries.
 * Add defensive security hardening. Currently, the command line tools drop unnecessary rights on Linux.
 * Fix opening archives whose central directory ends in bytes that look like a Zip64 locator.
+* Preserve owner and group when modifying an archive; if that's not possible, don't give the new group additional access.
 
 # 1.12.1 [2026-10-14]
 
