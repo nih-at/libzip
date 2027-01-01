@@ -52,8 +52,10 @@ ZIP_EXTERN int zip_delete(zip_t *za, zip_uint64_t idx) {
         return -1;
     }
 
-    if (!_zip_hash_delete(za->names, (const zip_uint8_t *)name, &za->error)) {
-        return -1;
+    if (_zip_hash_lookup(za->names, (const zip_uint8_t *)name, 0, NULL) == (zip_int64_t)idx) {
+        if (!_zip_hash_delete(za->names, (const zip_uint8_t *)name, &za->error)) {
+            return -1;
+        }
     }
 
     /* allow duplicate file names, because the file will
