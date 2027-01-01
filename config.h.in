@@ -42,6 +42,7 @@
 #cmakedefine HAVE_FSEEKO
 #cmakedefine HAVE_FTELLO
 #cmakedefine HAVE_GETCONSOLEMODE
+#cmakedefine HAVE_GETENTROPY
 #cmakedefine HAVE_GETLINE
 #cmakedefine HAVE_GETOPT
 #cmakedefine HAVE_GETPROGNAME
