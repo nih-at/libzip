@@ -13,6 +13,10 @@ if (CMOCKA_FOUND)
     source_seek_compute_offset
   )
 
+  if (HAVE_FCHOWN)
+    list(APPEND CMOCKA_TEST_PROGRAMS file_permissions)
+  endif()
+
   # When zip is built as a shared library, its directory is not on PATH when
   # tests run, so make sure the library (and zlib) can be found on Windows.
   set(path "$<TARGET_FILE_DIR:zip>;$ENV{PATH}")

@@ -38,6 +38,7 @@
 #cmakedefine HAVE_FICLONERANGE
 #cmakedefine HAVE_FILENO
 #cmakedefine HAVE_FCHMOD
+#cmakedefine HAVE_FCHOWN
 #cmakedefine HAVE_FNMATCH
 #cmakedefine HAVE_FSEEKO
 #cmakedefine HAVE_FTELLO
