@@ -1,6 +1,13 @@
 
 include(GenerateCommandTable)
 
+if(ENABLE_HARDENING AND HAVE_WINDOWS_MITIGATIONS)
+  add_executable(drop_rights_windows programs/drop_rights_windows.c ${DROP_RIGHTS_SOURCES})
+  target_include_directories(drop_rights_windows PRIVATE ${PROJECT_SOURCE_DIR}/src)
+  add_test(NAME drop_rights_windows COMMAND drop_rights_windows)
+  set_tests_properties(drop_rights_windows PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 if (CMOCKA_FOUND)
   set(CMOCKA_TEST_PROGRAMS
     arithmetic
