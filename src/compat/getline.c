@@ -7,9 +7,9 @@
 #include "compat/src_compat.h"
 
 zip_int64_t getline(char **lineptr, size_t *n, FILE *stream) {
-    char *bufptr = NULL;
-    char *p = bufptr;
+    char *bufptr;
     size_t size;
+    size_t length;
     int c;
 
     if (lineptr == NULL) {
@@ -22,38 +22,37 @@ zip_int64_t getline(char **lineptr, size_t *n, FILE *stream) {
         return -1;
     }
     bufptr = *lineptr;
-    size = *n;
+    size = bufptr == NULL ? 0 : *n;
 
     c = fgetc(stream);
     if (c == EOF) {
         return -1;
     }
-    if (bufptr == NULL) {
-        bufptr = malloc(128);
-        if (bufptr == NULL) {
-            return -1;
-        }
-        size = 128;
-    }
-    p = bufptr;
+
+    length = 0;
     while (c != EOF) {
-        if ((size_t)(p - bufptr) > (size - 1)) {
-            size = size + 128;
-            bufptr = realloc(bufptr, size);
-            if (bufptr == NULL) {
+        /* Keep one byte for the terminating NUL. */
+        if (length + 1 >= size) {
+            char *new_bufptr = (char *)realloc(bufptr, size + 128);
+            if (new_bufptr == NULL) {
+                /* Hand back what we have so the caller can free it. */
+                *lineptr = bufptr;
+                *n = size;
                 return -1;
             }
+            bufptr = new_bufptr;
+            size += 128;
         }
-        *p++ = c;
+        bufptr[length++] = (char)c;
         if (c == '\n') {
             break;
         }
         c = fgetc(stream);
     }
 
-    *p++ = '\0';
+    bufptr[length] = '\0';
     *lineptr = bufptr;
     *n = size;
 
-    return (zip_int64_t)(p - bufptr - 1);
+    return (zip_int64_t)length;
 }
