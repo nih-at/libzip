@@ -10,6 +10,7 @@ if (CMOCKA_FOUND)
     shell_completion
     shell_invocation
     shell_words
+    source_buffer_args
     source_seek_compute_offset
   )
 
@@ -25,7 +26,7 @@ if (CMOCKA_FOUND)
 
   foreach(PROGRAM IN LISTS CMOCKA_TEST_PROGRAMS)
     add_executable(${PROGRAM} programs/${PROGRAM}.c programs/cmocka_utilities.c)
-    if (PROGRAM STREQUAL "buffer")
+    if (PROGRAM STREQUAL "buffer" OR PROGRAM STREQUAL "source_buffer_args")
       target_link_libraries(${PROGRAM} zip_regress ${CMOCKA_LIBRARIES})
     else()
       target_link_libraries(${PROGRAM} zip ${CMOCKA_LIBRARIES})

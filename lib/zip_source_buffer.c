@@ -201,6 +201,10 @@ zip_source_t *zip_source_buffer_fragment_with_attributes_create(const zip_buffer
 
 
 zip_source_t *zip_source_buffer_with_attributes(zip_t *za, const void *data, zip_uint64_t len, int freep, zip_file_attributes_t *attributes) {
+    if (za == NULL) {
+        return NULL;
+    }
+
     return zip_source_buffer_with_attributes_create(data, len, freep, attributes, &za->error);
 }
 
@@ -244,7 +248,7 @@ static zip_int64_t read_data(void *state, void *data, zip_uint64_t len, zip_sour
         return 0;
 
     case ZIP_SOURCE_GET_FILE_ATTRIBUTES: {
-        if (len < sizeof(ctx->attributes)) {
+        if (data == NULL || len < sizeof(ctx->attributes)) {
             zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
@@ -260,7 +264,7 @@ static zip_int64_t read_data(void *state, void *data, zip_uint64_t len, zip_sour
         return 0;
 
     case ZIP_SOURCE_READ:
-        if (len > ZIP_INT64_MAX) {
+        if (len > ZIP_INT64_MAX || (len > 0 && data == NULL)) {
             zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
@@ -291,7 +295,7 @@ static zip_int64_t read_data(void *state, void *data, zip_uint64_t len, zip_sour
     case ZIP_SOURCE_STAT: {
         zip_stat_t *st;
 
-        if (len < sizeof(*st)) {
+        if (data == NULL || len < sizeof(*st)) {
             zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
@@ -328,7 +332,7 @@ static zip_int64_t read_data(void *state, void *data, zip_uint64_t len, zip_sour
         return (zip_int64_t)ctx->out->offset;
 
     case ZIP_SOURCE_WRITE:
-        if (len > ZIP_INT64_MAX) {
+        if (len > ZIP_INT64_MAX || (len > 0 && data == NULL)) {
             zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
             return -1;
         }
@@ -344,7 +348,7 @@ static zip_int64_t read_data(void *state, void *data, zip_uint64_t len, zip_sour
 static buffer_t *buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t *error) {
     zip_uint64_t fragment, waste;
     buffer_t *clone;
-    size_t i;
+    zip_uint64_t i;
 
     if (offset == 0) {
         return buffer_new(NULL, 0, 1, error);
