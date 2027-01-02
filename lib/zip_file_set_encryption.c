@@ -41,6 +41,11 @@ ZIP_EXTERN int zip_file_set_encryption(zip_t *za, zip_uint64_t idx, zip_uint16_t
     zip_entry_t *e;
     char *our_password = NULL;
 
+    /* As in zip_set_default_password() and zip_fopen_encrypted(), the empty string means that no password was provided. */
+    if (password != NULL && password[0] == '\0') {
+        password = NULL;
+    }
+
     if (_zip_get_dirent(za, idx, 0, NULL) == NULL) {
         return -1;
     }
