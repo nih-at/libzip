@@ -598,7 +598,10 @@ static bool _zip_check_overlap_lower_bound(zip_cdir_t *cd, zip_error_t *error) {
     }
 
     for (i = 0; i < cd->nentry; i++) {
-        if (!ASSIGN_UNSIGNED_ADD_THREE_FITS(spans[i].end, cd->entry[i].orig->offset, LENTRYSIZE, cd->entry[i].orig->comp_size)) {
+        /* A data descriptor (general purpose bit 3) occupies at least
+           12 bytes after the compressed data. */
+        zip_uint64_t descriptor_size = (cd->entry[i].orig->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) ? 12 : 0;
+        if (!ASSIGN_UNSIGNED_ADD_THREE_FITS(spans[i].end, cd->entry[i].orig->offset, LENTRYSIZE + descriptor_size, cd->entry[i].orig->comp_size)) {
             zip_error_set(error, ZIP_ER_NOZIP, 0);
             free(spans);
             return false;

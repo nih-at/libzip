@@ -563,7 +563,7 @@ zip_int64_t _zip_dirent_read(zip_dirent_t *zde, zip_source_t *src, zip_buffer_t 
 
     /* Check for a NUL byte in the final name; the Info-ZIP Unicode Path extra
        field can replace zde->filename above, so this must run after that. */
-    if (check_consistency && zde->filename != NULL) {
+    if (zde->filename != NULL) {
         zip_uint8_t *p;
 
         for (p = zde->filename->raw; p < zde->filename->raw + zde->filename->length; p++) {
