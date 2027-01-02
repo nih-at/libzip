@@ -34,6 +34,17 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#ifdef _WIN32
+/* Sanitizer runtimes may need to start a symbolizer. */
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define DROP_RIGHTS_SANITIZED
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(memory_sanitizer) || __has_feature(thread_sanitizer)
+#define DROP_RIGHTS_SANITIZED
+#endif
+#endif
+#endif
+
 /**
  * Flags for drop_rights(): what the program still needs to do.
  * Reading files and directories is always kept.
@@ -48,6 +59,10 @@
  * write regular files. Running other programs, network access, and
  * creating anything but regular files are denied, as far as the system
  * supports it. Files that are already open remain usable.
+ *
+ * On Windows, both modes restrict child processes, dynamic code, legacy
+ * extension points and loading remote or low-integrity images. They do
+ * not restrict ordinary file access or network connections.
  *
  * This is best effort: if the system cannot drop rights, the program
  * runs as before.

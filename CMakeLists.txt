@@ -207,7 +207,23 @@ check_include_files(unistd.h HAVE_UNISTD_H)
 if(ENABLE_HARDENING AND NOT ANDROID)
   check_symbol_exists(SYS_landlock_restrict_self sys/syscall.h HAVE_LANDLOCK)
 endif()
-if(HAVE_LANDLOCK)
+if(ENABLE_HARDENING AND CMAKE_SYSTEM_NAME STREQUAL "Windows")
+  # Only use the Windows backend with an SDK that declares all four policies.
+  check_c_source_compiles("
+#include <windows.h>
+int main(void) {
+    PROCESS_MITIGATION_CHILD_PROCESS_POLICY child = {0};
+    PROCESS_MITIGATION_IMAGE_LOAD_POLICY image = {0};
+    PROCESS_MITIGATION_DYNAMIC_CODE_POLICY code = {0};
+    PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY extensions = {0};
+    child.NoChildProcessCreation = image.NoRemoteImages = image.NoLowMandatoryLabelImages = 1;
+    code.ProhibitDynamicCode = extensions.DisableExtensionPoints = 1;
+    return (int)(child.Flags + image.Flags + code.Flags + extensions.Flags);
+}" HAVE_WINDOWS_MITIGATIONS)
+endif()
+if(ENABLE_HARDENING AND HAVE_WINDOWS_MITIGATIONS)
+  set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_windows.c)
+elseif(HAVE_LANDLOCK)
   set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_landlock.c)
 else()
   set(DROP_RIGHTS_SOURCES ${PROJECT_SOURCE_DIR}/src/drop_rights_none.c)
