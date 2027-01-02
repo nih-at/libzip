@@ -1,0 +1,20 @@
+# a source that is open for reading stays open if committing written data fails
+program sourcesh
+return 1
+stdin
+create_hole -c hole missing/test.hole
+open hole
+begin_write hole
+write hole 010203
+commit_write hole
+rollback_write hole
+tell hole
+seek hole 0
+close hole
+end-of-inline-data
+stdout
+0
+end-of-inline-data
+stderr
+*stdin*:5: commit_write: can't commit written data to source: Can't open file: No such file or directory
+end-of-inline-data

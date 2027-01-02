@@ -198,6 +198,12 @@ static zip_int64_t _zip_stdio_op_create_temp_output_cloning(zip_source_file_cont
         struct file_clone_range range;
         zip_os_stat_t st;
 
+        /* The file is closed if it couldn't be reopened after an earlier commit or remove failed. */
+        if (ctx->f == NULL) {
+            zip_error_set(&ctx->error, ZIP_ER_INVAL, 0);
+            return -1;
+        }
+
         if (zip_os_fstat(fileno(ctx->f), &st) < 0) {
             zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
             return -1;
@@ -258,10 +264,28 @@ static zip_int64_t _zip_stdio_op_create_temp_output_cloning(zip_source_file_cont
 #endif
 
 static bool _zip_stdio_op_open(zip_source_file_context_t *ctx) {
+    zip_os_stat_t st;
+
     if ((ctx->f = _zip_fopen_close_on_exec(ctx->fname, false)) == NULL) {
         zip_error_set(&ctx->error, ZIP_ER_OPEN, errno);
         return false;
     }
+    if (zip_os_fstat(fileno((FILE *)ctx->f), &st) < 0) {
+        st.st_dev = 0;
+        st.st_ino = 0;
+    }
+
+    /* After a failed commit or remove, the source is still used with what was read from it before, which doesn't apply to a file that has replaced it. */
+    if (ctx->same_file_only && ctx->inode != 0 && (ctx->device != (zip_uint64_t)st.st_dev || ctx->inode != (zip_uint64_t)st.st_ino)) {
+        zip_error_set(&ctx->error, ZIP_ER_OPEN, ESTALE);
+        (void)fclose((FILE *)ctx->f);
+        ctx->f = NULL;
+        return false;
+    }
+
+    ctx->device = (zip_uint64_t)st.st_dev;
+    ctx->inode = (zip_uint64_t)st.st_ino;
+    ctx->same_file_only = false;
     return true;
 }
 

@@ -36,6 +36,8 @@
 
 
 int zip_source_remove(zip_source_t *src) {
+    bool was_open;
+
     if (ZIP_SOURCE_IS_LAYERED(src)) {
         zip_error_set(&src->error, ZIP_ER_OPNOTSUPP, 0);
         return -1;
@@ -45,7 +47,8 @@ int zip_source_remove(zip_source_t *src) {
         return 0;
     }
 
-    if (ZIP_SOURCE_IS_OPEN_READING(src)) {
+    was_open = ZIP_SOURCE_IS_OPEN_READING(src);
+    if (was_open) {
         if (zip_source_close(src) < 0) {
             return -1;
         }
@@ -55,6 +58,9 @@ int zip_source_remove(zip_source_t *src) {
     }
 
     if (_zip_source_call(src, NULL, 0, ZIP_SOURCE_REMOVE) < 0) {
+        if (was_open) {
+            _zip_source_reopen(src);
+        }
         return -1;
     }
 

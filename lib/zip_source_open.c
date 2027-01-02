@@ -76,3 +76,15 @@ ZIP_EXTERN int zip_source_open(zip_source_t *src) {
 
     return 0;
 }
+
+
+/* Reopen a source that was closed for an operation that failed, so its original data can still be read. The error of the failed operation is kept. */
+void _zip_source_reopen(zip_source_t *src) {
+    zip_error_t error;
+
+    zip_error_init(&error);
+    _zip_error_copy(&error, &src->error);
+    (void)zip_source_open(src);
+    _zip_error_copy(&src->error, &error);
+    zip_error_fini(&error);
+}

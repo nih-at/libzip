@@ -1,0 +1,23 @@
+# a source can be read again after seeking if an earlier read failed
+program sourcesh
+return 1
+stdin
+create_buffer buffer 0001020304050607
+create_window window buffer 0 8
+begin_write buffer
+write buffer 1011
+commit_write buffer
+open window
+read window 8
+read window 1
+seek window 0
+read window 2
+close window
+end-of-inline-data
+stdout
+1011
+1011
+end-of-inline-data
+stderr
+*stdin*:8: read: can't read from source: Premature end of file
+end-of-inline-data

@@ -247,6 +247,7 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
             free(ctx->tmpname);
             ctx->tmpname = NULL;
         }
+        ctx->same_file_only = ret < 0;
         return ret;
     }
 
@@ -301,8 +302,11 @@ static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_sour
         return i;
     }
 
-    case ZIP_SOURCE_REMOVE:
-        return ctx->ops->remove(ctx);
+    case ZIP_SOURCE_REMOVE: {
+        zip_int64_t ret = ctx->ops->remove(ctx);
+        ctx->same_file_only = ret < 0;
+        return ret;
+    }
 
     case ZIP_SOURCE_ROLLBACK_WRITE:
         ctx->ops->rollback_write(ctx);
@@ -396,6 +400,9 @@ zip_source_file_context_t *zip_source_file_context_new(zip_source_file_operation
     ctx->start = 0;
     ctx->len = 0;
     ctx->offset = 0;
+    ctx->device = 0;
+    ctx->inode = 0;
+    ctx->same_file_only = false;
     ctx->tmpname = NULL;
     ctx->fout = NULL;
     ctx->temp_output_created = false;
