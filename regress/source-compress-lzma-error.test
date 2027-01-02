@@ -1,0 +1,46 @@
+# test lzma bad magic, bad properties, and truncated lzma/xz streams
+features HAVE_LIBLZMA
+program sourcesh
+return 1
+stdin
+create_buffer bad_magic 0914ffffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+create_decompress dec_magic bad_magic lzma
+open dec_magic
+read dec_magic 16
+close dec_magic
+create_buffer bad_props 09140500ff00001000aaaaaaaaaaaaaaaaaaaaaa
+create_decompress dec_props bad_props lzma
+open dec_props
+read dec_props 16
+close dec_props
+create_buffer trunc_lzma
+begin_write trunc_lzma
+write trunc_lzma 091405005d000080000000088b3dccc684c4c671b5084868c7fc16bb7c7e889a
+write trunc_lzma bd09e48d15a509f98d0125
+commit_write trunc_lzma
+create_decompress dec_trunc_lzma trunc_lzma lzma
+create_buffer sink1
+open dec_trunc_lzma
+begin_write sink1
+copy dec_trunc_lzma sink1 64
+close dec_trunc_lzma
+rollback_write sink1
+create_buffer trunc_xz
+begin_write trunc_xz
+write trunc_xz fd377a585a000004e6d6b4460200210116000000742fe5a301003f001f3e5d7c
+write trunc_xz 9bbad9f81736557493b2d1f0102f4e6d8cabcae90827466584a3c2e1
+commit_write trunc_xz
+create_decompress dec_trunc_xz trunc_xz xz
+create_buffer sink2
+open dec_trunc_xz
+begin_write sink2
+copy dec_trunc_xz sink2 64
+close dec_trunc_xz
+rollback_write sink2
+end-of-inline-data
+stderr
+*stdin*:4: read: can't read from source: Compressed data invalid
+*stdin*:9: read: can't read from source: Compressed data invalid
+*stdin*:20: copy: can't read from source: Compressed data invalid
+*stdin*:32: copy: can't read from source: Compressed data invalid
+end-of-inline-data

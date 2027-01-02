@@ -133,6 +133,7 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
     (void)st;
     (void)attributes;
 
+    ctx->end_of_input = false;
     ctx->zstr.avail_in = 0;
     ctx->zstr.next_in = NULL;
     ctx->zstr.avail_out = 0;

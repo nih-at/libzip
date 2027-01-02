@@ -201,6 +201,16 @@ static bool start(void *ud, zip_stat_t *st, zip_file_attributes_t *attributes) {
         {.id = LZMA_VLI_UNKNOWN, .options = NULL},
     };
 
+    ctx->end_of_input = false;
+    memset(ctx->header, 0, sizeof(ctx->header));
+    ctx->header_bytes_offset = 0;
+    if (ctx->method == ZIP_CM_LZMA) {
+        ctx->header_state = INCOMPLETE;
+    }
+    else {
+        ctx->header_state = DONE;
+    }
+
     ctx->zstr.avail_in = 0;
     ctx->zstr.next_in = NULL;
     ctx->zstr.avail_out = 0;
@@ -291,6 +301,8 @@ static bool input(void *ud, zip_uint8_t *data, zip_uint64_t length) {
             ctx->zstr.total_out = 0;
             /* this just initializes the decoder and does not produce output, so it consumes the complete header */
             if (lzma_code(&ctx->zstr, LZMA_RUN) != LZMA_OK || ctx->zstr.total_out > 0) {
+                ctx->zstr.avail_in = 0;
+                ctx->zstr.next_in = NULL;
                 zip_error_set(ctx->error, ZIP_ER_COMPRESSED_DATA, 0);
                 return false;
             }
