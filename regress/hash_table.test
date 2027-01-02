@@ -1,0 +1,3 @@
+# test internal hash table sizing, growth, shrink, and revert bounds
+program hash_table
+return 0
