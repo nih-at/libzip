@@ -100,6 +100,10 @@ static zip_progress_t *_zip_progress_new(zip_t *za) {
     progress->ud_cancel_free = NULL;
     progress->ud_cancel = NULL;
 
+    progress->last_update = 0.0;
+    progress->start = 0.0;
+    progress->end = 1.0;
+
     return progress;
 }
 
